@@ -54,7 +54,7 @@ const PerformanceMonitor: React.FC = () => {
     // Memory monitoring (if available)
     if ('memory' in performance) {
       const updateMemory = () => {
-        const memory = (performance as any).memory;
+        const memory = (performance as Performance & { memory: { usedJSHeapSize: number } }).memory;
         setMetrics(prev => ({
           ...prev,
           memoryUsage: Math.round(memory.usedJSHeapSize / 1024 / 1024)

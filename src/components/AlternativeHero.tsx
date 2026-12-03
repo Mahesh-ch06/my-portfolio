@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { ArrowDown, Download, Github, Linkedin, Mail, Eye } from 'lucide-react';
 import ResumeViewer from './ResumeViewer';
 

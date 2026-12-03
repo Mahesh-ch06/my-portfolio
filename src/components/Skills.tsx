@@ -1,6 +1,5 @@
 import React from 'react';
 import { Brain, Code, Cpu, Layers, Radar } from 'lucide-react';
-// @ts-ignore
 import maheshInfo from '../data/portfolioData';
 
 interface SkillCategory {

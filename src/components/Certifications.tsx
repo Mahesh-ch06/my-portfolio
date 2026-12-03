@@ -1,5 +1,4 @@
-import React from 'react';
-import { Award, Calendar, ExternalLink, Medal, Star, Trophy } from 'lucide-react';
+import { Calendar, ExternalLink, Star } from 'lucide-react';
 
 const Certifications = () => {
   const certifications = [

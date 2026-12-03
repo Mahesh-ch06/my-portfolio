@@ -1,4 +1,3 @@
-import React from 'react';
 import { ArrowUp, Code, Github, Heart, Linkedin, Mail, MapPin, Phone } from 'lucide-react';
 
 const Footer = () => {

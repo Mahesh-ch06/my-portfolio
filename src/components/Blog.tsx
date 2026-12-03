@@ -1,9 +1,9 @@
 import React from 'react';
-import { Calendar, Clock, Eye, ArrowRight, Brain, Code, Zap, BookOpen, Target, Lightbulb, Plus, ChevronDown, ChevronUp, X, ArrowLeft, ExternalLink } from 'lucide-react';
+import { Calendar, Clock, Eye, ArrowRight, Brain, Zap, BookOpen, Target, Lightbulb, Plus, ChevronDown, ChevronUp, X, ArrowLeft, ExternalLink } from 'lucide-react';
 
 const Blog = () => {
   const [showAllPosts, setShowAllPosts] = React.useState(false);
-  const [postViews, setPostViews] = React.useState({});
+  const [postViews, setPostViews] = React.useState<Record<number, number>>({});
 
   // Initialize view tracking - start from zero and reset any existing data
   React.useEffect(() => {
@@ -418,7 +418,7 @@ print(svd_recs)</pre>
     }
   ];
 
-  const [selectedPost, setSelectedPost] = React.useState(null);
+  const [selectedPost, setSelectedPost] = React.useState<(typeof blogPosts)[number] | null>(null);
   const [activeCategory, setActiveCategory] = React.useState('All');
 
   const categories = ['All', ...new Set(blogPosts.map(post => post.category))];
@@ -433,7 +433,7 @@ print(svd_recs)</pre>
 
   const hasMorePosts = filteredPosts.length > 2;
 
-  const formatDate = (dateString) => {
+  const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
@@ -441,8 +441,8 @@ print(svd_recs)</pre>
     });
   };
 
-  const getCategoryIcon = (category) => {
-    const icons = {
+  const getCategoryIcon = (category: string) => {
+    const icons: Record<string, typeof BookOpen> = {
       'Machine Learning': Brain,
       'Data Science': Target,
       'Computer Vision': Eye,
@@ -453,7 +453,7 @@ print(svd_recs)</pre>
   };
 
   // Function to increment views when post is clicked
-  const handlePostClick = (post) => {
+  const handlePostClick = (post: (typeof blogPosts)[number]) => {
     setSelectedPost(post);
     // Increment view count only when clicked
     setPostViews(prevViews => {
@@ -499,7 +499,7 @@ print(svd_recs)</pre>
 
         {/* Category Filter */}
         <div className="flex flex-wrap justify-center gap-2 sm:gap-3 md:gap-4 mb-6 sm:mb-8 md:mb-12 px-2">
-          {categories.map((category) => {
+          {categories.map((category: string) => {
             const IconComponent = getCategoryIcon(category);
             return (
               <button

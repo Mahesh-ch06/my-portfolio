@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Command, Menu, X, Sparkles, ArrowUpRight } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 

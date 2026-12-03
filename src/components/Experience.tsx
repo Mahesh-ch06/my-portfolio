@@ -1,6 +1,5 @@
 import React from 'react';
 import { Activity, ArrowUpRight, Briefcase, Calendar, CheckCircle } from 'lucide-react';
-// @ts-ignore
 import maheshInfo from '../data/portfolioData';
 
 interface ExperienceItem {

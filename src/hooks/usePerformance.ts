@@ -85,31 +85,12 @@ export const useOptimizedScroll = (callback: () => void, delay: number = 16) => 
 
 // Performance monitoring hook
 export const usePerformanceMonitor = () => {
-  const [metrics, setMetrics] = useState({
-    renderCount: 0,
-    lastRenderTime: 0,
-  });
-
+  const metrics = useRef({ renderCount: 0, lastRenderTime: 0 });
   useEffect(() => {
-    const startTime = performance.now();
-    
-    setMetrics(prev => ({
-      renderCount: prev.renderCount + 1,
-      lastRenderTime: startTime,
-    }));
-
-    // Log slow renders in development
-    if (process.env.NODE_ENV === 'development') {
-      const endTime = performance.now();
-      const renderTime = endTime - startTime;
-      
-      if (renderTime > 16) { // 16ms = 60fps threshold
-        console.warn(`Slow render detected: ${renderTime.toFixed(2)}ms`);
-      }
-    }
+    metrics.current.renderCount += 1;
+    metrics.current.lastRenderTime = performance.now();
   });
-
-  return metrics;
+  return metrics.current;
 };
 
 // Throttled resize hook

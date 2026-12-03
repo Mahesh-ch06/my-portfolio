@@ -1,0 +1,149 @@
+@font-face {
+  font-family: 'Caveat';
+  src: url('../assets/hello-signature.ttf') format('truetype');
+  font-display: swap;
+}
+
+.intro-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  z-index: 9999;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #000000;
+  transition: opacity 0.24s cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+
+.intro-overlay.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  max-width: 600px;
+  padding: 0 2rem;
+}
+
+.hello-svg {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.hello-path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-miterlimit: 10;
+  stroke-width: 35px;
+  /* Adjust stroke dash settings for drawing effect */
+  stroke-dasharray: 5800px;
+  stroke-dashoffset: 5800px;
+  animation: draw-hello 1s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+
+@keyframes draw-hello {
+  0% {
+    stroke-dashoffset: 5800px;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.mahesh-svg {
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  margin-top: 2rem;
+}
+
+.mahesh-text {
+  font-family: 'Caveat', cursive;
+  font-size: 70px;
+  fill: transparent;
+  stroke: #ffffff;
+  stroke-width: 2px;
+  stroke-dasharray: 400px;
+  stroke-dashoffset: 400px;
+  animation: draw-mahesh 0.52s ease-in-out forwards;
+  animation-delay: 0.79s; /* Starts right as hello finishes */
+}
+
+@keyframes draw-mahesh {
+  0% {
+    stroke-dashoffset: 400px;
+    fill: transparent;
+  }
+  70% {
+    stroke-dashoffset: 0;
+    fill: transparent;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    fill: #ffffff;
+  }
+}
+
+/* Mobile responsive adjustments */
+@media (max-width: 640px) {
+  .intro-content {
+    padding: 0 1.5rem;
+  }
+
+  .hello-svg {
+    width: 80%; /* Decrease size to add more breathing room (negative space) on mobile */
+    margin: 0 auto;
+  }
+
+  .mahesh-svg {
+    margin-top: 1rem;
+    max-width: 220px; /* Better proportion compared to the smaller hello */
+  }
+}
+
+.intro-overlay:not([open]) {
+  display: none;
+}
+.intro-overlay::backdrop {
+  background: transparent;
+}
+.intro-skip {
+  position: absolute;
+  right: max(22px, 4vw);
+  bottom: max(24px, 4vh);
+  color: #d2d2d2;
+  border: 1px solid #484848;
+  padding: 10px 16px;
+  border-radius: 22px;
+  font-size: 12px;
+}
+.intro-skip:hover {
+  color: white;
+  border-color: #aaa;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hello-path,
+  .mahesh-text {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .mahesh-text {
+    fill: white;
+  }
+}
