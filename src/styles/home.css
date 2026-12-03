@@ -54,7 +54,7 @@
   stroke-dashoffset: 0;
 }
 :root.ready .pen-mark path {
-  animation: pen 0.9s var(--ease) 0.45s both;
+  animation: pen 0.9s var(--ease) calc(var(--intro-offset, 0s) + 0.45s) both;
 }
 @keyframes pen {
   from {
@@ -133,25 +133,25 @@
 :root.ready .hero-copy > *,
 :root.ready .hero-figure,
 :root.ready .hero-facts {
-  animation: rise 0.7s var(--ease) both;
+  animation: rise 0.7s var(--ease) var(--intro-offset, 0s) both;
 }
 :root.ready .hero-copy > :nth-child(2) {
-  animation-delay: 0.06s;
+  animation-delay: calc(var(--intro-offset, 0s) + 0.06s);
 }
 :root.ready .hero-copy > :nth-child(3) {
-  animation-delay: 0.12s;
+  animation-delay: calc(var(--intro-offset, 0s) + 0.12s);
 }
 :root.ready .hero-copy > :nth-child(4) {
-  animation-delay: 0.16s;
+  animation-delay: calc(var(--intro-offset, 0s) + 0.16s);
 }
 :root.ready .hero-copy > :nth-child(5) {
-  animation-delay: 0.2s;
+  animation-delay: calc(var(--intro-offset, 0s) + 0.2s);
 }
 :root.ready .hero-figure {
-  animation-delay: 0.24s;
+  animation-delay: calc(var(--intro-offset, 0s) + 0.24s);
 }
 :root.ready .hero-facts {
-  animation-delay: 0.3s;
+  animation-delay: calc(var(--intro-offset, 0s) + 0.3s);
 }
 @keyframes rise {
   from {

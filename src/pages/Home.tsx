@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
-  Download,
+  FileText,
   Github,
   Linkedin,
   Mail,
@@ -16,6 +16,7 @@ import { Screenshot } from '../components/ProjectFigure'
 import { Cite, SourceList, SourcesScope } from '../components/Cite'
 import CopyEmail from '../components/CopyEmail'
 import ContactForm from '../components/ContactForm'
+import { ResumeLink } from '../components/ResumeViewer'
 import { club, education, internship, profile } from '../content/profile'
 import { credentials, recognition, skills, timeline } from '../content/record'
 import { alsoBuilt, work, type CaseStudy } from '../content/work'
@@ -110,9 +111,9 @@ function Hero() {
           <a className="btn btn-ink btn-large" href={href('/work/sru-buddy')}>
             Read the SRU Buddy case study <ArrowRight size={17} aria-hidden="true" />
           </a>
-          <a className="btn btn-line btn-large" href={profile.resume} download={profile.resumeDownloadName}>
-            <Download size={17} aria-hidden="true" /> Download résumé
-          </a>
+          <ResumeLink className="btn btn-line btn-large">
+            <FileText size={17} aria-hidden="true" /> View résumé
+          </ResumeLink>
           <CopyEmail className="btn btn-quiet btn-large" />
         </div>
       </div>
@@ -238,9 +239,9 @@ function Brief() {
             </p>
           </div>
           <div className="brief-actions">
-            <a className="btn btn-ink" href={profile.resume} download={profile.resumeDownloadName}>
-              <Download size={16} aria-hidden="true" /> Résumé (PDF)
-            </a>
+            <ResumeLink className="btn btn-ink">
+              <FileText size={16} aria-hidden="true" /> View résumé
+            </ResumeLink>
             <CopyEmail className="btn btn-line" />
             <a className="btn btn-quiet" href={profile.linkedin} target="_blank" rel="noopener">
               <Linkedin size={16} aria-hidden="true" /> LinkedIn
@@ -529,9 +530,9 @@ function Contact() {
           </a>
           <div className="contact-actions">
             <CopyEmail className="btn btn-line" />
-            <a className="btn btn-quiet" href={profile.resume} download={profile.resumeDownloadName}>
-              <Download size={16} aria-hidden="true" /> Résumé
-            </a>
+            <ResumeLink className="btn btn-quiet">
+              <FileText size={16} aria-hidden="true" /> View résumé
+            </ResumeLink>
           </div>
           <ul className="contact-links">
             <li>

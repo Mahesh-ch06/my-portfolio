@@ -1,5 +1,6 @@
 import { ArrowUp } from 'lucide-react'
 import Monogram from './Monogram'
+import { ResumeLink } from './ResumeViewer'
 import { profile } from '../content/profile'
 
 const updated = new Date(__BUILD_DATE__ + 'T00:00:00Z').toLocaleDateString('en-GB', {
@@ -37,9 +38,7 @@ export default function Footer() {
             </a>
           </li>
           <li>
-            <a href={profile.resume} target="_blank" rel="noopener">
-              Résumé (PDF)
-            </a>
+            <ResumeLink>Résumé</ResumeLink>
           </li>
         </ul>
         <div className="footer-meta">

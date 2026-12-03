@@ -1,0 +1,70 @@
+[
+  {
+    "srcset": [
+      {
+        "file": "resume/page-1-1000.webp",
+        "width": 1000
+      },
+      {
+        "file": "resume/page-1-1700.webp",
+        "width": 1700
+      },
+      {
+        "file": "resume/page-1-2400.webp",
+        "width": 2400
+      }
+    ],
+    "width": 2400,
+    "height": 3393,
+    "links": [
+      {
+        "href": "https://www.sruaiml.club/",
+        "label": "Live Site",
+        "x": 36.367,
+        "y": 48.843,
+        "w": 6.075,
+        "h": 1.52
+      },
+      {
+        "href": "https://sru.edu.in/sru-buddy-widget/",
+        "label": "Official SRU Site",
+        "x": 39.071,
+        "y": 29.042,
+        "w": 10.3,
+        "h": 1.378
+      },
+      {
+        "href": "https://github.com/Mahesh-ch06",
+        "label": "GitHub: Mahesh-ch06",
+        "x": 46.378,
+        "y": 9.681,
+        "w": 15.709,
+        "h": 1.52
+      },
+      {
+        "href": "https://www.linkedin.com/in/mahesh-chitikeshi-b7a0982b9/",
+        "label": "LinkedIn",
+        "x": 37.929,
+        "y": 9.681,
+        "w": 6.058,
+        "h": 1.52
+      },
+      {
+        "href": "mailto:chitikeshimahesh6@gmail.com",
+        "label": "chitikeshimahesh6@gmail.com",
+        "x": 57.549,
+        "y": 8,
+        "w": 22.335,
+        "h": 1.52
+      },
+      {
+        "href": "tel:+917013295712",
+        "label": "+91 7013295712",
+        "x": 43.145,
+        "y": 8,
+        "w": 12.013,
+        "h": 1.52
+      }
+    ]
+  }
+]

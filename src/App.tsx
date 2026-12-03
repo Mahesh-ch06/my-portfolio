@@ -4,6 +4,7 @@ import IntroAnimation from './components/IntroAnimation'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import CommandPalette from './components/CommandPalette'
+import ResumeViewer from './components/ResumeViewer'
 import Home from './pages/Home'
 import CaseStudyPage from './pages/CaseStudy'
 import NotFound from './pages/NotFound'
@@ -50,6 +51,7 @@ export default function App({ path }: { path: string }) {
             </main>
             <Footer />
             <CommandPalette />
+            <ResumeViewer />
             {import.meta.env.VITE_VERCEL_ANALYTICS && <Analytics />}
           </ToastProvider>
         </ViewProvider>

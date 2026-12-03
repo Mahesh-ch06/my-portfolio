@@ -1,27 +1,31 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useIsoLayoutEffect } from '../lib/hooks'
 import { useRouter } from '../lib/router'
 import './IntroAnimation.css'
 
-// The "hello" intro: same artwork, timing and behaviour as before. It plays once
+// The "hello" intro: same artwork and drawing timing as before. It plays once
 // per session on the home page and is skipped for deep links, reduced motion, or
 // the Skip button. The inline script in index.html decides whether it plays.
 // The overlay is prerendered into the home page so it paints with the HTML
 // instead of after the JavaScript loads; CSS shows it only while it should play.
+// When it ends, the black sheet lifts away to reveal the page (styles/intro.css).
 
-function release() {
+function release(fromIntro = false) {
   const root = document.documentElement
+  // from-intro lets the page time its entrance to the curtain (styles/intro.css).
+  if (fromIntro && root.classList.contains('intro-pending')) root.classList.add('from-intro')
   root.classList.remove('intro-pending')
   root.classList.add('ready')
 }
 
-type Phase = 'prerendered' | 'playing' | 'done'
+type Phase = 'prerendered' | 'playing' | 'exiting' | 'done'
+/** Length of the curtain lift that hands the screen to the page. */
+const EXIT_MS = 1000
 
 export default function IntroAnimation() {
   const { path } = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
   const [phase, setPhase] = useState<Phase>(path === '/' ? 'prerendered' : 'done')
-  const [fadeOut, setFadeOut] = useState(false)
 
   useIsoLayoutEffect(() => {
     setPhase((current) =>
@@ -40,6 +44,8 @@ export default function IntroAnimation() {
       // Prerendered as a plain open dialog; make it modal without repainting.
       if (element.open) element.close()
       element.showModal()
+      // Focus the dialog, not the Skip button, so no focus ring sits on the artwork.
+      element.focus({ preventScroll: true })
     }
     try {
       sessionStorage.setItem('hello-seen', '1')
@@ -49,33 +55,47 @@ export default function IntroAnimation() {
     // The drawing started at first paint, so count the time already spent.
     const paint = performance.getEntriesByName('first-contentful-paint')[0]
     const elapsed = paint ? Math.max(0, performance.now() - paint.startTime) : 0
-    const fade = window.setTimeout(
-      () => {
-        setFadeOut(true)
-        release()
-      },
-      Math.max(0, 1670 - elapsed),
-    )
-    const finish = window.setTimeout(() => setPhase('done'), Math.max(0, 1910 - elapsed))
-    return () => {
-      window.clearTimeout(fade)
-      window.clearTimeout(finish)
-      element?.close()
-      release()
-    }
+    const exit = window.setTimeout(() => setPhase('exiting'), Math.max(0, 1670 - elapsed))
+    return () => window.clearTimeout(exit)
   }, [phase])
+
+  useIsoLayoutEffect(() => {
+    if (phase !== 'exiting') return
+    // Stay modal while the curtain lifts: closing the dialog now would restore focus,
+    // force a style pass while it is hidden and restart the drawing underneath.
+    release(true)
+    const done = window.setTimeout(() => setPhase('done'), EXIT_MS)
+    return () => window.clearTimeout(done)
+  }, [phase])
+
+  useEffect(() => {
+    if (phase !== 'done') return
+    release()
+    // Clear the entrance offset once the hero has settled, so later visits animate normally.
+    const settle = window.setTimeout(
+      () => document.documentElement.classList.remove('from-intro'),
+      1200,
+    )
+    return () => window.clearTimeout(settle)
+  }, [phase])
+
+  const skip = () => setPhase((current) => (current === 'playing' ? 'exiting' : current))
 
   if (phase === 'done') return null
   return (
     <dialog
       ref={dialog}
       open
+      tabIndex={-1}
       aria-label="Hello, I'm Mahesh"
-      onCancel={() => setPhase('done')}
+      onCancel={(event) => {
+        event.preventDefault()
+        skip()
+      }}
       className={
         'intro-overlay' +
         (phase === 'prerendered' ? ' intro-prerendered' : '') +
-        (fadeOut ? ' fade-out' : '')
+        (phase === 'exiting' ? ' intro-exit' : '')
       }
     >
       <div className="intro-content">
@@ -92,7 +112,7 @@ export default function IntroAnimation() {
           </text>
         </svg>
       </div>
-      <button type="button" className="intro-skip" onClick={() => setPhase('done')}>
+      <button type="button" className="intro-skip" onClick={skip}>
         Skip intro
       </button>
     </dialog>

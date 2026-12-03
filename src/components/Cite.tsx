@@ -8,7 +8,9 @@ import {
   type ReactNode,
 } from 'react'
 import { ArrowUpRight } from 'lucide-react'
+import { profile } from '../content/profile'
 import { sources, type SourceId } from '../content/sources'
+import { ResumeLink } from './ResumeViewer'
 
 // Evidence footnotes: a numbered marker beside a claim opens the source that
 // verifies it. Numbers come from the page's ordered source list.
@@ -80,9 +82,13 @@ export function Cite({ id }: { id: SourceId }) {
         <span className="cite-kind">{source.kind}</span>
         <span className="cite-title">{source.title}</span>
         <span className="cite-detail">{source.detail}</span>
-        <a href={source.href} target="_blank" rel="noopener">
-          Open source <ArrowUpRight size={14} aria-hidden="true" />
-        </a>
+        {source.href === profile.resume ? (
+          <ResumeLink>View the résumé</ResumeLink>
+        ) : (
+          <a href={source.href} target="_blank" rel="noopener">
+            Open source <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+        )}
       </span>
     </span>
   )
@@ -100,10 +106,14 @@ export function SourceList({ ids, id = 'sources' }: { ids: SourceId[]; id?: stri
           return (
             <li key={key}>
               <span className="sources-kind">{source.kind}</span>
-              <a href={source.href} target="_blank" rel="noopener">
-                {source.title}
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
+              {source.href === profile.resume ? (
+                <ResumeLink>{source.title}</ResumeLink>
+              ) : (
+                <a href={source.href} target="_blank" rel="noopener">
+                  {source.title}
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </a>
+              )}
               <span className="sources-detail">{source.detail}</span>
             </li>
           )
