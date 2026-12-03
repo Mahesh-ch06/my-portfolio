@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { useReducedMotion } from '../../lib/hooks'
 
@@ -140,12 +140,15 @@ export default function Trace({ compact = false }: { compact?: boolean }) {
     return 'todo'
   }
 
+  const titleId = useId()
   const current = scenario.path[step]
   return (
-    <figure ref={figure} className={'trace' + (compact ? ' trace-compact' : '')}>
+    <figure ref={figure} className={'trace' + (compact ? ' trace-compact' : '')} aria-labelledby={titleId}>
       <div className="trace-head">
         <span className="fig-num">Fig. 1</span>
-        <span className="trace-title">How SRU Buddy handles a question</span>
+        <span className="trace-title" id={titleId}>
+          How SRU Buddy handles a question
+        </span>
       </div>
       <div className="trace-tabs" role="radiogroup" aria-label="Sample applicant question">
         {scenarios.map((s, i) => (
@@ -191,6 +194,7 @@ export default function Trace({ compact = false }: { compact?: boolean }) {
         {scenario.path.map((id, i) => (
           <li key={id} data-state={i <= step ? 'done' : 'todo'} aria-current={i === step ? 'step' : undefined}>
             <span className="trace-log-label">{nodes[id].label}</span>
+            <span className="visually-hidden">: </span>
             {scenario.notes[id]}
           </li>
         ))}

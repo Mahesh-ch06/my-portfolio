@@ -39,7 +39,18 @@ Mahesh reviewed v4 on his phone and asked for two things: fix a tab whose label 
 
 A scan of all copy for stock AI vocabulary (seamless, leverage, robust, passionate, journey, unlock, showcase, cutting-edge, "not just…" and similar) finds none.
 
-**Still to do: the SRU Buddy screenshot.** Mahesh asked for a fresh screenshot of the widget on `sru.edu.in/sru-buddy-widget/`. The university's site returns 403 to automated browsers (Cloudflare bot protection), and getting around that isn't appropriate, so the new screenshot has to come from Mahesh. The current one stays until then.
+**Also completed in v4.1**
+
+| Item | What was done |
+|---|---|
+| **Pass rates in the résumé PDF** | The PDF served by the site (and shown in the viewer) no longer has "from 79.4% to 88.5%". The bullet now reads "Improved the pass rate of code-generated responses across four evaluation rounds of 1,000 simulated students each." It was rewritten in the résumé's own font (Carlito, 10.5 pt, same position and colour), so the line wraps as LibreOffice would and nothing else on the page moves. A pixel comparison confirms only that bullet changed; all six links still work. The viewer images were regenerated. Mahesh's own copy of the résumé outside the site is unchanged |
+| **Screen-reader review** | The accessibility tree (what VoiceOver and NVDA read) was reviewed for every page. Fixed: Fig. 1 is now announced by its title instead of its footnote; the "·" separators in the project facts, hero line and timeline tags now come with spoken pauses instead of running words together; Fig. 5 is now a list like Fig. 4; labels in the diagrams and step list are followed by a spoken colon. No visual change (pixel-compared) |
+| **Test suite** | The résumé viewer's no-JavaScript check expected five triggers on the home page; two of them were in the citation cards removed above. It now expects the four that remain (header, hero, contact, footer), all of which open the PDF |
+
+**Still to do (needs Mahesh)**
+
+- **The SRU Buddy screenshot.** Mahesh asked for a fresh screenshot of the widget on `sru.edu.in/sru-buddy-widget/`. The university's site returns 403 to automated browsers (Cloudflare bot protection), and getting around that isn't appropriate. He sent one in the chat, but images sent mid-task aren't saved as files, so it needs re-sending. The current screenshot stays until then.
+- **The club website could not be reached.** With `sruaiml.club` allowed in the environment, the network proxy still reported "upstream dial failed" for both `sruaiml.club` and `www.sruaiml.club`: it could not open a connection to the site at all. The site may be down or its domain may not resolve. The portfolio and the résumé both link to it, so this is worth checking from a normal browser. A screenshot of it would also make a good Fig. 2 for the Club case study.
 
 ### 1b. The v4 review: what a hiring manager would still object to in v3.1
 
@@ -235,7 +246,7 @@ What holds the mobile home page at 95:
 | Recruiter appeal | 58 | 88 | **92** | Value in 10 seconds; résumé, email, GitHub and LinkedIn within one click from the first screen; each project scannable |
 | Content and storytelling | 45 | 85 | **89** | One story told once: problem → what he built → how he checked it, on every project. Three projects still have diagrams instead of screenshots |
 | Performance | 93 | 92 | **93** | Lighthouse 95–100 on every page, CLS ≈ 0, 70 KB JS. The intro keeps mobile home at 95 |
-| Accessibility | 82 | 94 | **95** | axe 0 across 56 runs, keyboard and reduced motion verified, WCAG 2.2 target sizes. No manual screen-reader pass yet |
+| Accessibility | 82 | 94 | **96** | axe 0 across 56 runs, keyboard and reduced motion verified, WCAG 2.2 target sizes, accessibility tree reviewed and fixed. A pass with a real screen reader is still worth doing |
 | **Overall hiring potential** | 55 | 84 | **88** | The site no longer costs him anything. The remaining gap is evidence only he can add (§6c) |
 
 ### 6b. Weighted scorecard
@@ -298,15 +309,15 @@ The portfolio itself is now an argument for him: it is fast, accessible, secure,
 | 6 | Phone number shown publicly on the printed brief and Contact | `src/content/profile.ts` |
 | 7 | Canonical domain `https://www.mahesh06.in` (override with `VITE_PUBLIC_SITE_URL`) | `scripts/build.mjs` |
 | 8 | "Final-year" for the 2026–27 academic year | Printed brief, meta |
-| 9 | The résumé PDF still lists the SRU Buddy pass rates (79.4% → 88.5%), which the site itself no longer shows. The viewer shows the PDF as it is. To remove them there too, update the PDF and run `node scripts/resume.mjs` | `public/Resume_Mahesh.pdf` |
+| 9 | The site's copy of the résumé no longer shows the SRU Buddy pass rates (see §1a). If Mahesh sends the résumé elsewhere, his own copy still has them | `public/Resume_Mahesh.pdf` |
 
 ## 8. Limitations
 
-- The live SRU, demo and club sites were not reachable from the build environment (network policy), so links to them were checked by URL only.
+- The live SRU page refuses automated browsers, and the club site could not be reached at all (see §1a), so links to them were checked by URL only.
 - Lighthouse ran against a local preview, not the production host. Expect small differences from CDN and HTTP/2 behaviour.
 - **GitHub Pages cannot send HTTP headers.** There, the page's own CSP still applies, but clickjacking protection (`frame-ancestors`, `X-Frame-Options`) and the other headers only take effect on Vercel or Netlify.
 - The CSP allows inline styles (`'unsafe-inline'` for `style-src`), which React's style attributes need. Scripts are strictly limited.
-- No manual screen-reader pass (VoiceOver/NVDA) has been done yet; only automated checks and keyboard testing.
+- The screen-reader review was done on the accessibility tree, not with VoiceOver or NVDA themselves. A short pass with a real screen reader is still recommended.
 - Vercel Analytics loads only when `VITE_VERCEL_ANALYTICS` is set at build time. It loads from the site's own `/_vercel/insights/` path, which the CSP already allows.
 - The contact form posts to Web3Forms using the existing public access key. It was not submitted during testing, to avoid sending a real message.
 

@@ -47,6 +47,7 @@ function Hero() {
       <div className="hero-copy">
         <p className="hero-kicker">
           {profile.name}
+          <span className="visually-hidden">, </span>
           <span className="sep" aria-hidden="true">
             ·
           </span>
@@ -249,7 +250,12 @@ function Spread({ study, visual }: { study: CaseStudy; visual: ReactNode }) {
               {i > 0 && ' '}
               <span className="fact">
                 {fact}
-                {i < facts.length - 1 && <span aria-hidden="true">{'\u00a0·'}</span>}
+                {i < facts.length - 1 && (
+                  <>
+                    <span className="visually-hidden">,</span>
+                    <span aria-hidden="true">{'\u00a0·'}</span>
+                  </>
+                )}
               </span>
             </Fragment>
           ))}
@@ -349,8 +355,17 @@ function About() {
               <div className="timeline-body">
                 <h3>
                   {m.link ? <a href={href(m.link)}>{m.title}</a> : m.title}
-                  {m.result && <span className="result-tag">{m.result}</span>}
-                  {m.now && <span className="now-tag">Now</span>}
+                  {m.result && (
+                    <span className="result-tag">
+                      <span className="visually-hidden">, </span>
+                      {m.result}
+                    </span>
+                  )}
+                  {m.now && (
+                    <span className="now-tag">
+                      <span className="visually-hidden">, </span>Now
+                    </span>
+                  )}
                 </h3>
                 <p>{m.detail}</p>
               </div>
