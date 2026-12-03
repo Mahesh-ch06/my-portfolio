@@ -337,6 +337,41 @@
   color: var(--graphite);
   margin-bottom: 12px;
 }
+.sources-details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 5px;
+}
+.sources-details summary::-webkit-details-marker {
+  display: none;
+}
+.sources-details summary::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.18s var(--ease);
+}
+.sources-details[open] summary::before {
+  transform: translateY(1px) rotate(225deg);
+}
+.sources-details summary:hover {
+  color: var(--signal-strong);
+  text-decoration-color: currentColor;
+}
+.sources-details[open] summary {
+  margin-bottom: 8px;
+}
 .sources ol {
   display: grid;
   gap: 0;

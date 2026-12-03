@@ -18,7 +18,7 @@ import CopyEmail from '../components/CopyEmail'
 import ContactForm from '../components/ContactForm'
 import { ResumeLink } from '../components/ResumeViewer'
 import { club, education, internship, profile } from '../content/profile'
-import { credentials, recognition, skills, timeline } from '../content/record'
+import { timeline } from '../content/record'
 import { alsoBuilt, work, type CaseStudy } from '../content/work'
 import type { SourceId } from '../content/sources'
 import { href } from '../lib/router'
@@ -31,9 +31,9 @@ const siteHost = (import.meta.env.VITE_PUBLIC_SITE_URL || 'https://www.mahesh06.
 const homeSources: SourceId[] = [
   'sruOfficial',
   'resumeInternship',
-  'resumeClub',
   'clubSite',
   'resumeAwards',
+  'resumeClub',
   'sruDemo',
   'clubNotes',
   'github',
@@ -70,7 +70,6 @@ function Hero() {
     <section className="hero wrap" aria-labelledby="hero-title">
       <div className="hero-copy">
         <p className="hero-kicker">
-          <span className="live-dot" aria-hidden="true" />
           {profile.name}
           <span className="sep" aria-hidden="true">
             ·
@@ -116,6 +115,10 @@ function Hero() {
           </ResumeLink>
           <CopyEmail className="btn btn-quiet btn-large" />
         </div>
+        <p className="hero-status">
+          <span className="live-dot" aria-hidden="true" />
+          Open to {profile.seeking}
+        </p>
       </div>
       <div className="hero-figure">
         <Trace compact />
@@ -156,10 +159,10 @@ function Brief() {
   return (
     <section id="brief" className="sec wrap brief" aria-labelledby="brief-title">
       <SectionHead
-        n="01"
+        n="03"
         id="brief"
         title="The 60-second brief"
-        lede="The whole profile on one screen. Print it, or keep scrolling for the evidence."
+        lede="Everything above on one page, to print or pass along."
       />
       <div className="sec-body">
         <div className="brief-sheet">
@@ -338,7 +341,7 @@ function Work() {
   return (
     <section id="work" className="sec wrap work" aria-labelledby="work-title">
       <SectionHead
-        n="02"
+        n="01"
         id="work"
         title="Selected work"
         lede="Four products, from an AI assistant on a university website to a lost-and-found app. Each has a full case study."
@@ -379,10 +382,16 @@ function Journey() {
   return (
     <section id="journey" className="sec wrap journey" aria-labelledby="journey-title">
       <SectionHead
-        n="03"
+        n="02"
         id="journey"
         title="Journey"
-        lede="I joined SR University in 2023 to study AI and ML. Hackathons came next, then running the AI & ML Club, then an internship where my work went onto the university’s own website."
+        lede={
+          <>
+            I joined SR University in 2023 to study AI and ML. Hackathons came next,
+            <Cite id="resumeAwards" /> then running the AI &amp; ML Club, then an internship where my
+            work went onto the university’s own website.
+          </>
+        }
       />
       <div className="sec-body">
         <ol className="timeline">
@@ -392,9 +401,29 @@ function Journey() {
               <div className="timeline-body">
                 <h3>
                   {m.link ? <a href={href(m.link)}>{m.title}</a> : m.title}
+                  {m.result && <span className="result-tag">{m.result}</span>}
                   {m.now && <span className="now-tag">Now</span>}
                 </h3>
-                <p>{m.detail}</p>
+                <p>
+                  {m.detail}
+                  {m.cite && <Cite id={m.cite} />}
+                </p>
+                {m.club && (
+                  <dl className="milestone-figures">
+                    <div>
+                      <dt>Students supported</dt>
+                      <dd>{club.students}</dd>
+                    </div>
+                    <div>
+                      <dt>Teams led</dt>
+                      <dd>3</dd>
+                    </div>
+                    <div>
+                      <dt>Workshops, hackathons &amp; talks</dt>
+                      <dd>{club.events}</dd>
+                    </div>
+                  </dl>
+                )}
               </div>
             </li>
           ))}
@@ -404,124 +433,10 @@ function Journey() {
   )
 }
 
-function Leadership() {
-  return (
-    <section id="leadership" className="sec wrap leadership" aria-labelledby="leadership-title">
-      <SectionHead n="04" id="leadership" title="Leadership" lede={`${club.title}, ${club.organization} · ${club.period}`} />
-      <div className="sec-body">
-        <p className="statement">
-          I led the club’s technical, design and outreach teams, supporting more than 1,500 students
-          through six or more workshops, hackathons and guest talks. I also built the club’s website
-          for registrations, announcements and activity tracking.
-          <Cite id="resumeClub" />
-        </p>
-        <dl className="figures">
-          <div>
-            <dt>Students supported</dt>
-            <dd>{club.students}</dd>
-          </div>
-          <div>
-            <dt>Teams led</dt>
-            <dd>3</dd>
-          </div>
-          <div>
-            <dt>Workshops, hackathons &amp; talks</dt>
-            <dd>{club.events}</dd>
-          </div>
-          <div>
-            <dt>Platform built</dt>
-            <dd>
-              <a href={href('/work/club-platform')}>
-                Club site <ArrowRight size={18} aria-hidden="true" />
-              </a>
-            </dd>
-          </div>
-        </dl>
-      </div>
-    </section>
-  )
-}
-
-function Evidence() {
-  return (
-    <section id="evidence" className="sec wrap evidence" aria-labelledby="evidence-title">
-      <SectionHead
-        n="05"
-        id="evidence"
-        title="Evidence"
-        lede={
-          <>
-            Competitions and credentials, all listed on my résumé.
-            <Cite id="resumeAwards" />
-          </>
-        }
-      />
-      <div className="sec-body">
-        <table className="ledger">
-          <caption className="visually-hidden">Competition results and credentials</caption>
-          <thead>
-            <tr>
-              <th scope="col">Year</th>
-              <th scope="col">Recognition</th>
-              <th scope="col">Result</th>
-              <th scope="col">Detail</th>
-            </tr>
-          </thead>
-          <tbody>
-            {[...recognition, ...credentials].map((row) => (
-              <tr key={row.title}>
-                <td className="ledger-year">{row.year}</td>
-                <th scope="row">{row.title}</th>
-                <td className="ledger-result">{row.result}</td>
-                <td className="ledger-detail">{row.detail}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  )
-}
-
-function Toolkit() {
-  return (
-    <section id="toolkit" className="sec wrap toolkit" aria-labelledby="toolkit-title">
-      <SectionHead
-        n="06"
-        id="toolkit"
-        title="Toolkit"
-        lede="Each area links to the projects where I used it."
-      />
-      <div className="sec-body">
-        <dl className="toolkit-list">
-          {skills.map((group) => (
-            <div key={group.area}>
-              <dt>{group.area}</dt>
-              <dd>
-                <p className="toolkit-items">{group.items.join(', ')}</p>
-                {group.provenIn.length > 0 && (
-                  <p className="toolkit-proof">
-                    <span>Used in</span>
-                    {group.provenIn.map((p) => (
-                      <a key={p.slug} href={href('/work/' + p.slug)}>
-                        {p.label}
-                      </a>
-                    ))}
-                  </p>
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </section>
-  )
-}
-
 function Contact() {
   return (
     <section id="contact" className="sec wrap contact" aria-labelledby="contact-title">
-      <SectionHead n="07" id="contact" title="Contact" />
+      <SectionHead n="04" id="contact" title="Contact" />
       <div className="sec-body contact-grid">
         <div className="contact-direct">
           <p className="contact-big">Hiring for an AI/ML or software engineering role? Let’s talk.</p>
@@ -570,15 +485,12 @@ export default function Home() {
   return (
     <SourcesScope ids={homeSources}>
       <Hero />
-      <Brief />
       <Work />
       <Journey />
-      <Leadership />
-      <Evidence />
-      <Toolkit />
+      <Brief />
       <Contact />
       <div className="wrap sources-wrap">
-        <SourceList ids={homeSources} />
+        <SourceList ids={homeSources} collapsible />
       </div>
     </SourcesScope>
   )
