@@ -1,8 +1,25 @@
 /* ───────────────────────── Case study pages ───────────────────────── */
 .case-hero {
   display: grid;
+  gap: clamp(28px, 4vw, 40px);
+  padding-block: clamp(28px, 5vw, 64px) clamp(40px, 5vw, 64px);
+}
+.case-hero-main {
+  display: grid;
   gap: 18px;
-  padding-block: clamp(28px, 5vw, 64px) clamp(32px, 4vw, 48px);
+  min-width: 0;
+}
+/* Wide screens: the summary fills the space beside the title instead of sitting below it. */
+@media (min-width: 1100px) {
+  .case-hero {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: clamp(48px, 5vw, 80px);
+    align-items: end;
+  }
+  .case-tldr > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
 }
 .back-link {
   justify-self: start;
@@ -43,9 +60,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-}
-.case-summary {
-  padding-block: 8px clamp(36px, 5vw, 56px);
 }
 .tldr-wide {
   padding: clamp(18px, 3vw, 28px);

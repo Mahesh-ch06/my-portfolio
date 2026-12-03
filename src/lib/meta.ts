@@ -12,13 +12,13 @@ export interface PageMeta {
 }
 
 const home: PageMeta = {
-  title: 'Chitikeshi Mahesh: AI/ML and software engineering portfolio',
+  title: 'Chitikeshi Mahesh: Software & AI engineer',
   description:
-    'Final-year CSE (AI & ML) student at SR University who builds software for campus problems, including SRU Buddy, the AI admissions assistant on the university’s website.',
+    'Software and AI engineer, graduating from SR University in May 2027. Built SRU Buddy, the AI admissions assistant on the university’s website.',
   path: '/',
   image: 'og/home.png',
   imageAlt:
-    'Chitikeshi Mahesh. I build software for problems I’ve seen up close. SRU Buddy, AI & ML Club, BNP Paribas Innoversité finalist.',
+    'Chitikeshi Mahesh, software and AI engineer. I build software for problems I’ve seen up close. SRU Buddy, AI & ML Club, BNP Paribas Innoversité finalist.',
   type: 'website',
 }
 

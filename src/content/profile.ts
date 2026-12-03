@@ -5,7 +5,9 @@ const base = import.meta.env.BASE_URL
 export const profile = {
   name: 'Chitikeshi Mahesh',
   firstName: 'Mahesh',
-  title: 'B.Tech CSE (AI & ML) student, SR University',
+  /** How he introduces himself: the work, not the enrolment status. */
+  headline: 'Software & AI engineer',
+  title: 'Software and AI engineer; final-year B.Tech CSE (AI & ML) student at SR University',
   email: 'chitikeshimahesh6@gmail.com',
   phone: '+91 70132 95712',
   phoneHref: 'tel:+917013295712',

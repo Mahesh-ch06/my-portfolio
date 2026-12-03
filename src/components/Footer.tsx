@@ -18,8 +18,7 @@ export default function Footer() {
           <p>
             <strong>{profile.name}</strong>
             <span>
-              B.Tech CSE (AI &amp; ML), SR University · graduating{' '}
-              {profile.graduation}
+              {profile.headline} · SR University, graduating {profile.graduation}
             </span>
           </p>
         </div>

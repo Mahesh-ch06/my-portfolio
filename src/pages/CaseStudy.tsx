@@ -18,62 +18,61 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
     <SourcesScope ids={study.sources}>
       <article className="case" aria-labelledby="case-title">
         <header className="case-hero wrap">
-          <a className="back-link" href={href('/#work')}>
-            <ArrowLeft size={15} aria-hidden="true" /> All work
-          </a>
-          <p className="case-kicker">
-            <span>Case study {study.index}</span> {study.kicker}
-          </p>
-          <h1 id="case-title" className="case-title">
-            {study.name}
-          </h1>
-          <p className="case-one">{study.oneLiner}</p>
-          <dl className="meta-list case-meta">
-            <div>
-              <dt>Role</dt>
-              <dd>{study.role}</dd>
-            </div>
-            {study.period && (
+          <div className="case-hero-main">
+            <a className="back-link" href={href('/#work')}>
+              <ArrowLeft size={15} aria-hidden="true" /> All work
+            </a>
+            <p className="case-kicker">
+              <span>Case study {study.index}</span> {study.kicker}
+            </p>
+            <h1 id="case-title" className="case-title">
+              {study.name}
+            </h1>
+            <p className="case-one">{study.oneLiner}</p>
+            <dl className="meta-list case-meta">
               <div>
-                <dt>When</dt>
-                <dd>{study.period}</dd>
+                <dt>Role</dt>
+                <dd>{study.role}</dd>
+              </div>
+              {study.period && (
+                <div>
+                  <dt>When</dt>
+                  <dd>{study.period}</dd>
+                </div>
+              )}
+              {study.status && (
+                <div>
+                  <dt>Status</dt>
+                  <dd>
+                    <span className="status-live">
+                      <span className="live-dot" aria-hidden="true" />
+                      {study.status}
+                    </span>
+                  </dd>
+                </div>
+              )}
+              <div className="meta-stack">
+                <dt>Stack</dt>
+                <dd>{study.stack.join(' · ')}</dd>
+              </div>
+            </dl>
+            {study.links.length > 0 && (
+              <div className="case-links">
+                {study.links.map((link, i) => (
+                  <a
+                    key={link.href}
+                    className={i === 0 ? 'btn btn-ink' : 'btn btn-line'}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    {link.label} <ArrowUpRight size={15} aria-hidden="true" />
+                  </a>
+                ))}
               </div>
             )}
-            {study.status && (
-              <div>
-                <dt>Status</dt>
-                <dd>
-                  <span className="status-live">
-                    <span className="live-dot" aria-hidden="true" />
-                    {study.status}
-                  </span>
-                </dd>
-              </div>
-            )}
-            <div className="meta-stack">
-              <dt>Stack</dt>
-              <dd>{study.stack.join(' · ')}</dd>
-            </div>
-          </dl>
-          {study.links.length > 0 && (
-            <div className="case-links">
-              {study.links.map((link, i) => (
-                <a
-                  key={link.href}
-                  className={i === 0 ? 'btn btn-ink' : 'btn btn-line'}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  {link.label} <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
-              ))}
-            </div>
-          )}
-        </header>
-
-        <section className="wrap case-summary" aria-label="Summary">
-          <dl className="tldr tldr-wide">
+          </div>
+          <dl className="tldr tldr-wide case-tldr">
             {study.tldr.map((item) => (
               <div key={item.label}>
                 <dt>{item.label}</dt>
@@ -81,7 +80,7 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
               </div>
             ))}
           </dl>
-        </section>
+        </header>
 
         <div className={'wrap case-visual case-visual-' + study.figure}>
           <ProjectFigure study={study} number={1} />

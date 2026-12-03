@@ -81,6 +81,15 @@
   :root.print-brief #brief .sec-head {
     display: none;
   }
+  :root.print-brief .brief-sheet-head {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+  }
+  :root.print-brief .brief-contact {
+    flex: none;
+    justify-items: end;
+    text-align: right;
+  }
   :root.print-brief .brief-sheet {
     border: 0;
     padding: 0;

@@ -25,7 +25,7 @@ try {
 // Load the real content so the cards never drift from the site copy.
 const vite = await createServer({ root, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom' })
 const { work } = await vite.ssrLoadModule('/src/content/work.tsx')
-const { profile, education, club } = await vite.ssrLoadModule('/src/content/profile.ts')
+const { profile, club } = await vite.ssrLoadModule('/src/content/profile.ts')
 await vite.close()
 
 // Embedded as data URLs: a page set with setContent cannot fetch file:// fonts.
@@ -81,7 +81,7 @@ const cards = [
     file: 'home',
     html: page(`
       <div class="top">${monogram(48)}<span class="name">${escape(profile.name)}</span>
-        <span class="tag">${escape(education.short)} · ${escape(education.university)}</span></div>
+        <span class="tag">${escape(profile.headline)}</span></div>
       <div class="main"><h1>I build software for problems I’ve seen <span class="pen">up close.${pen}</span></h1></div>
       <dl class="facts">
         <div><dt>Built</dt><dd>SRU Buddy, live on SR University’s website</dd></div>

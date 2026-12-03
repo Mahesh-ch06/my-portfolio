@@ -42,7 +42,8 @@
     var(--wash);
 }
 .shot-plate img {
-  width: auto;
+  width: min(100%, 540px * var(--shot-ratio, 0.65));
+  height: auto;
   max-height: 540px;
   border-radius: 14px;
   border: 1px solid var(--rule);

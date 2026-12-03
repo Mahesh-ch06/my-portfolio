@@ -1,6 +1,6 @@
 # Chitikeshi Mahesh: portfolio
 
-Personal portfolio of Chitikeshi Mahesh, a final-year B.Tech CSE (AI & ML) student at SR University. It has a story-led home page, four case studies (SRU Buddy, CampusOS, AI & ML Club Platform, UniSyntx), a one-page brief that prints, and a résumé viewer that works on phones.
+Personal portfolio of Chitikeshi Mahesh, a software and AI engineer graduating from SR University (B.Tech CSE, AI & ML) in May 2027. It has a story-led home page, four case studies (SRU Buddy, CampusOS, AI & ML Club Platform, UniSyntx), a résumé viewer that works on phones, and a one-page brief that prints.
 
 ![Home page](docs/redesign/after/v4-desktop-fold.jpg)
 
@@ -10,6 +10,7 @@ Personal portfolio of Chitikeshi Mahesh, a final-year B.Tech CSE (AI & ML) stude
 - Every route is prerendered to static HTML at build time, with its own meta, Open Graph and JSON-LD. Pages work without JavaScript; React hydrates when it loads.
 - Self-hosted subset fonts: Newsreader Display and IBM Plex Sans/Mono.
 - Contact form via Web3Forms; optional Vercel Analytics.
+- A Content Security Policy is written into every page at build time (inline scripts allowed by hash). Vercel and Netlify also send security headers; see `vercel.json` and `netlify.toml`.
 
 ## Develop
 

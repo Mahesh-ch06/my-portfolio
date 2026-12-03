@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -22,6 +22,7 @@ import { timeline } from '../content/record'
 import { alsoBuilt, work, type CaseStudy } from '../content/work'
 import type { SourceId } from '../content/sources'
 import { href } from '../lib/router'
+import { printBrief } from '../lib/print'
 
 // Printed on the one-page brief so a paper copy leads back to the site.
 const siteHost = (import.meta.env.VITE_PUBLIC_SITE_URL || 'https://www.mahesh06.in')
@@ -54,17 +55,6 @@ function SectionHead({ n, id, title, lede }: { n: string; id: string; title: str
   )
 }
 
-function printBrief() {
-  const root = document.documentElement
-  root.classList.add('print-brief')
-  const done = () => {
-    root.classList.remove('print-brief')
-    window.removeEventListener('afterprint', done)
-  }
-  window.addEventListener('afterprint', done)
-  window.print()
-}
-
 function Hero() {
   return (
     <section className="hero wrap" aria-labelledby="hero-title">
@@ -74,9 +64,7 @@ function Hero() {
           <span className="sep" aria-hidden="true">
             ·
           </span>
-          <span className="hero-kicker-role">
-            Final-year {education.short}, {education.university}
-          </span>
+          <span className="hero-kicker-role">{profile.headline}</span>
         </p>
         <h1 id="hero-title" className="hero-title">
           I build software for problems I’ve seen{' '}
@@ -102,10 +90,6 @@ function Hero() {
             <Cite id="resumeInternship" />
           </span>
         </p>
-        <p className="hero-sub">
-          My other projects began the same way: a timetable that lists every section when you only
-          need yours, a club run on spreadsheets, lost-and-found reports that never get matched.
-        </p>
         <div className="hero-actions">
           <a className="btn btn-ink btn-large" href={href('/work/sru-buddy')}>
             Read the SRU Buddy case study <ArrowRight size={17} aria-hidden="true" />
@@ -115,10 +99,24 @@ function Hero() {
           </ResumeLink>
           <CopyEmail className="btn btn-quiet btn-large" />
         </div>
-        <p className="hero-status">
-          <span className="live-dot" aria-hidden="true" />
-          Open to {profile.seeking}
-        </p>
+        <div className="hero-status">
+          <p>
+            <span className="live-dot" aria-hidden="true" />
+            Open to {profile.seeking}
+          </p>
+          <ul className="hero-links" aria-label="Profiles">
+            <li>
+              <a href={profile.github} target="_blank" rel="noopener">
+                <Github size={15} aria-hidden="true" /> GitHub
+              </a>
+            </li>
+            <li>
+              <a href={profile.linkedin} target="_blank" rel="noopener">
+                <Linkedin size={15} aria-hidden="true" /> LinkedIn
+              </a>
+            </li>
+          </ul>
+        </div>
       </div>
       <div className="hero-figure">
         <Trace compact />
@@ -128,7 +126,10 @@ function Hero() {
           <dt>Built</dt>
           <dd>
             <a href="https://sru.edu.in/sru-buddy-widget/" target="_blank" rel="noopener">
-              SRU Buddy, live on sru.edu.in <ArrowUpRight size={14} aria-hidden="true" />
+              SRU Buddy, live on{' '}
+              <span className="nowrap">
+                sru.edu.in <ArrowUpRight size={14} aria-hidden="true" />
+              </span>
             </a>
           </dd>
         </div>
@@ -157,20 +158,16 @@ function Hero() {
 
 function Brief() {
   return (
-    <section id="brief" className="sec wrap brief" aria-labelledby="brief-title">
-      <SectionHead
-        n="03"
-        id="brief"
-        title="The 60-second brief"
-        lede="Everything above on one page, to print or pass along."
-      />
+    // A one-page candidate sheet that exists only on paper ("Print one-page brief").
+    // On screen the same facts are in the hero, the Journey and the résumé.
+    <section id="brief" className="sec wrap brief" aria-label="One-page brief">
       <div className="sec-body">
         <div className="brief-sheet">
           <div className="brief-sheet-head">
             <div>
               <p className="brief-name">{profile.name}</p>
               <p className="brief-role">
-                {education.short} · {education.university}
+                {profile.headline} · {education.short}, {education.university}
               </p>
             </div>
             <p className="brief-contact">
@@ -241,58 +238,26 @@ function Brief() {
               {profile.linkedin.replace('https://www.', '').replace(/\/$/, '')}
             </p>
           </div>
-          <div className="brief-actions">
-            <ResumeLink className="btn btn-ink">
-              <FileText size={16} aria-hidden="true" /> View résumé
-            </ResumeLink>
-            <CopyEmail className="btn btn-line" />
-            <a className="btn btn-quiet" href={profile.linkedin} target="_blank" rel="noopener">
-              <Linkedin size={16} aria-hidden="true" /> LinkedIn
-            </a>
-            <button type="button" className="btn btn-quiet print-button" onClick={printBrief}>
-              <Printer size={16} aria-hidden="true" /> Print brief
-            </button>
-          </div>
         </div>
       </div>
     </section>
   )
 }
 
-function StudyMeta({ study }: { study: CaseStudy }) {
-  return (
-    <dl className="meta-list">
-      <div>
-        <dt>Role</dt>
-        <dd>{study.role}</dd>
-      </div>
-      {study.period && (
-        <div>
-          <dt>When</dt>
-          <dd>{study.period}</dd>
-        </div>
-      )}
-      {study.status && (
-        <div>
-          <dt>Status</dt>
-          <dd>
-            <span className="status-live">
-              <span className="live-dot" aria-hidden="true" />
-              {study.status}
-            </span>
-          </dd>
-        </div>
-      )}
-      <div className="meta-stack">
-        <dt>Stack</dt>
-        <dd>{study.stack.join(' · ')}</dd>
-      </div>
-    </dl>
-  )
-}
-
 function Spread({ study, visual }: { study: CaseStudy; visual: ReactNode }) {
   const caseHref = href('/work/' + study.slug)
+  const built = study.tldr.find((item) => item.label === 'What I built')
+  // Separators stay at the end of a line when the facts wrap.
+  const facts: ReactNode[] = [
+    study.status && (
+      <span className="status-live">
+        <span className="live-dot" aria-hidden="true" />
+        {study.status}
+      </span>
+    ),
+    study.role,
+    study.period,
+  ].filter(Boolean)
   return (
     <article className="spread" aria-labelledby={'spread-' + study.slug}>
       <div className="spread-text">
@@ -303,15 +268,27 @@ function Spread({ study, visual }: { study: CaseStudy; visual: ReactNode }) {
           <a href={caseHref}>{study.name}</a>
         </h3>
         <p className="spread-one">{study.oneLiner}</p>
-        <StudyMeta study={study} />
-        <dl className="tldr">
-          {study.tldr.map((item) => (
-            <div key={item.label}>
-              <dt>{item.label}</dt>
-              <dd>{item.text}</dd>
-            </div>
+        <p className="spread-facts">
+          {facts.map((fact, i) => (
+            <Fragment key={i}>
+              {i > 0 && ' '}
+              <span className="fact">
+                {fact}
+                {i < facts.length - 1 && <span aria-hidden="true">{'\u00a0·'}</span>}
+              </span>
+            </Fragment>
           ))}
-        </dl>
+        </p>
+        {built && (
+          <dl className="spread-built">
+            <dt>{built.label}</dt>
+            <dd>{built.text}</dd>
+          </dl>
+        )}
+        <p className="spread-stack">
+          <span className="visually-hidden">Stack: </span>
+          {study.stack.join(' · ')}
+        </p>
         <div className="eng-only arch">
           <p className="arch-label">Architecture</p>
           <ol className="arch-chain">
@@ -344,7 +321,7 @@ function Work() {
         n="01"
         id="work"
         title="Selected work"
-        lede="Four products, from an AI assistant on a university website to a lost-and-found app. Each has a full case study."
+        lede="Each one began with a problem I saw on campus: applicants asking the same questions, a timetable that lists every section when you only need yours, a club run on spreadsheets, lost-and-found reports that never get matched."
       />
       <div className="sec-body">
         <Spread study={buddy} visual={<Screenshot study={buddy} number={2} />} />
@@ -436,7 +413,7 @@ function Journey() {
 function Contact() {
   return (
     <section id="contact" className="sec wrap contact" aria-labelledby="contact-title">
-      <SectionHead n="04" id="contact" title="Contact" />
+      <SectionHead n="03" id="contact" title="Contact" />
       <div className="sec-body contact-grid">
         <div className="contact-direct">
           <p className="contact-big">Hiring for an AI/ML or software engineering role? Let’s talk.</p>
@@ -448,6 +425,9 @@ function Contact() {
             <ResumeLink className="btn btn-quiet">
               <FileText size={16} aria-hidden="true" /> View résumé
             </ResumeLink>
+            <button type="button" className="btn btn-quiet print-button" onClick={printBrief}>
+              <Printer size={16} aria-hidden="true" /> Print one-page brief
+            </button>
           </div>
           <ul className="contact-links">
             <li>
@@ -487,8 +467,8 @@ export default function Home() {
       <Hero />
       <Work />
       <Journey />
-      <Brief />
       <Contact />
+      <Brief />
       <div className="wrap sources-wrap">
         <SourceList ids={homeSources} collapsible />
       </div>

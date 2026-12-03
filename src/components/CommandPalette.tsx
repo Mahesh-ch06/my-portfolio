@@ -11,6 +11,7 @@ import {
   Linkedin,
   Mail,
   Moon,
+  Printer,
   Search,
   Users,
 } from 'lucide-react'
@@ -23,6 +24,7 @@ import { href, useRouter } from '../lib/router'
 import { useToast } from '../lib/toast'
 import { useView } from '../lib/view'
 import { navigation, openResume } from '../lib/nav'
+import { printBrief } from '../lib/print'
 
 // Quick actions (⌘K / Ctrl K / "/"): an honest replacement for a fake chatbot.
 
@@ -46,7 +48,7 @@ export default function CommandPalette() {
   const list = useRef<HTMLUListElement>(null)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
-  const { navigate } = useRouter()
+  const { navigate, path } = useRouter()
   const { isDark, toggleTheme } = useTheme()
   const { view, setView } = useView()
   const toast = useToast()
@@ -74,6 +76,18 @@ export default function CommandPalette() {
           link.click()
         },
       },
+      ...(path === '/'
+        ? [
+            {
+              id: 'print-brief',
+              group: 'Hire',
+              label: 'Print one-page brief',
+              icon: Printer,
+              keywords: 'print pdf summary sheet cv',
+              run: printBrief,
+            },
+          ]
+        : []),
       {
         id: 'copy-email',
         group: 'Hire',
@@ -153,7 +167,7 @@ export default function CommandPalette() {
         run: toggleTheme,
       },
     ],
-    [navigate, toast, view, setView, isDark, toggleTheme],
+    [navigate, path, toast, view, setView, isDark, toggleTheme],
   )
 
   const results = useMemo(() => {

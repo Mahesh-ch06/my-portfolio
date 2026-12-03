@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { CaseStudy } from '../content/work'
 import Trace from './figures/Trace'
 import CampusGrid from './figures/CampusGrid'
@@ -14,6 +15,9 @@ export function Screenshot({ study, number, eager = false }: { study: CaseStudy;
           width={width}
           height={height}
           alt={alt}
+          // A definite width from the known ratio, so the box is the right size before
+          // the lazy image arrives (width: auto would collapse it and shift the page).
+          style={{ '--shot-ratio': width / height } as CSSProperties}
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
         />

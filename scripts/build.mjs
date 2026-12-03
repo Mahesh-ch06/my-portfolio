@@ -1,6 +1,7 @@
 // Production build: client bundle → server bundle → prerendered HTML per route.
 //   node scripts/build.mjs [--base /sub-path/]
 // Environment: VITE_PUBLIC_SITE_URL (absolute site URL used in canonical/OG tags).
+import { createHash } from 'node:crypto'
 import { build } from 'vite'
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -38,6 +39,31 @@ const preloads = ['newsreader-display', 'plex-sans-400']
   .map((f) => `<link rel="preload" href="${base}assets/${f}" as="font" type="font/woff2" crossorigin />`)
   .join('\n    ')
 template = template.replace('<!--app-head-->', preloads + '\n    <!--app-head-->')
+
+// Content Security Policy. A meta tag, so it also applies on hosts without custom
+// headers (GitHub Pages). The only inline script is the pre-paint theme/intro script,
+// allowed by its hash; JSON-LD blocks are data, not scripts, so they need no entry.
+const inlineScripts = [...template.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
+const scriptHashes = inlineScripts.map(
+  (match) => `'sha256-${createHash('sha256').update(match[1]).digest('base64')}'`,
+)
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' ${scriptHashes.join(' ')}`,
+  // React sets a few style attributes (figure positions, résumé zoom).
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  // The contact form posts to Web3Forms.
+  "connect-src 'self' https://api.web3forms.com",
+  "form-action 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+].join('; ')
+template = template.replace(
+  '<meta charset="utf-8" />',
+  `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`,
+)
 
 function page(path, notFound = false) {
   return template
