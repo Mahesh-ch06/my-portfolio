@@ -61,10 +61,10 @@ export const work: CaseStudy[] = [
     figure: 'trace',
     image: {
       src: buddyScreen,
-      width: 440,
-      height: 672,
-      alt: 'SRU Buddy welcome screen with quick-start actions for scholarships, programmes, placements and special consideration.',
-      caption: 'SRU Buddy’s welcome screen and quick-start actions.',
+      width: 398,
+      height: 685,
+      alt: 'The SRU Buddy chat window on SR University’s website: a welcome message, then quick-start buttons for scholarships, programmes, placements and careers, special consideration, why choose SRU, and the campus.',
+      caption: 'SRU Buddy on SR University’s website: the welcome message and quick-start options.',
     },
     flagship: true,
     tldr: [
