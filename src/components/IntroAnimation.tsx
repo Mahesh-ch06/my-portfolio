@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useIsoLayoutEffect } from '../lib/hooks'
+import { useRouter } from '../lib/router'
 import './IntroAnimation.css'
 
 // The "hello" intro: same artwork, timing and behaviour as before. It plays once
 // per session on the home page and is skipped for deep links, reduced motion, or
-// the Skip button. The inline script in index.html decides whether it plays, so
-// the prerendered page stays hidden behind it instead of flashing first.
+// the Skip button. The inline script in index.html decides whether it plays.
+// The overlay is prerendered into the home page so it paints with the HTML
+// instead of after the JavaScript loads; CSS shows it only while it should play.
 
 function release() {
   const root = document.documentElement
@@ -13,44 +15,68 @@ function release() {
   root.classList.add('ready')
 }
 
+type Phase = 'prerendered' | 'playing' | 'done'
+
 export default function IntroAnimation() {
+  const { path } = useRouter()
   const dialog = useRef<HTMLDialogElement>(null)
-  const [show, setShow] = useState(false)
+  const [phase, setPhase] = useState<Phase>(path === '/' ? 'prerendered' : 'done')
   const [fadeOut, setFadeOut] = useState(false)
 
   useIsoLayoutEffect(() => {
-    if (document.documentElement.classList.contains('intro-pending')) setShow(true)
+    setPhase((current) =>
+      current !== 'prerendered'
+        ? current
+        : document.documentElement.classList.contains('intro-pending')
+          ? 'playing'
+          : 'done',
+    )
   }, [])
 
-  useEffect(() => {
-    if (!show) return
+  useIsoLayoutEffect(() => {
+    if (phase !== 'playing') return
     const element = dialog.current
-    element?.showModal()
+    if (element) {
+      // Prerendered as a plain open dialog; make it modal without repainting.
+      if (element.open) element.close()
+      element.showModal()
+    }
     try {
       sessionStorage.setItem('hello-seen', '1')
     } catch {
       /* Storage is optional. */
     }
-    const fade = window.setTimeout(() => {
-      setFadeOut(true)
-      release()
-    }, 1670)
-    const finish = window.setTimeout(() => setShow(false), 1910)
+    // The drawing started at first paint, so count the time already spent.
+    const paint = performance.getEntriesByName('first-contentful-paint')[0]
+    const elapsed = paint ? Math.max(0, performance.now() - paint.startTime) : 0
+    const fade = window.setTimeout(
+      () => {
+        setFadeOut(true)
+        release()
+      },
+      Math.max(0, 1670 - elapsed),
+    )
+    const finish = window.setTimeout(() => setPhase('done'), Math.max(0, 1910 - elapsed))
     return () => {
       window.clearTimeout(fade)
       window.clearTimeout(finish)
       element?.close()
       release()
     }
-  }, [show])
+  }, [phase])
 
-  if (!show) return null
+  if (phase === 'done') return null
   return (
     <dialog
       ref={dialog}
+      open
       aria-label="Hello, I'm Mahesh"
-      onCancel={() => setShow(false)}
-      className={'intro-overlay' + (fadeOut ? ' fade-out' : '')}
+      onCancel={() => setPhase('done')}
+      className={
+        'intro-overlay' +
+        (phase === 'prerendered' ? ' intro-prerendered' : '') +
+        (fadeOut ? ' fade-out' : '')
+      }
     >
       <div className="intro-content">
         <svg className="hello-svg" viewBox="0 0 1230.94 414.57" aria-hidden="true">
@@ -66,7 +92,7 @@ export default function IntroAnimation() {
           </text>
         </svg>
       </div>
-      <button type="button" className="intro-skip" onClick={() => setShow(false)}>
+      <button type="button" className="intro-skip" onClick={() => setPhase('done')}>
         Skip intro
       </button>
     </dialog>

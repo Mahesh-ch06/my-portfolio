@@ -114,7 +114,7 @@ v1's data file has claims your final résumé leaves out. I won't publish any of
 > An AI engineer who ships agentic systems to real users, and measures whether they work.
 
 **Hero headline candidates** (final choice during build; my favourite first):
-1. **"Agentic AI, shipped — not just demoed."** Leads with the rarest fact (deployed on an official site). Confident without being arrogant, and it doesn't invite questions about a score.
+1. ~~**"Agentic AI, shipped — not just demoed."**~~ *Superseded on Mahesh's feedback: too promotional, and it framed a temporary internship as his identity. The built site leads with **"I build software for problems I've seen up close."**, a short story with the internship told inside the SRU Buddy part. See [REPORT.md §3](REPORT.md).*
 2. "I build AI for the real world, and test it before it gets there."
 3. "From prototype to production AI."
 
@@ -334,5 +334,5 @@ Without these I'll ship honest placeholders (clearly marked) rather than invent 
 **Optional**
 7. A professional headshot (adds a human touch to the brief and OG image).
 8. Production domain: is `mahesh06.in` live, and hosted on GitHub Pages or Vercel? Should I remove the unused Netlify config?
-9. The hero headline: happy with "Agentic AI, shipped — not just demoed."?
+9. ~~The hero headline: happy with "Agentic AI, shipped — not just demoed."?~~ Answered: no. Replaced with the story-led hero (see REPORT.md §3).
 10. **Résumé PDF:** the site will no longer show 79.4% → 88.5%, but your résumé still does. Keep it there (fine: omission on the site isn't a contradiction), or send an updated PDF to swap in?

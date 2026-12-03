@@ -256,6 +256,19 @@ strong {
     visibility: visible;
   }
 }
+/* The prerendered overlay shows only when the inline script chose to play it,
+   and steps aside with the same fail-safe if JavaScript never takes over. */
+:root:not(.intro-pending) .intro-prerendered {
+  display: none !important;
+}
+:root.intro-pending .intro-prerendered {
+  animation: intro-failsafe-hide 0s linear 4s forwards;
+}
+@keyframes intro-failsafe-hide {
+  to {
+    visibility: hidden;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {

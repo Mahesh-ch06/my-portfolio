@@ -1,90 +1,70 @@
-# 🌟 Mahesh's Professional Portfolio
+# Chitikeshi Mahesh: portfolio
 
-A modern, performance-optimized portfolio website built with React, TypeScript, and Vite. Designed for deployment at `mahesh.contact/portfolio`.
+Personal portfolio of Chitikeshi Mahesh, a final-year B.Tech CSE (AI & ML) student at SR University. It has a story-led home page, four case studies (SRU Buddy, CampusOS, AI & ML Club Platform, UniSyntx) and a one-page brief that prints.
 
-![Portfolio Preview](https://img.shields.io/badge/Status-Production%20Ready-brightgreen)
-![Build Status](https://img.shields.io/badge/Build-Passing-success)
-![Performance](https://img.shields.io/badge/Performance-Optimized-blue)
+![Home page](docs/redesign/after/v3-desktop-fold.jpg)
 
-## 🚀 Live Demo
+## Stack
 
-- **Live Site**: [mahesh.contact/portfolio](https://mahesh.contact/portfolio)
-- **Backup URL**: [Vercel Deployment](https://portfolio-username.vercel.app)
+- React 18 + TypeScript + Vite 5. No CSS framework, no animation library.
+- Every route is prerendered to static HTML at build time, with its own meta, Open Graph and JSON-LD. Pages work without JavaScript; React hydrates when it loads.
+- Self-hosted subset fonts: Newsreader Display and IBM Plex Sans/Mono.
+- Contact form via Web3Forms; optional Vercel Analytics.
 
-## ✨ Features
-
-### 🎨 **Design & UX**
-- Modern, clean interface with dark/light mode toggle
-- Fully responsive design (mobile-first approach)
-- Smooth animations with Framer Motion
-- GPU-accelerated performance optimizations
-
-### 🛠 **Technical Stack**
-- **Frontend**: React 18.3.1 + TypeScript
-- **Build Tool**: Vite 5.4.8 with optimized configuration
-- **Styling**: Tailwind CSS with custom utilities
-- **Icons**: Lucide React icon library
-- **Animations**: Framer Motion for smooth interactions
-- **Deployment**: Vercel with custom domain support
-
-### 📱 **Sections**
-- **Hero**: Dynamic introduction with animated elements
-- **About**: Professional background and experience
-- **Skills**: Technical expertise with interactive displays
-- **Projects**: Portfolio showcase with detailed descriptions
-- **Certifications**: Professional certifications and achievements
-- **Blog**: Technical articles and insights
-- **Contact**: Multiple contact methods with interactive form
-
-### ⚡ **Performance**
-- **Bundle Size**: ~75kB (gzipped) - highly optimized
-- **Load Time**: <3 seconds on average connection
-- **Lighthouse Score**: 95+ across all metrics
-- **Code Splitting**: Automatic chunking for faster loading
-- **Tree Shaking**: Unused code elimination
-- **Asset Optimization**: Compressed images and minified code
-
-## 🚀 **Quick Start**
-
-### Prerequisites
-- Node.js 18+ and npm
-- Git (for version control)
-
-### Installation
+## Develop
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/portfolio.git
-cd portfolio
-
-# Install dependencies
 npm install
+```
 
-# Start development server
+```bash
 npm run dev
 ```
 
-### Build for Production
-
 ```bash
-# Create optimized production build
-npm run build
-
-# Preview production build locally
-npm run preview
+npm run check
 ```
 
-## 📦 **Deployment**
+`npm run check` runs typecheck, lint and a production build.
 
-This portfolio is configured for deployment at `mahesh.contact/portfolio`.
+## Build
 
-See [DEPLOYMENT.md](./DEPLOYMENT.md) and [GITHUB-SETUP.md](./GITHUB-SETUP.md) for detailed instructions.
+```bash
+npm run build
+```
 
-## 📞 **Contact**
+This writes `dist/` with `index.html`, `work/<slug>/index.html`, `404.html`, `sitemap.xml` and `robots.txt`. Preview it with `npm run preview`.
 
-- **Website**: [mahesh.contact](https://mahesh.contact)
-- **Portfolio**: [mahesh.contact/portfolio](https://mahesh.contact/portfolio)
+- **Sub-path deploys:** `npm run build -- --base /my-path/`
+- **Canonical and OG URLs:** set `VITE_PUBLIC_SITE_URL` (default `https://www.mahesh06.in`)
+- **Vercel Analytics:** set `VITE_VERCEL_ANALYTICS=true`
 
----
+Deploy targets already configured:
 
-Built with ❤️ using React, TypeScript, and modern web technologies.
+- GitHub Pages (`.github/workflows/pages.yml`)
+- Vercel (`vercel.json`)
+- Netlify (`netlify.toml`, `public/_redirects`)
+
+## Editing content
+
+All copy and facts live in `src/content/`:
+
+| File | Holds |
+|---|---|
+| `profile.ts` | Name, contact details, education, internship, club |
+| `work.tsx` | Case studies (sections, decisions, stack, links) and "Also built" |
+| `record.ts` | Awards, credentials, timeline and toolkit |
+| `sources.ts` | Sources behind the numbered citations |
+
+Claims on the site link to a source (résumé, live site or repository). Please keep it that way.
+
+After changing names, one-liners or stacks, regenerate the share images and icons (needs Playwright):
+
+```bash
+node scripts/og.mjs
+```
+
+## Design and quality
+
+- [Audit and plan](docs/redesign/AUDIT_AND_PLAN.md): the audit of v1 and v2, the three design directions and the chosen system
+- [Final report](docs/redesign/REPORT.md): before/after, test results (Lighthouse, axe, functional checks), scorecard and open questions
