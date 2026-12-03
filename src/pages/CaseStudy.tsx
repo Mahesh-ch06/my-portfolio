@@ -1,5 +1,4 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, FileText } from 'lucide-react'
-import { SourceList, SourcesScope } from '../components/Cite'
 import CopyEmail from '../components/CopyEmail'
 import ProjectFigure, { Screenshot } from '../components/ProjectFigure'
 import { ResumeLink } from '../components/ResumeViewer'
@@ -15,15 +14,14 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
   const hasEngineerNotes = study.sections.some((s) => s.engineer)
 
   return (
-    <SourcesScope ids={study.sources}>
-      <article className="case" aria-labelledby="case-title">
+    <article className="case" aria-labelledby="case-title">
         <header className="case-hero wrap">
           <div className="case-hero-main">
             <a className="back-link" href={href('/#work')}>
               <ArrowLeft size={15} aria-hidden="true" /> All work
             </a>
             <p className="case-kicker">
-              <span>Case study {study.index}</span> {study.kicker}
+              {study.kicker}
             </p>
             <h1 id="case-title" className="case-title">
               {study.name}
@@ -115,14 +113,12 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
               </button>
             </aside>
           )}
-
-          <SourceList ids={study.sources} id={'sources-' + study.slug} />
         </div>
 
         <div className="wrap case-end">
           <div className="case-cta">
-            <p className="case-cta-title">Want the detail behind {study.name}?</p>
-            <p>I’m happy to walk through the architecture, the trade-offs and what I’d change next.</p>
+            <p className="case-cta-title">Questions about {study.name}?</p>
+            <p>Email me and I’ll explain how it works in more detail.</p>
             <div className="case-cta-actions">
               <a className="btn btn-ink" href={'mailto:' + profile.email + '?subject=' + encodeURIComponent('About ' + study.name)}>
                 Email me
@@ -141,7 +137,6 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
             <span className="next-one">{next.oneLiner}</span>
           </a>
         </div>
-      </article>
-    </SourcesScope>
+    </article>
   )
 }

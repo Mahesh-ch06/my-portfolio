@@ -1,6 +1,6 @@
 # Portfolio redesign: final report
 
-**Chitikeshi Mahesh · v4 · December 2026**
+**Chitikeshi Mahesh · v4.1 · December 2026**
 
 Plan and audit: [AUDIT_AND_PLAN.md](AUDIT_AND_PLAN.md). This report covers what was built, how it was tested, an honest score, and what still needs Mahesh's input.
 
@@ -17,11 +17,31 @@ The template-style single page (v2) is now a prerendered, recruiter-first site i
 - a résumé that opens in place on any device;
 - a one-page brief that prints.
 
-Every claim on it is backed by the résumé, a live site or a public repository, and each claim links to its source.
+Every claim on it comes from the résumé, a live site or a public repository, and the live sites, demos and code are linked where the claim is made.
 
 v4 is the result of a second, stricter hiring-manager review of v3.1 (§1a). It repositions Mahesh as a **software and AI engineer** rather than a student, makes every project scannable in a few seconds, puts problem, contribution and validation on the first screen of each case study, removes the last repeated section, and adds a Content Security Policy and security headers.
 
-### 1a. The v4 review: what a hiring manager would still object to in v3.1
+### 1a. v4.1: Mahesh's review
+
+Mahesh reviewed v4 on his phone and asked for two things: fix a tab whose label disappeared, and make sure the site doesn't feel AI-generated.
+
+| Finding | Change in v4.1 |
+|---|---|
+| **Bug: the selected tab in Fig. 1 went blank on phones.** Phones keep a button in its hover state after a tap. The hover rule set the text to ink, and it was more specific than the selected style, so the tapped tab showed ink text on an ink background. The CampusOS figure's toggle had the same bug | Hover styles now apply only on devices with a real pointer, and never to the selected option. Tested by tapping every tab on a phone and hovering every tab with a mouse, in both themes, on all three figures; a regression check is in the test suite |
+| **Numbered citation chips** (`1`, `2`, `3` in tinted boxes after sentences) and a "Sources & verification" block. They look like an AI chatbot's answer, which is the strongest "generated" signal on the page | Removed. Where a note pointed at a live site or demo, the words themselves are now the link; the résumé is one click away everywhere |
+| **"Journey"**, a word that AI-written profiles overuse | The section is **About**. Old `/#journey` links still land on it |
+| **Slogan lines**: "Your next class, not the whole timetable." (the "X, not Y" pattern), "The answer is personal from the first screen." | Replaced with plain descriptions: "Shows a student their own classes from the university timetable." |
+| **A big-number stat block** under the club milestone (1,500+ / 3 / 6+) | One sentence with the same résumé facts: "Led the technical, design and outreach teams for a club of 1,500+ students and organised 6+ workshops, hackathons and guest talks." |
+| **Template CTAs**: "Hiring for an AI/ML or software engineering role? Let's talk." and the same "I'm happy to walk through the architecture, the trade-offs and what I'd change next" on every case study | "The quickest way to reach me is email." and "Questions about CampusOS? Email me and I'll explain how it works in more detail." |
+| **Four numbering systems on one page** (§ sections, project 01–04, figures, notes) | Project and "Case study 01" numbers removed; the § sections and figure numbers stay |
+| **A four-item list sentence** introducing the projects | "Each of these started with a problem I saw on campus." |
+| Figure captions written as taglines ("Two reports become one match.") | Plain captions that start with "Diagram:" so nobody mistakes them for screenshots |
+
+A scan of all copy for stock AI vocabulary (seamless, leverage, robust, passionate, journey, unlock, showcase, cutting-edge, "not just…" and similar) finds none.
+
+**Still to do: the SRU Buddy screenshot.** Mahesh asked for a fresh screenshot of the widget on `sru.edu.in/sru-buddy-widget/`. The university's site returns 403 to automated browsers (Cloudflare bot protection), and getting around that isn't appropriate, so the new screenshot has to come from Mahesh. The current one stays until then.
+
+### 1b. The v4 review: what a hiring manager would still object to in v3.1
 
 Each finding is graded by how much it would cost him in a real screening.
 
@@ -32,30 +52,29 @@ Each finding is graded by how much it would cost him in a real screening.
 | **Major** | **GitHub and LinkedIn were three scrolls away** (footer, contact, ⌘K) | Both sit in the hero, next to "Open to AI/ML and software engineering roles" |
 | **Major** | **The Work section was prose.** His contribution was buried in paragraphs, and a separate metadata block repeated role, dates and stack | Each project now has a status, role and period line, a **"What I built"** line, and the stack. The metadata block is gone. Wide screens alternate the layout so four projects don't read as a list of cards |
 | **Major** | **A case study's first screen showed only the title.** Problem, contribution and validation sat in a summary below two figures | **Problem / What I built / How I validated it** now sits in the case study's hero, beside the title, role, status and stack. The separate summary section was removed |
-| **Major** | **The on-screen Brief told the story a third time** (after the hero facts and the Journey), adding about 1,700 px | The brief is now **print-only**: "Print one-page brief" in Contact and in ⌘K prints the same one-page A4 sheet. The nav is three items: Work, Journey, Contact |
+| **Major** | **The on-screen Brief told the story a third time** (after the hero facts and the Journey), adding about 1,700 px | The brief is now **print-only**: "Print one-page brief" in Contact and in ⌘K prints the same one-page A4 sheet. The nav is three items: Work, Journey (now About), Contact |
 | **Major** | **No Content Security Policy or security headers** | A build-time CSP allows only the site's own scripts (the inline head scripts are allowed by SHA-256 hash) and only Web3Forms for the contact form. `vercel.json` and `netlify.toml` add `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options: DENY` and `frame-ancestors 'none'` |
 | Minor | On phones and tablets, the figure came before the key facts | Under 1080 px, the facts row comes before the figure |
 | Minor | Case pages shifted when the lazy screenshot loaded (CLS 0.044 on desktop) | The screenshot's width is set from its known ratio, so its box is reserved before it loads. CLS is now 0.001 |
 | Minor | The "sru.edu.in ↗" link could wrap with its arrow alone on the next line; the printed brief's contact block was misaligned | Both fixed |
 
-**Result.** The home page went from 8,477 to 6,768 px tall at 1440 px wide, and from 13,243 to 10,356 px on an iPhone 13. Nothing was removed that a recruiter needs: every fact that was on the on-screen brief is still in the hero, the Journey or the printed brief.
+**Result.** The home page went from 8,477 to 6,768 px tall at 1440 px wide, and from 13,243 to 10,356 px on an iPhone 13. Nothing was removed that a recruiter needs: every fact that was on the on-screen brief is still in the hero, the timeline or the printed brief.
 
-### 1b. Earlier: the v3.1 pass
+### 1c. Earlier: the v3.1 pass
 
 | Finding on v3 | Change in v3.1 |
 |---|---|
 | The intro cut to the page abruptly | The hello drawing blurs out, then the black sheet lifts away with a thin signal-coloured edge while the hero and header rise in step |
 | Résumé buttons downloaded a file or left the site | **In-page résumé viewer** on every résumé button, built for phones first (§4) |
 | Too many sections (8) | Leadership figures and competition results moved into the Journey timeline. The skills list and LeetCode count were removed |
-| The 9-item source list at the end of the home page | Folded behind a toggle (opened automatically for print) |
 
-### 1c. At a glance
+### 1d. At a glance
 
 | | v1 (Dec 2025) | v2 (before) | v3.1 | **v4 (now)** |
 |---|---|---|---|---|
 | Overall score (weighted, §6) | ≈ 41 | ≈ 65 | ≈ 90 | **≈ 92** |
 | Says who he is | Name and tagline | "I build AI for student life", with the internship as his title | Final-year B.Tech student | **Software & AI engineer**, graduating May 2027 |
-| Home sections | 1 page | 1 page | Hero, Work, Journey, Brief, Contact | **Hero, Work, Journey, Contact** (brief prints) |
+| Home sections | 1 page | 1 page | Hero, Work, Journey, Brief, Contact | **Hero, Work, About, Contact** (brief prints) |
 | Lighthouse mobile, home (Perf / A11y / BP / SEO) | 92 / 100 / 96 / 92 | 99 / 100 / 100 / 100 | 96 / 100 / 100 / 100 | **95 / 100 / 100 / 100** (case pages 99) |
 | axe violations | not measured | not measured | 0 | **0** (48 page runs + 8 résumé viewer runs) |
 | Content Security Policy | none | none | none | **Yes**, with SHA-256 script hashes |
@@ -89,7 +108,7 @@ More: [full home page](after/v4-desktop-full.jpg), [dark theme](after/v4-desktop
 > **I build software for problems I've seen up close.**
 > At SR University, applicants kept asking the same questions: am I eligible, and what will it cost? During my internship at Kakatiya Solutions, I built the workflows behind SRU Buddy, the assistant that now answers them on the university's website.¹ I tested it on four rounds of 1,000 simulated students.²
 
-The Work section continues it: "Each one began with a problem I saw on campus: applicants asking the same questions, a timetable that lists every section when you only need yours, a club run on spreadsheets, lost-and-found reports that never get matched." The Journey then tells it in order: SR University in 2023, hackathons, leading the AI & ML Club, the internship, graduation.
+The Work section continues it ("Each of these started with a problem I saw on campus."), and About tells it in order: SR University in 2023, hackathons, leading the AI & ML Club, the internship, graduation.
 
 **Every project answers the same questions**, in the same places:
 
@@ -99,19 +118,19 @@ The Work section continues it: "Each one began with a problem I saw on campus: a
 | What did he do? | **What I built**, role, period | Hero: **What I built**, role, status, period |
 | How was it built? | Stack; architecture chain in Engineer view | Fig. 1, architecture, decision records (Engineer view) |
 | Did it work? | Status (Live) | Hero: **How I validated it**; Validation and Outcome sections |
-| Can I see it? | Case study, live site, demo, notes | Same links in the hero, plus sources |
+| Can I see it? | Case study, live site, demo, notes | Same links in the hero and in the Outcome section |
 
 **Changes made on Mahesh's feedback**
 
 - **No evaluation percentages anywhere.** The SRU Buddy pass rates are gone from the site, metadata and share images. The validation section describes the method only: four rounds of 1,000 simulated students, improved between rounds.
-- **The internship is not presented as his identity.** It is temporary. It appears where it belongs: in the SRU Buddy story, as a Journey chapter, as one row in the printed brief, and on the SRU Buddy case study. JSON-LD does not list `worksFor`.
+- **The internship is not presented as his identity.** It is temporary. It appears where it belongs: in the SRU Buddy story, as a chapter in About, as one row in the printed brief, and on the SRU Buddy case study. JSON-LD does not list `worksFor`.
 - **The old headline "Agentic AI, shipped — not just demoed." is retired** as too promotional.
 
 **Honesty rules applied throughout**
 
 - Only facts from the final résumé, the live SRU site, the club site or public GitHub. No invented users, adoption figures, metrics or testimonials.
 - Diagrams of CampusOS, the Club platform and UniSyntx are labelled as diagrams. They are not passed off as screenshots.
-- The SRU Buddy figure is captioned "Illustrative walk-through of the workflow, not live data."
+- The SRU Buddy figure is captioned "A simplified example of the workflow, not live data."
 - Claims that were not on the final résumé, such as older v1 projects, are left out.
 
 ## 4. What was built
@@ -120,7 +139,7 @@ The Work section continues it: "Each one began with a problem I saw on campus: a
 
 - Paper `#f4f2ec`, ink `#141612`, one signal colour (vermilion `#c2410c`; `#ff8a57` in dark mode). Full light and dark themes, plus a print theme.
 - Newsreader Display for headlines and IBM Plex Sans/Mono for text. All self-hosted and subset (98 KB of woff2 total; the two above-the-fold faces are preloaded, with metric-matched fallbacks).
-- § numbered sections with a margin column, figure numbers and source numbers: the conventions of an engineering paper.
+- § numbered sections with a margin column and numbered figures: the conventions of an engineering paper.
 - A hand-drawn "m" monogram in the same pen line as the hello intro, used as the favicon, the apple-touch-icon and on the share cards.
 - No gradients, glassmorphism, stock illustrations, fake stats or testimonials.
 
@@ -128,13 +147,13 @@ The Work section continues it: "Each one began with a problem I saw on campus: a
 
 1. **The live workflow figure (Fig. 1).** It shows how SRU Buddy handles an applicant's question: understand → remember → ground → respond. There are three sample questions, and skipped steps are shown as dashed outlines. It plays once when scrolled into view and has a Replay button.
 2. **View as Recruiter / Engineer.** Recruiter view is short and outcome-first. Engineer view adds architecture chains, decision records and tech labels on the figure. The choice is kept in `?view=engineer`, so a link can be shared in engineer mode.
-3. **Numbered citations.** Each claim has a footnote that opens a source card (résumé line, live site or repo). Each page ends with a source list.
+3. **Evidence in place.** Claims link straight to what proves them: the live SRU Buddy page, the demo, the club site, the code. (Numbered citation chips were tried in v3–v4 and removed in v4.1 because they read like a chatbot's answer.)
 4. **Quick actions (⌘K / Ctrl K / "/").** View or download the résumé, copy email, LinkedIn, GitHub, case studies, view, theme, and (on the home page) print the one-page brief.
 5. **The one-page brief.** The whole profile on one A4 sheet, printed from Contact or ⌘K, with links back to the site.
 6. **The hello intro**, with the same artwork, CSS and timing (the path data is byte-identical to v2). It plays once per session on the home page only and is skipped with reduced motion. It is prerendered, so it starts drawing at first paint. When it ends, the drawing blurs out and the black sheet lifts away like a curtain.
 7. **The résumé, in place.** Every résumé button opens a viewer instead of a download or a new tab. It is built for phones first: page images instead of an embedded PDF, the PDF's links still clickable, zoom, a full-screen sheet, and the Back button closes it instead of leaving the site. Without JavaScript, the buttons open the PDF.
 
-**Pages:** Home (Hero, Work, Journey, Contact), case studies for SRU Buddy, CampusOS, the AI & ML Club Platform and UniSyntx, and a 404 page.
+**Pages:** Home (Hero, Work, About, Contact), case studies for SRU Buddy, CampusOS, the AI & ML Club Platform and UniSyntx, and a 404 page.
 
 **Engineering**
 
@@ -155,7 +174,7 @@ All results come from the production build served locally (`vite preview`), on 3
 
 | Page | Preset | Performance | Accessibility | Best practices | SEO | FCP | LCP | CLS | TBT |
 |---|---|---|---|---|---|---|---|---|---|
-| Home | Mobile | 95 (2 runs) | 100 | 100 | 100 | 1.9 s | 2.4–2.5 s | 0 | 20–30 ms |
+| Home | Mobile | 95–96 (3 runs) | 100 | 100 | 100 | 1.9 s | 2.4–2.5 s | 0 | 20–30 ms |
 | Home | Desktop | 99 | 100 | 100 | 100 | 0.4 s | 0.5–0.6 s | 0 | 0 ms |
 | SRU Buddy | Mobile | 99 | 100 | 100 | 100 | 1.5 s | 2.0–2.1 s | 0 | 20 ms |
 | SRU Buddy | Desktop | 100 | 100 | 100 | 100 | 0.3 s | 0.4 s | 0.001 | 0 ms |
@@ -177,13 +196,13 @@ What holds the mobile home page at 95:
 
 - **0 violations** across 6 routes × light/dark × Recruiter/Engineer × desktop/mobile (48 runs), and with the résumé viewer open in light/dark × desktop/phone × 100%/200% zoom (8 runs).
 - The viewer's link areas over the page image are as small as the text they cover. They are kept for mouse and touch as a convenience, hidden from the keyboard and screen readers, and the same links are offered at full size in the viewer's footer.
-- Also covered: skip link, landmarks and one `h1` per page; keyboard operation of the palette, the view switch, citations and the mobile menu; `prefers-reduced-motion` respected everywhere; a text step list in place of the animated figure for screen readers.
+- Also covered: skip link, landmarks and one `h1` per page; keyboard operation of the palette, the view switch, the figure tabs and the mobile menu; `prefers-reduced-motion` respected everywhere; a text step list in place of the animated figure for screen readers.
 
-**Functional checks (Playwright): 27 / 27 site checks and 33 / 33 résumé viewer checks pass**
+**Functional checks (Playwright): 28 / 28 site checks and 33 / 33 résumé viewer checks pass**
 
 - Intro shows on the first visit, is remembered for the session, is skipped with reduced motion, paints before JavaScript loads, and Escape skips it.
 - ⌘K, Ctrl K and "/" open the palette; it filters; Enter navigates; Escape closes.
-- Citations open and close. The engineer view persists in the URL, localStorage and across navigation. Theme toggles and persists.
+- The selected figure tab stays readable when hovered; old `/#journey` links land on About. The engineer view persists in the URL, localStorage and across navigation. Theme toggles and persists.
 - Focus moves to the page heading on navigation, and the title updates. `/#contact` from a case page lands on the section. Back returns to the previous scroll position.
 - The contact form needs its fields. Unknown routes show the 404 page. The mobile menu opens, closes and navigates.
 - **The brief prints on one A4 page** from the Contact button (checked as a rendered PDF).
@@ -210,7 +229,7 @@ What holds the mobile home page at 95:
 |---|:-:|:-:|:-:|---|
 | First impression | 62 | 86 | **91** | Name, role, story, a live product and every next step fit on one laptop screen. Distinctive without being loud |
 | UI/UX quality | 66 | 89 | **91** | Consistent components and states, a résumé that never leaves the page, Back/Esc/focus handled everywhere, and less repetition |
-| Visual originality | 60 | 84 | **85** | The monograph system (§ sections, figure plates, citations) is his own. Editorial-serif portfolios do exist as a genre, which caps this |
+| Visual originality | 60 | 84 | **85** | The monograph system (§ sections, figure plates) is his own. Editorial-serif portfolios do exist as a genre, which caps this |
 | Professional branding | 50 | 85 | **90** | One identity ("Software & AI engineer") on every surface: page title, share card, footer, printed brief; the monogram; a consistent voice |
 | Technical credibility | 52 | 82 | **85** | A production assistant on a university site, architecture and decisions in Engineer view, and a site that itself passes CSP, axe and Lighthouse. Held back by no public SRU Buddy code and no outcome figures |
 | Recruiter appeal | 58 | 88 | **92** | Value in 10 seconds; résumé, email, GitHub and LinkedIn within one click from the first screen; each project scannable |
@@ -293,7 +312,7 @@ The portfolio itself is now an argument for him: it is fast, accessible, secure,
 
 ## 9. Maintaining it
 
-- **Content:** `src/content/` (`profile.ts`, `work.tsx`, `record.ts`, `sources.ts`; `resume-pages.json` is generated). The headline identity is `profile.headline`.
+- **Content:** `src/content/` (`profile.ts`, `work.tsx`, `record.ts`; `resume-pages.json` is generated). The headline identity is `profile.headline`.
 - **Share images:** after a content change, run `node scripts/og.mjs` (needs Playwright).
 - **Résumé:** after replacing `public/Resume_Mahesh.pdf`, run `node scripts/resume.mjs` (needs Playwright and poppler) to refresh the viewer's page images and links.
 - **Build:** `npm run build`, or `npm run build -- --base /sub-path/` for a sub-path. The CSP hashes are recomputed on every build; if you add an inline script to `index.html`, nothing else needs to change. A new third-party script or API needs its host added to the CSP in `scripts/build.mjs`.

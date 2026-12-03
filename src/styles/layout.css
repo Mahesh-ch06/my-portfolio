@@ -195,7 +195,6 @@ section:focus {
 
 /* Segmented controls (view switch, figure toggles) */
 .view-switch,
-.seg,
 .trace-tabs,
 .campus-toggle {
   display: inline-flex;
@@ -225,15 +224,20 @@ section:focus {
     background-color 0.18s var(--ease),
     color 0.18s var(--ease);
 }
-.view-switch button:hover,
-.trace-tabs button:hover,
-.campus-toggle button:hover {
-  color: var(--ink);
+/* Touch screens keep :hover on the last tapped button, so hover is only for real
+   pointers, and never on the selected option (it would turn its text the colour of
+   its background). */
+@media (hover: hover) {
+  .view-switch button:hover,
+  .trace-tabs button:not([aria-checked='true']):hover,
+  .campus-toggle button:not([aria-checked='true']):hover {
+    color: var(--ink);
+  }
 }
 :root[data-view='recruiter'] .view-switch [data-value='recruiter'],
 :root[data-view='engineer'] .view-switch [data-value='engineer'],
-.trace-tabs [aria-checked='true'],
-.campus-toggle [aria-checked='true'] {
+.trace-tabs button[aria-checked='true'],
+.campus-toggle button[aria-checked='true'] {
   background: var(--ink);
   color: var(--on-ink);
 }

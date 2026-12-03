@@ -115,7 +115,7 @@ export default function CampusGrid({ number }: { number: number }) {
         </ul>
       </div>
       <figcaption>
-        <span className="fig-num">Fig. {number}</span> From every section’s timetable to one student’s week. Diagram of the CampusOS schedule flow.
+        <span className="fig-num">Fig. {number}</span> Diagram: how CampusOS narrows the full timetable down to one student’s week.
       </figcaption>
     </figure>
   )

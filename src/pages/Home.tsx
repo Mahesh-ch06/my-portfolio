@@ -13,14 +13,12 @@ import Trace from '../components/figures/Trace'
 import CampusGrid from '../components/figures/CampusGrid'
 import { ClubFlow, MatchFlow } from '../components/figures/Flows'
 import { Screenshot } from '../components/ProjectFigure'
-import { Cite, SourceList, SourcesScope } from '../components/Cite'
 import CopyEmail from '../components/CopyEmail'
 import ContactForm from '../components/ContactForm'
 import { ResumeLink } from '../components/ResumeViewer'
 import { club, education, internship, profile } from '../content/profile'
 import { timeline } from '../content/record'
 import { alsoBuilt, work, type CaseStudy } from '../content/work'
-import type { SourceId } from '../content/sources'
 import { href } from '../lib/router'
 import { printBrief } from '../lib/print'
 
@@ -28,18 +26,6 @@ import { printBrief } from '../lib/print'
 const siteHost = (import.meta.env.VITE_PUBLIC_SITE_URL || 'https://www.mahesh06.in')
   .replace(/^https?:\/\//, '')
   .replace(/\/+$/, '')
-
-const homeSources: SourceId[] = [
-  'sruOfficial',
-  'resumeInternship',
-  'clubSite',
-  'resumeAwards',
-  'resumeClub',
-  'sruDemo',
-  'clubNotes',
-  'github',
-  'linkedin',
-]
 
 function SectionHead({ n, id, title, lede }: { n: string; id: string; title: string; lede?: ReactNode }) {
   return (
@@ -79,16 +65,7 @@ function Hero() {
           At SR University, applicants kept asking the same questions: am I eligible, and what will
           it cost? During my internship at {internship.organization}, I built the workflows behind{' '}
           <a href={href('/work/sru-buddy')}>SRU Buddy</a>, the assistant that now answers them on the
-          university’s{' '}
-          <span className="nowrap">
-            website.
-            <Cite id="sruOfficial" />
-          </span>{' '}
-          I tested it on four rounds of 1,000 simulated{' '}
-          <span className="nowrap">
-            students.
-            <Cite id="resumeInternship" />
-          </span>
+          university’s website. I tested it on four rounds of 1,000 simulated students.
         </p>
         <div className="hero-actions">
           <a className="btn btn-ink btn-large" href={href('/work/sru-buddy')}>
@@ -159,7 +136,7 @@ function Hero() {
 function Brief() {
   return (
     // A one-page candidate sheet that exists only on paper ("Print one-page brief").
-    // On screen the same facts are in the hero, the Journey and the résumé.
+    // On screen the same facts are in the hero, About and the résumé.
     <section id="brief" className="sec wrap brief" aria-label="One-page brief">
       <div className="sec-body">
         <div className="brief-sheet">
@@ -261,9 +238,7 @@ function Spread({ study, visual }: { study: CaseStudy; visual: ReactNode }) {
   return (
     <article className="spread" aria-labelledby={'spread-' + study.slug}>
       <div className="spread-text">
-        <p className="spread-index">
-          <span className="spread-n">{study.index}</span> {study.kicker}
-        </p>
+        <p className="spread-index">{study.kicker}</p>
         <h3 id={'spread-' + study.slug} className="spread-title">
           <a href={caseHref}>{study.name}</a>
         </h3>
@@ -321,7 +296,7 @@ function Work() {
         n="01"
         id="work"
         title="Selected work"
-        lede="Each one began with a problem I saw on campus: applicants asking the same questions, a timetable that lists every section when you only need yours, a club run on spreadsheets, lost-and-found reports that never get matched."
+        lede="Each of these started with a problem I saw on campus."
       />
       <div className="sec-body">
         <Spread study={buddy} visual={<Screenshot study={buddy} number={2} />} />
@@ -355,20 +330,16 @@ function Work() {
   )
 }
 
-function Journey() {
+function About() {
   return (
-    <section id="journey" className="sec wrap journey" aria-labelledby="journey-title">
+    <section id="about" className="sec wrap journey" aria-labelledby="about-title">
+      {/* Older links pointed at /#journey. */}
+      <span id="journey" aria-hidden="true" />
       <SectionHead
         n="02"
-        id="journey"
-        title="Journey"
-        lede={
-          <>
-            I joined SR University in 2023 to study AI and ML. Hackathons came next,
-            <Cite id="resumeAwards" /> then running the AI &amp; ML Club, then an internship where my
-            work went onto the university’s own website.
-          </>
-        }
+        id="about"
+        title="About"
+        lede="I joined SR University in 2023 to study AI and ML. Hackathons came next, then running the AI & ML Club, then an internship where my work went onto the university’s own website."
       />
       <div className="sec-body">
         <ol className="timeline">
@@ -381,26 +352,7 @@ function Journey() {
                   {m.result && <span className="result-tag">{m.result}</span>}
                   {m.now && <span className="now-tag">Now</span>}
                 </h3>
-                <p>
-                  {m.detail}
-                  {m.cite && <Cite id={m.cite} />}
-                </p>
-                {m.club && (
-                  <dl className="milestone-figures">
-                    <div>
-                      <dt>Students supported</dt>
-                      <dd>{club.students}</dd>
-                    </div>
-                    <div>
-                      <dt>Teams led</dt>
-                      <dd>3</dd>
-                    </div>
-                    <div>
-                      <dt>Workshops, hackathons &amp; talks</dt>
-                      <dd>{club.events}</dd>
-                    </div>
-                  </dl>
-                )}
+                <p>{m.detail}</p>
               </div>
             </li>
           ))}
@@ -416,7 +368,7 @@ function Contact() {
       <SectionHead n="03" id="contact" title="Contact" />
       <div className="sec-body contact-grid">
         <div className="contact-direct">
-          <p className="contact-big">Hiring for an AI/ML or software engineering role? Let’s talk.</p>
+          <p className="contact-big">The quickest way to reach me is email.</p>
           <a className="contact-email" href={'mailto:' + profile.email}>
             {profile.email}
           </a>
@@ -463,15 +415,12 @@ function Contact() {
 
 export default function Home() {
   return (
-    <SourcesScope ids={homeSources}>
+    <>
       <Hero />
       <Work />
-      <Journey />
+      <About />
       <Contact />
       <Brief />
-      <div className="wrap sources-wrap">
-        <SourceList ids={homeSources} collapsible />
-      </div>
-    </SourcesScope>
+    </>
   )
 }

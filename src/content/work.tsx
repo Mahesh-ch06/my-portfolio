@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react'
-import { Cite } from '../components/Cite'
 import { Decision } from '../components/Decision'
-import type { SourceId } from './sources'
 import buddyScreen from '../assets/sru-buddy.webp'
 
 // Case studies. Facts come from the final résumé and the project notes Mahesh
@@ -20,7 +18,6 @@ export interface CaseSection {
 
 export interface CaseStudy {
   slug: string
-  index: string
   name: string
   kicker: string
   oneLiner: string
@@ -42,18 +39,15 @@ export interface CaseStudy {
   tldr: { label: string; text: ReactNode }[]
   architecture: string[]
   sections: CaseSection[]
-  sources: SourceId[]
   flagship?: boolean
 }
 
 export const work: CaseStudy[] = [
   {
     slug: 'sru-buddy',
-    index: '01',
     name: 'SRU Buddy',
     kicker: 'Applied AI · Internship',
-    oneLiner:
-      'An agentic admissions assistant, live on SR University’s official website.',
+    oneLiner: 'An AI assistant that answers admissions questions on SR University’s website.',
     description:
       'How Chitikeshi Mahesh developed SRU Buddy, an agentic AI admissions assistant built with LangGraph and RAG, on SR University’s official website.',
     role: 'AI/ML Intern, Kakatiya Solutions',
@@ -88,7 +82,6 @@ export const work: CaseStudy[] = [
           <>
             Four evaluation rounds of 1,000 simulated students each, improving
             the assistant between rounds.
-            <Cite id="resumeInternship" />
           </>
         ),
       },
@@ -101,7 +94,6 @@ export const work: CaseStudy[] = [
       'Eligibility · Estimate · Callback',
       'Grounded answer',
     ],
-    sources: ['sruOfficial', 'sruDemo', 'resumeInternship'],
     sections: [
       {
         id: 'context',
@@ -145,8 +137,7 @@ export const work: CaseStudy[] = [
             <p>
               As an AI/ML intern at Kakatiya Solutions, I developed SRU Buddy’s
               retrieval and conversation workflows with LangChain, LangGraph
-              and a vector database.
-              <Cite id="resumeInternship" /> I implemented:
+              and a vector database. I implemented:
             </p>
             <ul className="ticks">
               <li>Conversational admissions guidance grounded in official documents</li>
@@ -210,8 +201,7 @@ export const work: CaseStudy[] = [
           <>
             <p>
               I evaluated SRU Buddy in four rounds, each against 1,000
-              simulated students.
-              <Cite id="resumeInternship" /> Simulated students make it
+              simulated students. Simulated students make it
               possible to put thousands of applicant profiles and question
               paths through the assistant, repeatably. Between rounds I
               improved the assistant’s responses, and the pass rate rose from
@@ -226,9 +216,15 @@ export const work: CaseStudy[] = [
         body: (
           <>
             <p>
-              SRU Buddy is published on SR University’s official website
-              <Cite id="sruOfficial" />, and a public demo is available.
-              <Cite id="sruDemo" />
+              SRU Buddy is published on{' '}
+              <a href="https://sru.edu.in/sru-buddy-widget/" target="_blank" rel="noopener">
+                SR University’s official website
+              </a>
+              , and a{' '}
+              <a href="https://university-ai-companion.vercel.app" target="_blank" rel="noopener">
+                public demo
+              </a>{' '}
+              is available.
             </p>
           </>
         ),
@@ -237,10 +233,9 @@ export const work: CaseStudy[] = [
   },
   {
     slug: 'campusos',
-    index: '02',
     name: 'CampusOS',
     kicker: 'Campus systems · Personal project',
-    oneLiner: 'Your next class, not the whole timetable.',
+    oneLiner: 'Shows a student their own classes from the university timetable.',
     description:
       'CampusOS turns a university-wide timetable into one student’s schedule, using their section and electives. Built with React, TanStack Query and Supabase.',
     role: 'Developer',
@@ -269,7 +264,6 @@ export const work: CaseStudy[] = [
       'Apply electives',
       'Upcoming classes',
     ],
-    sources: ['github'],
     sections: [
       {
         id: 'problem',
@@ -307,8 +301,7 @@ export const work: CaseStudy[] = [
           <p>
             The schedule flow reads the student’s section and electives from
             their profile, queries the timetable, and applies the elective
-            selections <em>before</em> presenting upcoming classes. The
-            answer is personal from the first screen.
+            selections <em>before</em> presenting upcoming classes.
           </p>
         ),
       },
@@ -335,7 +328,6 @@ export const work: CaseStudy[] = [
   },
   {
     slug: 'club-platform',
-    index: '03',
     name: 'AI & ML Club Platform',
     kicker: 'Community · Full stack',
     oneLiner: 'Event registration and activity tracking for a 1,500-student club.',
@@ -363,7 +355,6 @@ export const work: CaseStudy[] = [
           <>
             The club website for event registration, announcements and
             activity tracking, serving about 1,500 students.
-            <Cite id="clubSite" />
           </>
         ),
       },
@@ -379,7 +370,6 @@ export const work: CaseStudy[] = [
       'PostgreSQL + RLS',
       'Activity tracking',
     ],
-    sources: ['clubSite', 'clubNotes', 'resumeClub'],
     sections: [
       {
         id: 'problem',
@@ -400,7 +390,6 @@ export const work: CaseStudy[] = [
             I built the registration, announcement and activity-tracking flows
             using React, Next.js, Tailwind CSS, Node.js and Express, on a
             PostgreSQL database in Supabase.
-            <Cite id="clubNotes" />
           </p>
         ),
       },
@@ -426,7 +415,6 @@ export const work: CaseStudy[] = [
             I built the platform as the club’s president, while leading its
             technical, design and outreach teams through 6+ workshops,
             hackathons and guest talks.
-            <Cite id="resumeClub" />
           </p>
         ),
       },
@@ -434,7 +422,6 @@ export const work: CaseStudy[] = [
   },
   {
     slug: 'unisyntx',
-    index: '04',
     name: 'UniSyntx',
     kicker: 'Mobile · Full stack',
     oneLiner: 'A lost-and-found app that matches reports and manages claims.',
@@ -465,7 +452,6 @@ export const work: CaseStudy[] = [
       'Match suggestions',
       'MongoDB claim',
     ],
-    sources: ['github'],
     sections: [
       {
         id: 'problem',

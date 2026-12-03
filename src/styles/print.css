@@ -40,7 +40,6 @@
   .case-end,
   .trace-tabs,
   .campus-toggle,
-  .cite-card,
   .intro-overlay {
     display: none !important;
   }
@@ -67,9 +66,6 @@
     margin-top: 4px;
   }
   /* One-page brief */
-  .sources-details summary {
-    display: none;
-  }
   :root.print-brief main > :not(#brief) {
     display: none !important;
   }

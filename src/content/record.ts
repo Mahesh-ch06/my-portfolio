@@ -1,6 +1,4 @@
-import type { SourceId } from './sources'
-
-// The journey timeline, including competition results. Résumé facts only.
+// The About timeline, including competition results. Résumé facts only.
 
 export interface Milestone {
   when: string
@@ -8,9 +6,6 @@ export interface Milestone {
   detail: string
   /** Competition result, shown as a tag. */
   result?: string
-  /** Show the club's figures under this milestone. */
-  club?: boolean
-  cite?: SourceId
   now?: boolean
   link?: string
 }
@@ -37,9 +32,7 @@ export const timeline: Milestone[] = [
     when: '2025–26',
     title: 'President, SR University AI & ML Club',
     detail:
-      'Led the technical, design and outreach teams, and built the club’s website for registrations, announcements and activity tracking.',
-    club: true,
-    cite: 'resumeClub',
+      'Led the technical, design and outreach teams for a club of 1,500+ students and organised 6+ workshops, hackathons and guest talks. I also built the club’s website for registrations, announcements and activity tracking.',
     link: '/work/club-platform',
   },
   {

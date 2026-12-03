@@ -196,7 +196,7 @@ export default function Trace({ compact = false }: { compact?: boolean }) {
         ))}
       </ol>
       <figcaption className="trace-foot">
-        <span>Illustrative walk-through of the workflow, not live data.</span>
+        <span>A simplified example of the workflow, not live data.</span>
         <button type="button" className="text-button" onClick={() => play(index)}>
           <RotateCcw size={13} aria-hidden="true" /> Replay
         </button>

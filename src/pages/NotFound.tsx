@@ -7,7 +7,7 @@ export default function NotFound() {
     <section className="wrap not-found" aria-labelledby="nf-title">
       <p className="sec-num">404</p>
       <h1 id="nf-title">This page isn’t here.</h1>
-      <p className="sec-lede">The link may be old. These are worth your time instead:</p>
+      <p className="sec-lede">The link may be old. Try one of these instead:</p>
       <ul className="nf-list">
         {work.map((w) => (
           <li key={w.slug}>

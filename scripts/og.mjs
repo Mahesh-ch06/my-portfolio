@@ -93,7 +93,7 @@ const cards = [
     file: study.slug,
     html: page(`
       <div class="top">${monogram(48)}<span class="name">${escape(profile.name)}</span>
-        <span class="tag">Case study ${escape(study.index)}</span></div>
+        <span class="tag">Case study</span></div>
       <div class="main">
         <p class="kicker">${escape(study.kicker)}</p>
         <h1 class="case${study.name.length > 12 ? ' long' : ''}">${escape(study.name)}</h1>

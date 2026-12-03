@@ -30,7 +30,7 @@ export function ClubFlow({ number }: { number: number }) {
         </ol>
       </div>
       <figcaption>
-        <span className="fig-num">Fig. {number}</span> A PostgreSQL workflow replaced spreadsheet tracking. Access is enforced in the database.
+        <span className="fig-num">Fig. {number}</span> Diagram: registrations moved from spreadsheets to PostgreSQL, with access rules in the database.
       </figcaption>
     </figure>
   )
@@ -62,7 +62,7 @@ export function MatchFlow({ number }: { number: number }) {
         </div>
       </div>
       <figcaption>
-        <span className="fig-num">Fig. {number}</span> Two reports become one match. Identity and roles decide who can act on a claim.
+        <span className="fig-num">Fig. {number}</span> Diagram: how a lost report and a found report are matched, and who can act on a claim.
       </figcaption>
     </figure>
   )
