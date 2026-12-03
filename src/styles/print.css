@@ -52,6 +52,19 @@
   a {
     text-decoration: none !important;
   }
+  .print-only {
+    display: block !important;
+  }
+  .brief-print-foot {
+    margin-top: 18px;
+    padding-top: 10px;
+    border-top: 1px solid var(--rule);
+    font-size: 9pt;
+    color: var(--graphite);
+  }
+  .brief-print-foot p + p {
+    margin-top: 4px;
+  }
   /* One-page brief */
   :root.print-brief main > :not(#brief) {
     display: none !important;

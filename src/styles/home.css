@@ -90,6 +90,13 @@
   gap: 10px;
   margin-top: 34px;
 }
+@media (max-width: 479px) {
+  .hero-actions .btn {
+    flex: 1 1 100%;
+    white-space: normal;
+    text-align: center;
+  }
+}
 .hero-figure {
   min-width: 0;
 }
@@ -111,12 +118,14 @@
   line-height: 1.35;
 }
 .hero-facts a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   text-decoration: underline;
   text-decoration-color: var(--rule-strong);
   text-underline-offset: 4px;
+}
+.hero-facts a svg {
+  display: inline;
+  margin-left: 4px;
+  vertical-align: -1px;
 }
 .hero-facts a:hover {
   color: var(--signal-strong);

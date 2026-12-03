@@ -264,6 +264,9 @@ section:focus {
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
+.monogram {
+  flex: none;
+}
 .monogram-plate {
   fill: var(--ink);
 }
@@ -303,7 +306,8 @@ section:focus {
   gap: 8px;
 }
 .header-tools > .view-switch,
-.header-tools > .palette-button {
+.header-tools > .palette-button,
+.header-tools > .theme-button {
   display: none;
 }
 .palette-button {
@@ -368,7 +372,11 @@ section:focus {
   .header-tools > .palette-button {
     display: inline-flex;
   }
-  .mobile-tools .view-switch {
+  .header-tools > .theme-button {
+    display: inline-grid;
+  }
+  .mobile-tools .view-switch,
+  .mobile-tools .theme-button {
     display: none;
   }
 }

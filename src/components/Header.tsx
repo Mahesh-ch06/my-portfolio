@@ -12,7 +12,7 @@ function ThemeButton() {
   return (
     <button
       type="button"
-      className="icon-button"
+      className="icon-button theme-button"
       onClick={toggleTheme}
       aria-label="Dark theme"
       aria-pressed={isDark}

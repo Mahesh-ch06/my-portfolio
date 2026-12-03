@@ -22,6 +22,11 @@ import { alsoBuilt, work, type CaseStudy } from '../content/work'
 import type { SourceId } from '../content/sources'
 import { href } from '../lib/router'
 
+// Printed on the one-page brief so a paper copy leads back to the site.
+const siteHost = (import.meta.env.VITE_PUBLIC_SITE_URL || 'https://www.mahesh06.in')
+  .replace(/^https?:\/\//, '')
+  .replace(/\/+$/, '')
+
 const homeSources: SourceId[] = [
   'sruOfficial',
   'resumeInternship',
@@ -222,6 +227,16 @@ function Brief() {
               <dd>{profile.seeking}</dd>
             </div>
           </dl>
+          <div className="brief-print-foot print-only">
+            <p>
+              <strong>Case studies:</strong> {work.map((w) => w.name).join(' · ')}. Full write-ups
+              at {siteHost}.
+            </p>
+            <p>
+              GitHub: {profile.github.replace('https://', '')} · LinkedIn:{' '}
+              {profile.linkedin.replace('https://www.', '').replace(/\/$/, '')}
+            </p>
+          </div>
           <div className="brief-actions">
             <a className="btn btn-ink" href={profile.resume} download={profile.resumeDownloadName}>
               <Download size={16} aria-hidden="true" /> Résumé (PDF)

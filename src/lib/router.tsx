@@ -54,14 +54,15 @@ type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => unknown
 }
 
-function scrollToHash(hash: string) {
+/** Same-page jumps follow the CSS smooth scroll; after a page change, jump instantly. */
+function scrollToHash(hash: string, behavior: ScrollBehavior = 'auto') {
   if (!hash) {
-    window.scrollTo({ top: 0 })
+    window.scrollTo({ top: 0, behavior: 'instant' })
     return false
   }
   const target = document.getElementById(decodeURIComponent(hash.slice(1)))
   if (!target) return false
-  target.scrollIntoView({ block: 'start' })
+  target.scrollIntoView({ block: 'start', behavior })
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
   target.focus({ preventScroll: true })
   return true
@@ -90,15 +91,17 @@ export function RouterProvider({
     const next = normalize(url.pathname)
     const current = normalize(window.location.pathname)
     const target = url.pathname + url.search + url.hash
-    if (target !== window.location.pathname + window.location.search + window.location.hash)
+    if (target !== window.location.pathname + window.location.search + window.location.hash) {
+      window.history.replaceState({ ...window.history.state, scrollY: window.scrollY }, '')
       window.history.pushState(null, '', target)
+    }
     if (next === current) {
       scrollToHash(url.hash)
       return
     }
     const update = () => {
       flushSync(() => setPath(next))
-      if (!scrollToHash(url.hash)) focusMain()
+      if (!scrollToHash(url.hash, 'instant')) focusMain()
     }
     const doc = document as ViewTransitionDocument
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -107,7 +110,17 @@ export function RouterProvider({
   }, [])
 
   useEffect(() => {
-    const onPop = () => setPath(normalize(window.location.pathname))
+    // Restore scroll ourselves: the browser would restore it before the new page renders.
+    window.history.scrollRestoration = 'manual'
+    const onUnload = () => {
+      window.history.scrollRestoration = 'auto'
+    }
+    const onPop = (event: PopStateEvent) => {
+      flushSync(() => setPath(normalize(window.location.pathname)))
+      const y = (event.state as { scrollY?: number } | null)?.scrollY
+      if (typeof y === 'number') window.scrollTo({ top: y, behavior: 'instant' })
+      else scrollToHash(window.location.hash, 'instant')
+    }
     const onClick = (event: MouseEvent) => {
       if (
         event.defaultPrevented ||
@@ -128,9 +141,11 @@ export function RouterProvider({
       navigate(url.href)
     }
     window.addEventListener('popstate', onPop)
+    window.addEventListener('pagehide', onUnload)
     document.addEventListener('click', onClick)
     return () => {
       window.removeEventListener('popstate', onPop)
+      window.removeEventListener('pagehide', onUnload)
       document.removeEventListener('click', onClick)
     }
   }, [navigate])

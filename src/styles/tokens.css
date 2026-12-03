@@ -225,6 +225,9 @@ strong {
 .nowrap {
   white-space: nowrap;
 }
+.print-only {
+  display: none;
+}
 [hidden] {
   display: none !important;
 }

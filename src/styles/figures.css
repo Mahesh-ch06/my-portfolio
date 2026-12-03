@@ -164,10 +164,21 @@
 :root[data-view='engineer'] .trace-node-tech {
   display: block;
 }
+/* A step this question skips: still legible, marked by the dashed outline and a hollow dot. */
 .trace-node[data-state='off'] {
-  opacity: 0.4;
+  border-style: dashed;
+  border-color: var(--rule-strong);
+  background: transparent;
+  color: var(--graphite);
+}
+.trace-node[data-state='off']::before {
   border-style: dashed;
   background: transparent;
+}
+.trace-node[data-state='off'] .trace-node-label {
+  text-decoration: line-through;
+  text-decoration-color: var(--rule-strong);
+  text-decoration-thickness: 1px;
 }
 .trace-node[data-state='done'] {
   color: var(--ink);
