@@ -3,11 +3,14 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react'
+import { useIsoLayoutEffect } from '../lib/hooks'
+
+// The inline script in index.html applies the saved or system theme before
+// first paint. This provider mirrors that state after hydration.
 
 interface ThemeContextType {
   isDark: boolean
@@ -17,43 +20,48 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined)
 const systemQuery = '(prefers-color-scheme: dark)'
 
-function readPreference(): boolean | null {
+function storedPreference() {
   try {
-    const preference = localStorage.getItem('theme')
-    if (preference === 'dark') return true
-    if (preference === 'light') return false
+    return localStorage.getItem('theme')
   } catch {
-    // Some browsers disable storage for local HTML previews.
+    return null
   }
-  return null
+}
+
+function apply(dark: boolean) {
+  document.documentElement.classList.toggle('dark', dark)
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreference] = useState(readPreference)
-  const [systemDark, setSystemDark] = useState(() => matchMedia(systemQuery).matches)
-  const isDark = preference ?? systemDark
+  const [isDark, setIsDark] = useState(false)
 
-  useLayoutEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark)
-  }, [isDark])
+  useIsoLayoutEffect(() => {
+    setIsDark(document.documentElement.classList.contains('dark'))
+  }, [])
 
   useEffect(() => {
-    const query = matchMedia(systemQuery)
-    const sync = () => setSystemDark(query.matches)
-    sync()
+    const query = window.matchMedia(systemQuery)
+    const sync = () => {
+      if (storedPreference()) return
+      apply(query.matches)
+      setIsDark(query.matches)
+    }
     query.addEventListener('change', sync)
     return () => query.removeEventListener('change', sync)
   }, [])
 
   const toggleTheme = useCallback(() => {
-    const next = !isDark
-    try {
-      localStorage.setItem('theme', next ? 'dark' : 'light')
-    } catch {
-      // Keep the choice for this visit when persistent storage is unavailable.
-    }
-    setPreference(next)
-  }, [isDark])
+    setIsDark((current) => {
+      const next = !current
+      apply(next)
+      try {
+        localStorage.setItem('theme', next ? 'dark' : 'light')
+      } catch {
+        /* Keep the choice for this visit when storage is unavailable. */
+      }
+      return next
+    })
+  }, [])
 
   const value = useMemo(() => ({ isDark, toggleTheme }), [isDark, toggleTheme])
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

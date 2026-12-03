@@ -1,0 +1,76 @@
+/* Print: the whole site prints cleanly; "Print brief" prints a one-page candidate sheet. */
+@media print {
+  @page {
+    margin: 14mm 14mm 16mm;
+  }
+  :root,
+  :root.dark {
+    --paper: #fff;
+    --paper-raised: #fff;
+    --wash: #f2f2f2;
+    --ink: #000;
+    --ink-soft: #1a1a1a;
+    --graphite: #444;
+    --rule: #ccc;
+    --rule-strong: #999;
+    --signal: #9a3412;
+    --signal-strong: #9a3412;
+    --signal-wash: transparent;
+    --on-ink: #fff;
+    --shadow: none;
+    --shadow-lg: none;
+    color-scheme: light;
+  }
+  body {
+    font-size: 10.5pt;
+  }
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .palette,
+  .toast,
+  .hero-figure,
+  .hero-actions,
+  .spread-actions,
+  .brief-actions,
+  .contact-form-wrap,
+  .contact-actions,
+  .engineer-hint,
+  .case-end,
+  .trace-tabs,
+  .campus-toggle,
+  .cite-card,
+  .intro-overlay {
+    display: none !important;
+  }
+  .sec,
+  .spread,
+  .decision,
+  .brief-sheet {
+    break-inside: avoid;
+  }
+  a {
+    text-decoration: none !important;
+  }
+  /* One-page brief */
+  :root.print-brief main > :not(#brief) {
+    display: none !important;
+  }
+  :root.print-brief #brief {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  :root.print-brief #brief .sec-head {
+    display: none;
+  }
+  :root.print-brief .brief-sheet {
+    border: 0;
+    padding: 0;
+  }
+  :root.print-brief .brief-grid > div {
+    grid-template-columns: 110px 1fr;
+    gap: 14px;
+    padding-block: 8px;
+  }
+}

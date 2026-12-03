@@ -3,12 +3,9 @@
   command = "npm run build:portfolio"
 
 [build.environment]
-  NODE_VERSION = "18"
+  NODE_VERSION = "20"
 
-[[redirects]]
-  from = "/portfolio/*"
-  to = "/index.html"
-  status = 200
+# Sub-path rewrites live in public/_redirects (/portfolio/* → /:splat).
 
 [[headers]]
   for = "/assets/*"

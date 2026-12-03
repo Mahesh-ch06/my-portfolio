@@ -1,49 +1,43 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#faf9f3" />
-    <link rel="canonical" href="%VITE_PUBLIC_SITE_URL%/" />
-    <link rel="icon" href="%BASE_URL%monogram.svg" type="image/svg+xml" />
-    <title>Chitikeshi Mahesh — AI/ML &amp; full-stack development</title>
-    <meta
-      name="description"
-      content="Selected projects by Chitikeshi Mahesh, an AI/ML intern at Kakatiya Solutions and computer science student at SR University."
-    />
-    <meta property="og:title" content="Chitikeshi Mahesh — Selected work" />
-    <meta
-      property="og:description"
-      content="See how Chitikeshi Mahesh builds and evaluates AI for student life. Explore SRU Buddy, CampusOS, and his full-stack work."
-    />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="%VITE_PUBLIC_SITE_URL%/" />
-    <meta
-      property="og:image"
-      content="%VITE_PUBLIC_SITE_URL%/portfolio-preview.png"
-    />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="Chitikeshi Mahesh, AI for student life. SRU Buddy's final evaluation pass rate was 88.5%."
-    />
-    <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "Person",
-        "name": "Chitikeshi Mahesh",
-        "url": "%VITE_PUBLIC_SITE_URL%/",
-        "sameAs": [
-          "https://github.com/Mahesh-ch06",
-          "https://www.linkedin.com/in/mahesh-chitikeshi-b7a0982b9/"
-        ]
-      }
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#10120f" media="(prefers-color-scheme: dark)" />
+    <meta name="author" content="Chitikeshi Mahesh" />
+    <link rel="icon" href="/monogram.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Runs before first paint: theme, reading view, and whether the hello intro plays.
+      ;(function () {
+        var d = document.documentElement
+        d.classList.add('js')
+        try {
+          var t = localStorage.getItem('theme')
+          if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) d.classList.add('dark')
+        } catch (e) {}
+        var v = 'recruiter'
+        try {
+          var q = new URLSearchParams(location.search).get('view')
+          v = (q || localStorage.getItem('view')) === 'engineer' ? 'engineer' : 'recruiter'
+        } catch (e) {}
+        d.dataset.view = v
+        var intro = false
+        try {
+          var base = '%BASE_URL%'
+          var path = location.pathname
+          var home = path === base || path === base + 'index.html' || path + '/' === base
+          intro = home && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('hello-seen')
+        } catch (e) {}
+        d.classList.add(intro ? 'intro-pending' : 'ready')
+      })()
     </script>
+    <!--app-head-->
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><!--app-html--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

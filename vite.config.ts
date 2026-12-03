@@ -2,55 +2,31 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 
-// https://vitejs.dev/config/
-export default defineConfig({
+// Production builds go through scripts/build.mjs, which builds the client,
+// builds a server bundle, and prerenders every route to static HTML.
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react()],
   define: {
-    'import.meta.env.VITE_PUBLIC_SITE_URL': JSON.stringify(
-      (process.env.VITE_PUBLIC_SITE_URL || 'https://www.mahesh06.in').replace(/\/$/, ''),
-    ),
-    'import.meta.env.VITE_VERCEL_ANALYTICS': JSON.stringify(
-      process.env.VERCEL === '1',
-    ),
+    'import.meta.env.VITE_VERCEL_ANALYTICS': JSON.stringify(process.env.VERCEL === '1'),
+    __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
   },
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
-  optimizeDeps: {
-    include: ['react', 'react-dom', 'framer-motion'],
-    exclude: ['lucide-react'],
+    alias: { '@': path.resolve(__dirname, './src') },
   },
   build: {
-    target: 'esnext',
-    minify: 'terser',
-    terserOptions: {
-      compress: {
-        drop_console: true,
-        drop_debugger: true,
-      },
-    },
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          vendor: ['react', 'react-dom'],
-          icons: ['lucide-react'],
+    target: 'es2020',
+    cssCodeSplit: false,
+    rollupOptions: isSsrBuild
+      ? {}
+      : {
+          output: {
+            manualChunks: { vendor: ['react', 'react-dom'] },
+            chunkFileNames: 'chunks/[name]-[hash].js',
+            entryFileNames: 'entry/[name]-[hash].js',
+            assetFileNames: 'assets/[name]-[hash].[ext]',
+          },
         },
-        chunkFileNames: 'chunks/[name]-[hash].js',
-        entryFileNames: 'entry/[name]-[hash].js',
-        assetFileNames: 'assets/[name]-[hash].[ext]',
-      },
-    },
-    chunkSizeWarningLimit: 1000,
-    assetsDir: 'assets',
-    outDir: 'dist',
   },
-  server: {
-    hmr: true,
-    port: 3000,
-  },
-  preview: {
-    port: 4173,
-  },
-})
+  server: { port: 3000 },
+  preview: { port: 4173 },
+}))
