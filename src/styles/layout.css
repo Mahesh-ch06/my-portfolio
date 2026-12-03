@@ -333,8 +333,14 @@ section:focus {
   border-radius: 3px;
   color: var(--graphite);
 }
+/* Icon and shortcut only; the name stays available to screen readers. */
 .palette-button-text {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .menu-toggle {
   margin-left: 2px;
@@ -395,11 +401,7 @@ section:focus {
     margin-inline: auto;
   }
 }
-@media (min-width: 1360px) {
-  .palette-button-text {
-    display: inline;
-  }
-}
+
 
 /* ───────────────────────── Footer ───────────────────────── */
 .site-footer {

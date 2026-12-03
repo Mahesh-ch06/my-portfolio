@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Command, Menu, Moon, Sun, X } from 'lucide-react'
+import { Command, Menu, Moon, Sun, X } from 'lucide-react'
 import Monogram from './Monogram'
 import ViewSwitch from './ViewSwitch'
+import { ResumeLink } from './ResumeViewer'
 import { useTheme } from '../contexts/ThemeContext'
 import { href, useRouter } from '../lib/router'
-import { profile } from '../content/profile'
 import { navigation, openPalette } from '../lib/nav'
 
 function ThemeButton() {
@@ -73,9 +73,7 @@ export default function Header() {
             <kbd>{mac ? '⌘K' : 'Ctrl K'}</kbd>
           </button>
           <ThemeButton />
-          <a className="btn btn-ink btn-small" href={profile.resume} target="_blank" rel="noopener">
-            Résumé <ArrowUpRight size={15} aria-hidden="true" />
-          </a>
+          <ResumeLink className="btn btn-ink btn-small">Résumé</ResumeLink>
           <button
             ref={toggle}
             type="button"

@@ -8,7 +8,9 @@ import {
   type ReactNode,
 } from 'react'
 import { ArrowUpRight } from 'lucide-react'
+import { profile } from '../content/profile'
 import { sources, type SourceId } from '../content/sources'
+import { ResumeLink } from './ResumeViewer'
 
 // Evidence footnotes: a numbered marker beside a claim opens the source that
 // verifies it. Numbers come from the page's ordered source list.
@@ -80,35 +82,75 @@ export function Cite({ id }: { id: SourceId }) {
         <span className="cite-kind">{source.kind}</span>
         <span className="cite-title">{source.title}</span>
         <span className="cite-detail">{source.detail}</span>
-        <a href={source.href} target="_blank" rel="noopener">
-          Open source <ArrowUpRight size={14} aria-hidden="true" />
-        </a>
+        {source.href === profile.resume ? (
+          <ResumeLink>View the résumé</ResumeLink>
+        ) : (
+          <a href={source.href} target="_blank" rel="noopener">
+            Open source <ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+        )}
       </span>
     </span>
   )
 }
 
-export function SourceList({ ids, id = 'sources' }: { ids: SourceId[]; id?: string }) {
+export function SourceList({
+  ids,
+  id = 'sources',
+  collapsible = false,
+}: {
+  ids: SourceId[]
+  id?: string
+  /** Fold the list away behind a toggle; the numbered markers already open each source. */
+  collapsible?: boolean
+}) {
+  const details = useRef<HTMLDetailsElement>(null)
+
+  useEffect(() => {
+    if (!collapsible) return
+    // Printed pages cannot be expanded, so open the list for print.
+    const open = () => details.current?.setAttribute('open', '')
+    window.addEventListener('beforeprint', open)
+    return () => window.removeEventListener('beforeprint', open)
+  }, [collapsible])
+
+  const list = (
+    <ol>
+      {ids.map((key) => {
+        const source = sources[key]
+        return (
+          <li key={key}>
+            <span className="sources-kind">{source.kind}</span>
+            {source.href === profile.resume ? (
+              <ResumeLink>{source.title}</ResumeLink>
+            ) : (
+              <a href={source.href} target="_blank" rel="noopener">
+                {source.title}
+                <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+            )}
+            <span className="sources-detail">{source.detail}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+
   return (
     <section className="sources" aria-labelledby={id + '-title'}>
       <h2 id={id + '-title'} className="sources-title">
         Sources &amp; verification
       </h2>
-      <ol>
-        {ids.map((key) => {
-          const source = sources[key]
-          return (
-            <li key={key}>
-              <span className="sources-kind">{source.kind}</span>
-              <a href={source.href} target="_blank" rel="noopener">
-                {source.title}
-                <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
-              <span className="sources-detail">{source.detail}</span>
-            </li>
-          )
-        })}
-      </ol>
+      {collapsible ? (
+        <details ref={details} className="sources-details">
+          <summary>
+            Show the {ids.length} sources behind the numbered notes
+          </summary>
+          {list}
+        </details>
+      ) : (
+        list
+      )}
     </section>
   )
 }

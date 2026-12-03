@@ -1,7 +1,8 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, Download } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, FileText } from 'lucide-react'
 import { SourceList, SourcesScope } from '../components/Cite'
 import CopyEmail from '../components/CopyEmail'
 import ProjectFigure, { Screenshot } from '../components/ProjectFigure'
+import { ResumeLink } from '../components/ResumeViewer'
 import { profile } from '../content/profile'
 import { work, type CaseStudy } from '../content/work'
 import { href } from '../lib/router'
@@ -128,9 +129,9 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
                 Email me
               </a>
               <CopyEmail className="btn btn-line" />
-              <a className="btn btn-quiet" href={profile.resume} download={profile.resumeDownloadName}>
-                <Download size={16} aria-hidden="true" /> Résumé
-              </a>
+              <ResumeLink className="btn btn-quiet">
+                <FileText size={16} aria-hidden="true" /> Résumé
+              </ResumeLink>
             </div>
           </div>
           <a className="next-case" href={href('/work/' + next.slug)}>

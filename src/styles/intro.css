@@ -1,0 +1,58 @@
+.intro-overlay:focus {
+  outline: none;
+}
+/* Handoff from the hello intro to the page.
+   The black sheet lifts away like a page turned up, trailing a thin signal line,
+   while "hello" softly blurs out. The page rises in as it is uncovered. */
+.intro-overlay.intro-exit {
+  pointer-events: none;
+  animation: intro-lift 0.82s cubic-bezier(0.72, 0, 0.18, 1) 0.18s forwards;
+}
+.intro-overlay.intro-exit::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: #ff8a57;
+  transform-origin: left center;
+  animation: intro-edge 0.46s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.intro-overlay.intro-exit .intro-content {
+  animation: intro-content-out 0.4s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.intro-overlay.intro-exit .intro-skip {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+@keyframes intro-lift {
+  to {
+    transform: translate3d(0, -100%, 0);
+  }
+}
+@keyframes intro-edge {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes intro-content-out {
+  to {
+    opacity: 0;
+    transform: translateY(-3vh) scale(0.97);
+    filter: blur(6px);
+  }
+}
+
+/* Time the page's entrance to the curtain: the hero starts rising as it is
+   uncovered and the header settles in last, when the top of the screen clears. */
+:root.from-intro {
+  --intro-offset: 0.36s;
+}
+:root.from-intro .site-header {
+  animation: header-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) 0.62s both;
+}
+@keyframes header-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}

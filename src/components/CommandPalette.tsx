@@ -22,7 +22,7 @@ import { copyText } from '../lib/hooks'
 import { href, useRouter } from '../lib/router'
 import { useToast } from '../lib/toast'
 import { useView } from '../lib/view'
-import { navigation } from '../lib/nav'
+import { navigation, openResume } from '../lib/nav'
 
 // Quick actions (⌘K / Ctrl K / "/"): an honest replacement for a fake chatbot.
 
@@ -56,10 +56,10 @@ export default function CommandPalette() {
       {
         id: 'resume',
         group: 'Hire',
-        label: 'Open résumé (PDF)',
+        label: 'View résumé',
         icon: FileText,
-        keywords: 'cv resume pdf',
-        run: () => openExternal(profile.resume),
+        keywords: 'cv resume pdf open read',
+        run: openResume,
       },
       {
         id: 'download',
