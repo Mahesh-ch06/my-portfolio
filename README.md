@@ -2,16 +2,18 @@
 
 [Portfolio](https://www.mahesh06.in/) · [Résumé](public/Resume_Mahesh.pdf)
 
-Four projects grew out of student life at SR University. On the homepage, each pin on an illustrated campus opens a case study. The ordinary project list provides the same routes and includes four short examples that run locally. The illustration represents the projects and makes no claim about the actual campus layout.
+Three projects and a leadership story grew out of student life at SR University. Four icon pins connect the illustrated campus to the case studies and the Leadership page. The project list and About section provide the same links in text. The illustration is a representation of the work.
 
 ![Portfolio share card with the campus illustration](public/og/home.png)
 
-| Project | Campus landmark | What to explore |
+| Destination | Campus landmark | What to explore |
 | --- | --- | --- |
-| SRU Buddy | Admissions hall | Follow a fee, eligibility or callback question through an admissions workflow. |
-| CampusOS | Clock tower | Filter an example timetable to a single section. |
-| AI & ML Club Platform | Auditorium | Try a sample event registration. |
-| UniSyntx | Lost and found | Compare two descriptions of a missing backpack. |
+| SRU Buddy | Main building with clock tower | Follow an applicant’s scholarship question, watch a [one-minute illustrated example](public/media/sru-buddy.mp4) and inspect a workflow test. |
+| CampusOS | Left classroom building | Change an elective and see which class comes next. |
+| UniSync | Lost-and-found kiosk | Compare similar bags, then inspect the [source](https://github.com/Mahesh-ch06/UniSync). |
+| Leadership | Auditorium | Read about leading the SR University AI & ML Club. |
+
+The walkthrough uses a fictional applicant. Edit `src/content/walkthrough.json` to update the video and transcript. Run `node scripts/walkthrough.mjs` with Playwright Chromium and ffmpeg with libx264 installed to regenerate the MP4 and poster. Both are checked in. The normal build needs neither video tooling nor live student data.
 
 ## Local development
 
@@ -30,7 +32,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The browser suite serves the local build. It covers all five pages at nine widths, scans with axe, exercises the four examples, tests keyboard controls, history, metadata, theme, résumé and print, and checks navigation with JavaScript disabled. It intercepts contact requests and uses local responses.
+The browser suite serves the local build. It covers all five pages at nine widths, scans with axe, exercises the three examples, leadership page and legacy redirects, tests keyboard controls, history, metadata, theme, résumé and print, and checks navigation with JavaScript disabled. It intercepts contact requests and uses local responses.
 
 ### GitHub Pages paths
 

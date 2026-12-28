@@ -78,6 +78,19 @@ for (const path of server.routes) {
   writeFileSync(file, page(path))
   console.log('prerendered', path)
 }
+// Preserve shared links to retired pages on static hosts, even without JS.
+for (const [oldPath, newPath] of [
+  ['work/club-platform', 'leadership'],
+  ['work/unisyntx', 'work/unisync'],
+]) {
+  const dir = resolve(dist, oldPath)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(resolve(dir, 'index.html'), `<!doctype html><html lang="en"><head>
+    <meta charset="utf-8"><meta name="robots" content="noindex">
+    <meta http-equiv="refresh" content="0;url=${base}${newPath}/">
+    <link rel="canonical" href="${site}/${newPath}/"><title>Page moved</title>
+    </head><body><a href="${base}${newPath}/">Continue to the updated page</a></body></html>`)
+}
 writeFileSync(resolve(dist, '404.html'), page('/404', true))
 
 const today = new Date().toISOString().slice(0, 10)

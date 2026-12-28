@@ -4,21 +4,27 @@ import campusSmall from '../assets/campus-768.webp'
 import { work, type FigureKind } from '../content/work'
 import { href } from '../lib/router'
 
+type Landmark = FigureKind | 'club'
 const places = {
-  trace: { name: 'SRU Buddy', place: 'Admissions', Icon: MessagesSquare },
-  campus: { name: 'CampusOS', place: 'Classrooms', Icon: CalendarDays },
-  club: { name: 'AI & ML Club', place: 'Auditorium', Icon: Users },
-  match: { name: 'UniSyntx', place: 'Lost and found', Icon: Search },
+  trace: { place: 'Main building', Icon: MessagesSquare },
+  campus: { place: 'Classrooms', Icon: CalendarDays },
+  match: { place: 'Lost and found', Icon: Search },
+  club: { place: 'Auditorium', Icon: Users },
 }
 
-export function ProjectIcon({ kind }: { kind: FigureKind }) {
+const pins = [
+  ...work.map(({ slug, name, figure }) => ({ name, figure, path: '/work/' + slug })),
+  { name: 'Leadership', figure: 'club' as const, path: '/leadership' },
+]
+
+export function ProjectIcon({ kind }: { kind: Landmark }) {
   const { Icon } = places[kind]
   return <span className="project-icon" aria-hidden="true"><Icon size={17} strokeWidth={2.2} /></span>
 }
 
 export default function ProjectMap() {
   return (
-    <nav className="map" aria-label="Illustrated campus project map">
+    <nav className="map" aria-label="Campus projects and leadership">
       <div className="map-note" aria-hidden="true">
         Pick a project
         <svg viewBox="0 0 75 40" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
@@ -29,13 +35,13 @@ export default function ProjectMap() {
         srcSet={`${campusSmall} 768w, ${campus} 1448w`}
         sizes="(max-width: 839px) min(89vw, 600px), (max-width: 1370px) 50vw, 680px"
         alt="" width="1448" height="1086" />
-      {work.map(({ slug, name, figure }) => (
-        <a className="map-pin" data-kind={figure} key={slug} href={href('/work/' + slug)}
-          aria-label={`${name} · ${places[figure].place} · Read case study`}>
+      {pins.map(({ path, name, figure }) => (
+        <a className="map-pin" data-kind={figure} key={path} href={href(path)}
+          aria-label={`${name} · ${places[figure].place}`}>
           <span className="pin-stem" aria-hidden="true" />
           <span className="pin-tag">
             <ProjectIcon kind={figure} />
-            {places[figure].name}
+            {name}
             <ArrowUpRight className="pin-arrow" size={15} aria-hidden="true" />
           </span>
         </a>

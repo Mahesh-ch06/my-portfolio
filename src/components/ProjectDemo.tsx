@@ -1,20 +1,23 @@
 import { useState } from 'react'
-import { ArrowRight, Backpack, Check, ChevronRight, Ticket } from 'lucide-react'
+import { Backpack, ChevronRight } from 'lucide-react'
 import type { FigureKind } from '../content/work'
 import { ProjectIcon } from './ProjectMap'
+import Choices from './Choices'
 
-// Local, reversible examples. Nothing here connects to a production service.
+// Fictional student, local examples. The marks follow the public workflow test.
 const questions = [
-  ['Fees', 'What would my first year cost?', 'Use the course, marks and fee policy to estimate tuition.'],
-  ['Eligibility', 'Am I eligible for B.Tech CSE?', 'Check the applicant’s board and marks against the programme rules.'],
-  ['Callback', 'Could I talk to a counsellor?', 'Pass the request to the counsellor workflow.'],
+  ['Scholarship', 'Could I get a scholarship?', 'I can use the 670 out of 1,000 you shared earlier. I’ll check the scholarship rules for B.Tech CSE.'],
+  ['Fees', 'How much would my first year cost?', 'I’ll check the CSE fee schedule and use your marks to estimate the scholarship.'],
+  ['Callback', 'Can someone call me?', 'I can pass that request to a counsellor. What number should they call?'],
 ]
 
 function Admissions() {
   const [index, select] = useState(0)
   return (
     <div className="example chat-example">
-      <div className="sample-actions js-only" role="group" aria-label="Sample request">
+      <p className="sample-context">Earlier in the conversation</p>
+      <p className="sample-intro">“I scored 670/1,000 in MPC. I’m interested in B.Tech CSE.”</p>
+      <div className="sample-actions js-only" role="group" aria-label="Ask a follow-up">
         {questions.map(([name], i) => (
           <button type="button" key={name} aria-pressed={index === i} onClick={() => select(i)}>{name}</button>
         ))}
@@ -27,70 +30,58 @@ function Admissions() {
   )
 }
 
+const electives = ['Robotics', 'Data science']
 const lessons = [
-  ['09:00', 'Data structures', 'A'],
-  ['10:00', 'Computer networks', 'B'],
-  ['11:00', 'Machine learning', 'A'],
+  { time: '10:00', name: electives[0], room: 'Lab A' },
+  { time: '10:00', name: electives[1], room: 'Lab B' },
+  { time: '11:00', name: 'Networks', room: 'C12' },
 ]
+
 function Schedule() {
-  const [mine, filter] = useState(true)
+  const [selected, select] = useState(0)
+  const timetable = lessons.filter(({ name }) => !electives.includes(name) || name === electives[selected])
   return (
     <div className="example timetable">
-      <div className="mini-head">
-        <strong>Monday</strong>
-        <button type="button" className="filter js-only" onClick={() => filter(!mine)} aria-pressed={mine}>
-          <span>{mine && <Check size={12} aria-hidden="true" />}</span> Section A only
-        </button>
-      </div>
-      <ul aria-live="polite">
-        {lessons.filter(([, , section]) => !mine || section === 'A').map(([time, lesson, section]) => (
-          <li key={time}><span>{time}</span><strong>{lesson}</strong><span>{section}</span></li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-function EventPass() {
-  const [registered, setRegistered] = useState(false)
-  return (
-    <div className="example pass">
-      <div className="mini-head"><span><Ticket size={19} aria-hidden="true" /> AI &amp; ML Club</span><span>Workshop</span></div>
-      <strong>Python bootcamp</strong>
-      <div className="ticket-edge">
-        <span role="status">{registered ? 'Sample recorded' : 'Registration open'}</span>
-        <button type="button" className="js-only" onClick={() => setRegistered(!registered)}>
-          {registered ? 'Reset' : 'Try sign-up'} <ArrowRight size={14} aria-hidden="true" />
-        </button>
+      <div className="mini-head"><strong>Monday</strong><span>09:50</span></div>
+      <Choices className="elective-switch js-only" label="Choose an elective" options={electives}
+        selected={selected} onSelect={select} />
+      <div aria-live="polite" aria-atomic="true">
+        <p className="up-next">Next class in {timetable[0].room}</p>
+        <ul>
+          {timetable.map(({ time, name, room }) => (
+            <li key={name}><span>{time}</span><strong>{name}</strong><span>{room}</span></li>
+          ))}
+        </ul>
       </div>
     </div>
   )
 }
 
 function Match() {
-  const [paired, setPaired] = useState(false)
+  const [compare, setCompare] = useState(false)
   return (
     <div className="example item-match">
+      <p>Lost a blue bag near the library</p>
       <div className="item-reports">
-        <p><span>Lost</span><Backpack aria-hidden="true" size={32} /> Blue backpack</p>
-        <p><span>Found</span><Backpack aria-hidden="true" size={32} /> Navy school bag</p>
+        <p><span>Library</span><Backpack aria-hidden="true" size={32} /> Navy school bag</p>
+        <p><span>Gym</span><Backpack aria-hidden="true" size={32} /> Blue backpack</p>
       </div>
       <div className="mini-head">
-        <span role="status">{paired ? 'Possible match' : 'Two reports'}</span>
-        <button type="button" className="js-only" onClick={() => setPaired(!paired)}>
-          {paired ? 'Reset' : 'Compare'}<ChevronRight size={15} aria-hidden="true" />
+        <span role="status">{compare ? 'Library bag first. The finder checks your proof.' : 'Two found items'}</span>
+        <button type="button" className="js-only" onClick={() => setCompare(!compare)}>
+          {compare ? 'Reset' : 'Compare'}<ChevronRight size={15} aria-hidden="true" />
         </button>
       </div>
     </div>
   )
 }
 
-const samples = { trace: Admissions, campus: Schedule, club: EventPass, match: Match }
+const samples = { trace: Admissions, campus: Schedule, match: Match }
 export default function ProjectDemo({ kind }: { kind: FigureKind }) {
   const Sample = samples[kind]
   return (
     <div className="demo">
-      <span className="sample-label">Example</span>
+      <span className="sample-label">{kind === 'trace' ? 'Sample conversation' : 'Example'}</span>
       <Sample />
     </div>
   )

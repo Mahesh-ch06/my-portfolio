@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 
-// A deliberately small router: two route shapes, history API, base-path aware.
+// A deliberately small router: history API, base-path aware.
 // Pages are prerendered at build time, so every URL also works without JS.
 
 export const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '')
@@ -30,11 +30,13 @@ export function href(path: string) {
 
 export type Route =
   | { name: 'home' }
+  | { name: 'leadership' }
   | { name: 'work'; slug: string }
   | { name: 'notfound' }
 
 export function matchRoute(path: string): Route {
   if (path === '/') return { name: 'home' }
+  if (path === '/leadership') return { name: 'leadership' }
   const work = /^\/work\/([a-z0-9-]+)$/.exec(path)
   if (work) return { name: 'work', slug: work[1] }
   return { name: 'notfound' }

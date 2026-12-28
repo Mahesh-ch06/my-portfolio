@@ -1,4 +1,4 @@
-import { education, internship } from './profile'
+import { club, education, internship } from './profile'
 
 // The About timeline, including competition results. Résumé facts only.
 
@@ -31,11 +31,11 @@ export const timeline: Milestone[] = [
     detail: 'Won the university’s internal round.',
   },
   {
-    when: '2025–26',
+    when: club.period,
     title: 'President, SR University AI & ML Club',
     detail:
-      'Led the technical, design and outreach teams for a club of 1,500+ students and organised 6+ workshops, hackathons and guest talks. I also built the club’s website for registrations, announcements and activity tracking.',
-    link: '/work/club-platform',
+      `Led the technical, design and outreach teams for a club of ${club.students} students and organised ${club.events} workshops, hackathons and guest talks.`,
+    link: '/leadership',
   },
   {
     when: '2026',

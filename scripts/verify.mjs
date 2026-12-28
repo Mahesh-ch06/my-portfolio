@@ -8,8 +8,8 @@ import { chromium } from 'playwright'
 const require = createRequire(import.meta.url)
 const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
 const base = process.env.TEST_BASE || '/'
-const slugs = ['sru-buddy', 'campusos', 'club-platform', 'unisyntx']
-const paths = ['', ...slugs.map(s => 'work/' + s + '/')]
+const destinations = ['work/sru-buddy/', 'work/campusos/', 'work/unisync/', 'leadership/']
+const paths = ['', ...destinations]
 const server = await preview({ base, preview: { host: '127.0.0.1', port: 4174, open: false } })
 const root = server.resolvedUrls.local[0]
 const issues = new Set()
@@ -72,7 +72,11 @@ async function checkLayout(page, label) {
   const w = page.viewportSize().width
   if (info.width > w || info.tooSmall || info.broken || info.overlap || info.missing.length)
     issues.add(label + ' ' + w + ' ' + JSON.stringify(info))
-  if (label === 'home') console.log(w, JSON.stringify(info))
+  if (label === 'home') {
+    assert.equal(info.pins.length, 4)
+    assert.ok(info.pins.slice(1).every(y => y > info.pins[0]), 'SRU Buddy must have the top pin')
+    console.log(w, JSON.stringify(info))
+  }
 }
 
 async function checkRoutes() {
@@ -93,13 +97,30 @@ async function checkInteractions() {
   await load(p)
   assert.equal(await p.locator('.map-pin').count(), 4)
   const homeCanonical = await p.locator('link[rel=canonical]').getAttribute('href')
-  for (const [i, slug] of slugs.entries()) {
+  assert.deepEqual(await p.locator('.pin-tag').allTextContents(), ['SRU Buddy', 'CampusOS', 'UniSync', 'Leadership'])
+  assert.equal(await p.locator('.pin-tag .project-icon svg').count(), 4)
+  assert.equal(await p.locator('.project').count(), 3)
+  assert.equal(await p.locator('.project.featured h3').innerText(), 'SRU Buddy')
+  assert.equal(await p.locator('.project.featured').count(), 1)
+  assert.equal(await p.locator('a[href*="sruaiml.club"]').count(), 0)
+  for (const [i, path] of destinations.entries()) {
+    const slug = path.split('/').filter(Boolean).pop()
     await p.locator('.map-pin').nth(i).click()
     await p.waitForSelector('h1.case-title')
-    await p.waitForFunction(slug => document.querySelector('link[rel=canonical]')?.href.endsWith('/work/' + slug + '/'), slug)
-    assert.equal(new URL(p.url()).pathname, base + 'work/' + slug + '/')
+    await p.waitForFunction(path => document.querySelector('link[rel=canonical]')?.href.endsWith('/' + path), path)
+    assert.equal(new URL(p.url()).pathname, base + path)
     assert.ok((await p.locator('meta[property="og:image"]').getAttribute('content')).endsWith('/og/' + slug + '.png'))
-    assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent())['@type'], 'CreativeWork')
+    const type = slug === 'leadership' ? 'Article' : 'CreativeWork'
+    assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent())['@type'], type)
+    if (slug === 'leadership') {
+      assert.match(await p.locator('.leadership').innerText(), /1,500\+/)
+      assert.equal(await p.locator('a[href*="sruaiml.club"]').count(), 0)
+    }
+    if (slug === 'unisync') {
+      const stack = await p.locator('.meta-stack').innerText()
+      for (const name of ['Expo','Clerk','Supabase','Gemini']) assert.ok(stack.includes(name))
+      assert.doesNotMatch(stack, /Firebase|MongoDB/)
+    }
     if (i < 2) {
       const group = p.locator(i ? '.campus-toggle' : '.trace-tabs')
       await group.locator('[aria-checked="true"]').press('ArrowRight')
@@ -112,14 +133,30 @@ async function checkInteractions() {
   }
   await p.locator('.hero-actions a').first().click()
   await p.waitForFunction(() => document.activeElement?.id === 'work')
+  assert.match(await p.locator('.chat-turn').innerText(), /670/)
   await p.locator('.sample-actions button').last().click()
   assert.match(await p.locator('.chat-turn').innerText(), /counsellor/)
-  await p.locator('.filter').click()
-  assert.equal(await p.locator('.timetable li').count(), 3)
-  await p.locator('.ticket-edge button').click()
-  assert.match(await p.locator('.ticket-edge').innerText(), /recorded/i)
+  const timetable = p.locator('.timetable')
+  assert.match(await timetable.locator('.up-next').innerText(), /Lab A/)
+  await timetable.getByRole('radio', { name: 'Data science' }).click()
+  assert.match(await timetable.locator('.up-next').innerText(), /Lab B/)
+  assert.deepEqual(await timetable.locator('li strong').allTextContents(), ['Data science', 'Networks'])
+  await timetable.getByRole('radio', { name: 'Data science' }).press('ArrowLeft')
+  assert.equal(await timetable.locator('li strong').first().innerText(), 'Robotics')
   await p.locator('.item-match button').click()
-  assert.match(await p.locator('.item-match').innerText(), /Possible match/)
+  assert.match(await p.locator('.item-match [role=status]').innerText(), /finder checks/)
+  await p.locator('.featured a[href$="#walkthrough"]').click()
+  await p.waitForFunction(() => document.activeElement?.id === 'walkthrough')
+  await p.locator('.walkthrough summary').click()
+  assert.equal(await p.locator('.walkthrough details h3').count(), 6)
+  await p.locator('video').evaluate(async video => {
+    video.muted = true
+    await video.play()
+    video.pause()
+    if (video.duration !== 60 || !video.videoWidth) throw Error('Walkthrough is incomplete')
+  })
+  await p.goBack()
+  await p.waitForSelector('.map')
   await p.locator('.view-switch button').first().press('ArrowRight')
   assert.ok(await p.locator('.arch').first().isVisible())
   await p.locator('.case-link').first().click()
@@ -143,6 +180,8 @@ async function checkInteractions() {
   await p.waitForSelector('dialog.resume-viewer[open] img')
   await p.waitForFunction(() => document.querySelector('.resume-page img')?.naturalWidth > 0)
   assert.equal(await p.locator('.resume-link').count(), 6)
+  assert.equal(await p.locator('.resume-link[href$="/UniSync"]').count(), 1)
+  assert.equal(await p.locator('.resume-link[href*="sruaiml"]').count(), 0)
   await p.locator('button[aria-label="Zoom in"]').click()
   assert.equal(await p.locator('.resume-zoom output').innerText(), '150%')
   await scan(p, 'resume')
@@ -155,6 +194,11 @@ async function checkInteractions() {
   const brief = await p.pdf({ format: 'A4' })
   assert.equal((brief.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length, 1)
   await p.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  for (const [old, destination] of [['club-platform','leadership/'],['unisyntx','work/unisync/']]) {
+    await p.goto(root + 'work/' + old + '/')
+    await p.waitForURL(root + destination)
+    await p.waitForSelector('h1.case-title')
+  }
   await p.close()
 }
 

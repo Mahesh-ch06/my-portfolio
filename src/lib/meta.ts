@@ -14,17 +14,25 @@ export interface PageMeta {
 const home: PageMeta = {
   title: `${profile.name} | ${profile.headline}`,
   description:
-    `Software and AI engineer graduating from ${education.university} in ${education.graduation}. Explore SRU Buddy, CampusOS, the AI & ML Club platform and UniSyntx.`,
+    `Software and AI engineer graduating from ${education.university} in ${education.graduation}. Explore SRU Buddy, CampusOS, UniSync and my AI & ML Club leadership.`,
   path: '/',
   image: 'og/home.png',
   imageAlt:
-    'Chitikeshi Mahesh, Software & AI Engineer. A miniature campus represents four projects built for students.',
+    'Chitikeshi Mahesh, Software & AI Engineer. An illustrated campus connects three projects and a leadership story.',
   type: 'website',
 }
 
 export function metaFor(path: string): PageMeta {
   const route = matchRoute(path)
   if (route.name === 'home') return home
+  if (route.name === 'leadership') return {
+    title: 'AI & ML Club leadership | Chitikeshi Mahesh',
+    description: 'How I led the technical, design and outreach teams as president of the AI & ML Club at SR University.',
+    path,
+    image: 'og/leadership.png',
+    imageAlt: 'Leadership at the SR University AI & ML Club',
+    type: 'article',
+  }
   if (route.name === 'work') {
     const study = findWork(route.slug)
     if (study)
@@ -45,7 +53,7 @@ export function metaFor(path: string): PageMeta {
   }
 }
 
-export const routes = ['/', ...work.map((w) => `/work/${w.slug}`)]
+export const routes = ['/', ...work.map((w) => `/work/${w.slug}`), '/leadership']
 
 function escape(value: string) {
   return value
@@ -92,6 +100,14 @@ function schemaFor(path: string, url: string, site: string) {
   }
   const route = matchRoute(path)
   const study = route.name === 'work' ? findWork(route.slug) : undefined
+  if (route.name === 'leadership') return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: metaFor(path).title,
+    description: metaFor(path).description,
+    url,
+    author: person,
+  }
   const jsonLd = study
     ? {
         '@context': 'https://schema.org',

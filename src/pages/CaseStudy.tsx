@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, FileText } from 'lucide-react'
+import Walkthrough from '../components/Walkthrough'
 import ViewSwitch from '../components/ViewSwitch'
 import { ProjectIcon } from '../components/ProjectMap'
 import CopyEmail from '../components/CopyEmail'
@@ -86,6 +87,7 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
           </dl>
         </header>
 
+        {study.flagship && <Walkthrough />}
         <div className={'wrap case-visual case-visual-' + study.figure}>
           <ProjectFigure study={study} number={1} />
           {study.image && <Screenshot study={study} number={2} />}

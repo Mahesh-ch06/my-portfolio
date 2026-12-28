@@ -5,6 +5,7 @@ import Footer from './components/Footer'
 import CommandPalette from './components/CommandPalette'
 import ResumeViewer from './components/ResumeViewer'
 import Home from './pages/Home'
+import Leadership from './pages/Leadership'
 import CaseStudyPage from './pages/CaseStudy'
 import NotFound from './pages/NotFound'
 import { ThemeProvider } from './contexts/ThemeContext'
@@ -23,6 +24,7 @@ function Page() {
   }, [path])
 
   if (route.name === 'home') return <Home />
+  if (route.name === 'leadership') return <Leadership />
   if (route.name === 'work') {
     const study = findWork(route.slug)
     if (study) return <CaseStudyPage key={study.slug} study={study} />

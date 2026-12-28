@@ -1,6 +1,6 @@
 import {
   ArrowDown, ArrowRight, ArrowUpRight, Briefcase, FileText, Github,
-  GraduationCap, Linkedin, Mail, Phone, Printer, Trophy, Users,
+  GraduationCap, Linkedin, Mail, Phone, PlayCircle, Printer, Trophy, Users,
 } from 'lucide-react'
 import ProjectMap from '../components/ProjectMap'
 import ProjectDemo from '../components/ProjectDemo'
@@ -62,7 +62,7 @@ function Hero() {
         </li>
         <li>
           <Users aria-hidden="true" />
-          <div><strong>AI &amp; ML Club President</strong><span>{club.students} students · {club.period}</span></div>
+          <div><strong><a href={href('/leadership')}>AI &amp; ML Club President</a></strong><span>{club.students} students · {club.period}</span></div>
         </li>
         <li>
           <Trophy aria-hidden="true" />
@@ -111,14 +111,13 @@ function Brief() {
             <div>
               <dt>Built</dt>
               <dd>
-                SRU Buddy, live on SR University’s official website. The AI &amp; ML Club platform for about
-                1,500 students.
+                SRU Buddy for admissions, CampusOS for personal timetables and UniSync for lost items.
               </dd>
             </div>
             <div>
               <dt>Led</dt>
               <dd>
-                As AI &amp; ML Club President ({club.period}), I led three teams and organised {club.events} workshops, hackathons and guest talks.
+                As AI &amp; ML Club President ({club.period}), I led three teams and organised {club.events} events for a community of {club.students} students.
               </dd>
             </div>
             <div>
@@ -131,8 +130,7 @@ function Brief() {
             <div>
               <dt>Core stack</dt>
               <dd>
-                Python, Java · LangGraph, LangChain, RAG · React, Next.js, React Native · Node.js,
-                Express · PostgreSQL, Supabase, MongoDB
+                Python, Java · LangGraph, LangChain, RAG · React, React Native · Node.js, Express · PostgreSQL, Supabase
               </dd>
             </div>
             <div>
@@ -163,10 +161,10 @@ function Brief() {
 function Project({ study }: { study: CaseStudy }) {
   const url = href('/work/' + study.slug)
   return (
-    <article className="project" data-kind={study.figure} aria-labelledby={'project-' + study.slug}>
+    <article className={study.flagship ? 'project featured' : 'project'} data-kind={study.figure} aria-labelledby={'project-' + study.slug}>
       <ProjectDemo kind={study.figure} />
       <div className="project-copy">
-        <p className="eyebrow">{study.kicker}</p>
+        <p className="eyebrow">{study.flagship && 'Featured · '}{study.kicker}</p>
         <h3 id={'project-' + study.slug}><a href={url}>{study.name}</a></h3>
         <p className="project-summary">{study.summary}</p>
         <p className="tools"><span className="visually-hidden">Built with </span>{study.stack.join(' · ')}</p>
@@ -178,6 +176,11 @@ function Project({ study }: { study: CaseStudy }) {
         </div>
         <div className="project-actions">
           <a className="case-link" href={url}>Read case study<span className="visually-hidden"> for {study.name}</span><ArrowRight size={17} aria-hidden="true" /></a>
+          {study.flagship && (
+            <a className="external" href={url + '#walkthrough'}>
+              <PlayCircle size={16} aria-hidden="true" /> 1-minute walkthrough
+            </a>
+          )}
           {study.links.map((link) => (
             <a key={link.href} className="external" href={link.href} target="_blank" rel="noopener">
               {link.label} <ArrowUpRight size={15} aria-hidden="true" />
@@ -228,7 +231,7 @@ function About() {
       <span id="journey" aria-hidden="true" />
       <header className="sec-head">
         <h2 id="about-title">About me<span>.</span></h2>
-        <p className="sec-lede">I study computer science at SR University in Warangal. I’ve been on both sides of a campus event, writing the registration software and running the club that uses it.</p>
+        <p className="sec-lede">I study computer science at SR University in Warangal. As AI &amp; ML Club president, I led the technical, design and outreach teams.</p>
         <p className="sec-lede">At Kakatiya Solutions, I work on the AI that helps applicants navigate admissions.</p>
         <ResumeLink className="btn btn-line"><FileText size={17} aria-hidden="true" /> View résumé</ResumeLink>
       </header>

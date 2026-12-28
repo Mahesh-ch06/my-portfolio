@@ -25,7 +25,7 @@ try {
 // Load the real content so the cards never drift from the site copy.
 const vite = await createServer({ root, logLevel: 'error', server: { middlewareMode: true }, appType: 'custom' })
 const { work } = await vite.ssrLoadModule('/src/content/work.tsx')
-const { profile, education } = await vite.ssrLoadModule('/src/content/profile.ts')
+const { profile, education, club } = await vite.ssrLoadModule('/src/content/profile.ts')
 await vite.close()
 
 // Embedded as data URLs: a page set with setContent cannot fetch file:// fonts.
@@ -77,7 +77,17 @@ const cards = [
         <h2>${escape(profile.headline)}</h2>
         <img src="${art}" alt="">
       </main>
-      <footer>${work.map(w => escape(w.name)).join(' &nbsp; · &nbsp; ')}</footer>`),
+      <footer>${work.map(w => escape(w.name)).join(' &nbsp; · &nbsp; ')} &nbsp; · &nbsp; Leadership</footer>`),
+  },
+  {
+    file: 'leadership',
+    html: page(`
+      <header>${monogram(44)} ${escape(profile.name)} <span>Leadership</span></header>
+      <main class="case">
+        <p>${escape(club.title)} · ${escape(club.period)}</p><h1>AI &amp; ML Club</h1>
+        <h2>Leading the technical, design and outreach teams at SR University.</h2>
+      </main>
+      <footer>${club.students} students &nbsp; · &nbsp; ${club.events} events</footer>`, colors.club),
   },
   ...work.map((study) => ({
     file: study.slug,
