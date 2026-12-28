@@ -1,4 +1,6 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, FileText } from 'lucide-react'
+import ViewSwitch from '../components/ViewSwitch'
+import { ProjectIcon } from '../components/ProjectMap'
 import CopyEmail from '../components/CopyEmail'
 import ProjectFigure, { Screenshot } from '../components/ProjectFigure'
 import { ResumeLink } from '../components/ResumeViewer'
@@ -15,12 +17,16 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
 
   return (
     <article className="case" aria-labelledby="case-title">
-        <header className="case-hero wrap">
+        <div className="case-bar wrap">
+          <a className="back-link" href={href('/#work')}>
+            <ArrowLeft size={15} aria-hidden="true" /> All projects
+          </a>
+          <ViewSwitch id="case-view" />
+        </div>
+        <header className="case-hero wrap" data-kind={study.figure}>
           <div className="case-hero-main">
-            <a className="back-link" href={href('/#work')}>
-              <ArrowLeft size={15} aria-hidden="true" /> All work
-            </a>
             <p className="case-kicker">
+              <ProjectIcon kind={study.figure} />
               {study.kicker}
             </p>
             <h1 id="case-title" className="case-title">

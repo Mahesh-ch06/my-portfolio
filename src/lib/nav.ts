@@ -1,5 +1,5 @@
 export const navigation = [
-  { label: 'Work', path: '/#work' },
+  { label: 'Projects', path: '/#work' },
   { label: 'About', path: '/#about' },
   { label: 'Contact', path: '/#contact' },
 ]

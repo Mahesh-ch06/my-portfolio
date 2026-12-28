@@ -13,16 +13,16 @@ export function ClubFlow({ number }: { number: number }) {
             <span className="flow-k">Student</span><span className="visually-hidden">: </span>Registers for an event
           </li>
           <li>
-            <span className="flow-k">Next.js</span><span className="visually-hidden">: </span>Club website
+            <span className="flow-k">React</span><span className="visually-hidden">: </span>Club website
           </li>
           <li>
             <span className="flow-k">Express</span><span className="visually-hidden">: </span>REST API
           </li>
           <li className="flow-guard">
             <span className="flow-k">
-              <Lock size={12} aria-hidden="true" /> Row-level security
+              Event records
             </span><span className="visually-hidden">: </span>
-            PostgreSQL on Supabase
+            Sign-ups and attendance
           </li>
           <li>
             <span className="flow-k">Organisers</span><span className="visually-hidden">: </span>Track activity
@@ -30,7 +30,7 @@ export function ClubFlow({ number }: { number: number }) {
         </ol>
       </div>
       <figcaption>
-        <span className="fig-num">Fig. {number}</span> Diagram: registrations moved from spreadsheets to PostgreSQL, with access rules in the database.
+        <span className="fig-num">Fig. {number}</span> Event registrations and attendance are available to organisers in one place.
       </figcaption>
     </figure>
   )

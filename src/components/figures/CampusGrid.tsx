@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { useReducedMotion } from '../../lib/hooks'
+import Choices from '../Choices'
+import { useState } from 'react'
 
 // Diagram, not a screenshot: a university-wide timetable (every section) next to
 // what CampusOS shows one student (their section, their electives, next class).
@@ -18,41 +18,15 @@ function sections(day: number, slot: number) {
 
 export default function CampusGrid({ number }: { number: number }) {
   const [mode, setMode] = useState<'all' | 'yours'>('yours')
-  const reduce = useReducedMotion()
-  const ref = useRef<HTMLElement>(null)
-  const played = useRef(false)
-
-  useEffect(() => {
-    const element = ref.current
-    if (!element || reduce) return
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting || played.current) return
-        played.current = true
-        setMode('all')
-        window.setTimeout(() => setMode('yours'), 1100)
-      },
-      { threshold: 0.5 },
-    )
-    io.observe(element)
-    return () => io.disconnect()
-  }, [reduce])
-
   const cw = 92
   const ch = 40
   const left = 46
   const top = 26
   return (
-    <figure ref={ref} className="fig campus" data-mode={mode}>
+    <figure className="fig campus" data-mode={mode}>
       <div className="fig-plate">
-        <div className="campus-toggle" role="radiogroup" aria-label="Timetable view">
-          <button type="button" role="radio" aria-checked={mode === 'all'} onClick={() => setMode('all')}>
-            Every section
-          </button>
-          <button type="button" role="radio" aria-checked={mode === 'yours'} onClick={() => setMode('yours')}>
-            Your week
-          </button>
-        </div>
+        <Choices className="campus-toggle" label="Timetable view" selected={mode === 'all' ? 0 : 1}
+          options={['Every section', 'Your week']} onSelect={(i) => setMode(i ? 'yours' : 'all')} />
         <svg viewBox={`0 0 ${left + cw * 5 + 4} ${top + ch * 6 + 4}`} role="img" aria-label={mode === 'all' ? 'A busy timetable with every section’s classes in every slot.' : 'The same week reduced to one student’s ten classes, two electives and the next class highlighted.'}>
           {days.map((d, i) => (
             <text key={d} x={left + cw * i + cw / 2} y={16} className="campus-axis" textAnchor="middle">

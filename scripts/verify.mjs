@@ -1,0 +1,213 @@
+// Run against the production output. No real messages or sign-ups leave the test.
+import { strict as assert } from 'node:assert'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { preview } from 'vite'
+import { chromium } from 'playwright'
+
+const require = createRequire(import.meta.url)
+const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
+const base = process.env.TEST_BASE || '/'
+const slugs = ['sru-buddy', 'campusos', 'club-platform', 'unisyntx']
+const paths = ['', ...slugs.map(s => 'work/' + s + '/')]
+const server = await preview({ base, preview: { host: '127.0.0.1', port: 4174, open: false } })
+const root = server.resolvedUrls.local[0]
+const issues = new Set()
+let checks = 0
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+
+async function pageFor(width, options = {}) {
+  const page = await browser.newPage({
+    viewport: { width, height: width === 1280 ? 720 : width === 1440 ? 900 : 844 },
+    reducedMotion: 'reduce',
+    ...options,
+  })
+  page.setDefaultTimeout(5000)
+  page.on('pageerror', e => issues.add(e.message))
+  page.on('console', m => {
+    if (m.type() === 'error') issues.add(m.text().slice(0, 150))
+  })
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if (url.origin === new URL(root).origin || url.protocol === 'data:') return route.continue()
+    issues.add('Unmocked external request to ' + url.hostname)
+    return route.abort()
+  })
+  return page
+}
+
+async function load(page, path = '') {
+  const response = await page.goto(root + path)
+  assert.equal(response.status(), 200)
+  await page.waitForSelector('html.interactive')
+  await page.evaluate(() => document.fonts.ready)
+  assert.equal(await page.locator('main h1').count(), 1)
+  assert.equal(await page.locator('link[rel=canonical]').count(), 1)
+  assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), await page.title())
+  assert.equal(await page.locator('script[type="application/ld+json"]').count(), 1)
+  assert.equal(await page.locator('meta[http-equiv="Content-Security-Policy"]').count(), 1)
+}
+
+async function scan(page, label) {
+  await page.evaluate(axe)
+  const violations = await page.evaluate(async () => (await window.axe.run()).violations.map(v =>
+    [v.id, v.nodes.map(n => [n.target.join(' '), n.failureSummary]).slice(0, 4)]))
+  for (const item of violations) issues.add(label + ' ' + JSON.stringify(item))
+  checks++
+}
+async function checkLayout(page, label) {
+  const info = await page.evaluate(() => {
+    const pins = [...document.querySelectorAll('.map-pin')].map(e => e.getBoundingClientRect())
+    const overlap = pins.some((a, i) => pins.slice(i + 1).some(b =>
+      a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y))
+    const at = selector => Math.round(document.querySelector(selector)?.getBoundingClientRect().top)
+    return {
+      width: document.documentElement.scrollWidth, height: document.body.scrollHeight, overlap,
+      project: at('.project'), actions: at('.hero-actions'), pins: pins.map(p => Math.round(p.top)),
+      tooSmall: pins.some(p => p.height < 44 || p.width < 44),
+      broken: [...document.images].some(img => img.loading !== 'lazy' && !img.naturalWidth),
+      missing: [...document.querySelectorAll('a[href^="#"]')].filter(a => !document.getElementById(a.hash.slice(1))).map(a=>a.hash),
+    }
+  })
+  const w = page.viewportSize().width
+  if (info.width > w || info.tooSmall || info.broken || info.overlap || info.missing.length)
+    issues.add(label + ' ' + w + ' ' + JSON.stringify(info))
+  if (label === 'home') console.log(w, JSON.stringify(info))
+}
+
+async function checkRoutes() {
+  for (const width of [320, 360, 390, 430, 768, 840, 1024, 1280, 1440]) {
+    const dark = width === 320 || width === 1440
+    const page = await pageFor(width, {colorScheme: dark ? 'dark' : 'light', hasTouch: width < 768})
+    for (const path of paths) {
+      await load(page, path + (dark ? '?view=engineer' : ''))
+      await checkLayout(page, path || 'home')
+      if ([390, 1440].includes(width)) await scan(page, width + ' ' + path)
+    }
+    await page.close()
+  }
+}
+
+async function checkInteractions() {
+  const p = await pageFor(1280)
+  await load(p)
+  assert.equal(await p.locator('.map-pin').count(), 4)
+  const homeCanonical = await p.locator('link[rel=canonical]').getAttribute('href')
+  for (const [i, slug] of slugs.entries()) {
+    await p.locator('.map-pin').nth(i).click()
+    await p.waitForSelector('h1.case-title')
+    await p.waitForFunction(slug => document.querySelector('link[rel=canonical]')?.href.endsWith('/work/' + slug + '/'), slug)
+    assert.equal(new URL(p.url()).pathname, base + 'work/' + slug + '/')
+    assert.ok((await p.locator('meta[property="og:image"]').getAttribute('content')).endsWith('/og/' + slug + '.png'))
+    assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent())['@type'], 'CreativeWork')
+    if (i < 2) {
+      const group = p.locator(i ? '.campus-toggle' : '.trace-tabs')
+      await group.locator('[aria-checked="true"]').press('ArrowRight')
+      assert.equal(await group.locator('[aria-checked="true"]').innerText(), i ? 'Every section' : 'Eligibility')
+      await group.locator('[aria-checked="true"]').press('ArrowLeft')
+    }
+    await p.goBack()
+    await p.waitForSelector('.map')
+    await p.waitForFunction(url => document.querySelector('link[rel=canonical]')?.href === url, homeCanonical)
+  }
+  await p.locator('.hero-actions a').first().click()
+  await p.waitForFunction(() => document.activeElement?.id === 'work')
+  await p.locator('.sample-actions button').last().click()
+  assert.match(await p.locator('.chat-turn').innerText(), /counsellor/)
+  await p.locator('.filter').click()
+  assert.equal(await p.locator('.timetable li').count(), 3)
+  await p.locator('.ticket-edge button').click()
+  assert.match(await p.locator('.ticket-edge').innerText(), /recorded/i)
+  await p.locator('.item-match button').click()
+  assert.match(await p.locator('.item-match').innerText(), /Possible match/)
+  await p.locator('.view-switch button').first().press('ArrowRight')
+  assert.ok(await p.locator('.arch').first().isVisible())
+  await p.locator('.case-link').first().click()
+  await p.waitForSelector('.case-sec.eng-only')
+  assert.match(p.url(), /view=engineer/)
+  await p.locator('.view-switch button').first().click()
+  await p.goBack()
+  await p.waitForSelector('.arch')
+  assert.match(p.url(), /view=engineer/)
+  await p.locator('.theme-button').click()
+  await p.reload()
+  await p.waitForSelector('html.dark.interactive')
+  await p.keyboard.press('Control+k')
+  await p.getByRole('combobox', {name: 'Search actions'}).fill('CampusOS')
+  await p.keyboard.press('Enter')
+  await p.waitForSelector('h1.case-title')
+  assert.equal(await p.locator('h1.case-title').innerText(), 'CampusOS')
+  await p.locator('.brand').click()
+  await p.waitForSelector('.map')
+  await p.locator('.header-tools .btn').click()
+  await p.waitForSelector('dialog.resume-viewer[open] img')
+  await p.waitForFunction(() => document.querySelector('.resume-page img')?.naturalWidth > 0)
+  assert.equal(await p.locator('.resume-link').count(), 6)
+  await p.locator('button[aria-label="Zoom in"]').click()
+  assert.equal(await p.locator('.resume-zoom output').innerText(), '150%')
+  await scan(p, 'resume')
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('dialog.resume-viewer[open]', {state:'hidden'})
+  const pdf = await p.request.get(root + 'Resume_Mahesh.pdf')
+  assert.equal((await pdf.body()).subarray(0,5).toString(), '%PDF-')
+  await p.evaluate(() => { window.print = () => {} })
+  await p.locator('.print-button').click()
+  const brief = await p.pdf({ format: 'A4' })
+  assert.equal((brief.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length, 1)
+  await p.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  await p.close()
+}
+
+async function checkMobile() {
+  const p = await pageFor(390, {hasTouch:true, reducedMotion:'no-preference'})
+  await load(p)
+  assert.equal(await p.locator('dialog[open]').count(), 0)
+  await p.locator('.menu-toggle').tap()
+  await p.keyboard.press('Escape')
+  assert.ok(await p.locator('.menu-toggle').evaluate(el => el === document.activeElement))
+  await p.locator('.menu-toggle').tap()
+  await p.locator('#mobile-menu a').last().tap()
+  await p.waitForFunction(() => document.activeElement?.id === 'contact')
+  let messages = 0
+  await p.route('https://api.web3forms.com/submit', route => {
+    messages++
+    return route.fulfill({json:{success:messages===2}, headers:{'Access-Control-Allow-Origin':'*'}})
+  })
+  await p.locator('input[name=name]').fill('Example')
+  await p.locator('input[name=email]').fill('visitor@example.com')
+  await p.locator('textarea').fill('Local test only')
+  await p.locator('.contact-form button').tap()
+  await p.waitForSelector('.form-status.is-error')
+  assert.equal(await p.locator('textarea').inputValue(), 'Local test only')
+  await p.locator('.contact-form button').tap()
+  await p.waitForSelector('.form-status.is-sent')
+  assert.equal(messages,2)
+  assert.equal(await p.locator('textarea').inputValue(), '')
+  await p.locator('.header-tools .btn').tap()
+  await p.waitForSelector('dialog.resume-viewer[open]')
+  await p.goBack()
+  await p.waitForSelector('dialog.resume-viewer[open]', {state:'hidden'})
+  await p.close()
+  const plain = await pageFor(390,{javaScriptEnabled:false})
+  await plain.goto(root)
+  assert.ok(await plain.locator('.primary-nav').isVisible())
+  assert.ok(await plain.locator('.contact-email').isVisible())
+  assert.ok(!(await plain.locator('.contact-form').isVisible()))
+  assert.ok((await plain.locator('.header-tools .btn').getAttribute('href')).endsWith('/Resume_Mahesh.pdf'))
+  await plain.locator('.map-pin').first().click()
+  await plain.waitForSelector('h1.case-title')
+  assert.equal(await plain.locator('h1').innerText(), 'SRU Buddy')
+  await plain.close()
+}
+
+try {
+  await checkRoutes()
+  await checkInteractions()
+  await checkMobile()
+  console.log('Checked 5 routes at 9 widths, ' + checks + ' axe scans, controls, form mocks, print and JS off.')
+  assert.deepEqual([...issues], [])
+} finally {
+  for (const issue of issues) console.log('Finding:', issue)
+  await browser.close()
+  server.httpServer.close()
+}

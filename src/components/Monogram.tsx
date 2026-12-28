@@ -1,4 +1,4 @@
-// A single continuous pen stroke, drawn in the same hand as the "hello" intro.
+// Handwritten initial shared with the favicon and social cards.
 export default function Monogram({ size = 34 }: { size?: number }) {
   return (
     <svg

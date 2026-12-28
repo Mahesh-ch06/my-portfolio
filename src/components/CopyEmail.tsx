@@ -10,7 +10,7 @@ export default function CopyEmail({ className = 'btn btn-quiet' }: { className?:
   return (
     <button
       type="button"
-      className={className}
+      className={className + ' js-only'}
       onClick={async () => {
         if (!(await copyText(profile.email))) return
         setCopied(true)

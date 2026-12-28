@@ -1,13 +1,14 @@
 // Single source of truth for identity and contact details.
-// Every fact here comes from the final résumé (Chitikeshi_Mahesh_Final_Resume.docx).
+// Keep the printable brief, timeline and public résumé in sync with this record.
 const base = import.meta.env.BASE_URL
 
 export const profile = {
   name: 'Chitikeshi Mahesh',
+  familyName: 'Chitikeshi',
   firstName: 'Mahesh',
   /** How he introduces himself: the work, not the enrolment status. */
-  headline: 'Software & AI engineer',
-  title: 'Software and AI engineer; final-year B.Tech CSE (AI & ML) student at SR University',
+  headline: 'Software & AI Engineer',
+  title: 'Software and AI engineer studying B.Tech CSE (AI & ML) at SR University',
   email: 'chitikeshimahesh6@gmail.com',
   phone: '+91 70132 95712',
   phoneHref: 'tel:+917013295712',
@@ -17,9 +18,7 @@ export const profile = {
   linkedin: 'https://www.linkedin.com/in/mahesh-chitikeshi-b7a0982b9/',
   resume: base + 'Resume_Mahesh.pdf',
   resumeDownloadName: 'Chitikeshi-Mahesh-Resume.pdf',
-  // Assumption pending confirmation from Mahesh: the kind of role he is open to.
   seeking: 'AI/ML and software engineering roles',
-  graduation: 'May 2027',
 }
 
 export const education = {
@@ -28,7 +27,7 @@ export const education = {
   university: 'SR University',
   city: 'Warangal, Telangana',
   graduation: 'May 2027',
-  cgpa: '8.75',
+  cgpa: '8.90',
 }
 
 export const internship = {

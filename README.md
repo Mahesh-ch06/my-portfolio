@@ -1,77 +1,62 @@
-# Chitikeshi Mahesh: portfolio
+# Chitikeshi Mahesh · Software & AI Engineer
 
-Personal portfolio of Chitikeshi Mahesh, a software and AI engineer graduating from SR University (B.Tech CSE, AI & ML) in May 2027. It has a story-led home page, four case studies (SRU Buddy, CampusOS, AI & ML Club Platform, UniSyntx), a résumé viewer that works on phones, and a one-page brief that prints.
+[Portfolio](https://www.mahesh06.in/) · [Résumé](public/Resume_Mahesh.pdf)
 
-![Home page](docs/redesign/after/v4-desktop-fold.jpg)
+Four projects grew out of student life at SR University. On the homepage, each pin on an illustrated campus opens a case study. The ordinary project list provides the same routes and includes four short examples that run locally. The illustration represents the projects and makes no claim about the actual campus layout.
 
-## Stack
+![Portfolio share card with the campus illustration](public/og/home.png)
 
-- React 18 + TypeScript + Vite 5. No CSS framework, no animation library.
-- Every route is prerendered to static HTML at build time, with its own meta, Open Graph and JSON-LD. Pages work without JavaScript; React hydrates when it loads.
-- Self-hosted subset fonts: Newsreader Display and IBM Plex Sans/Mono.
-- Contact form via Web3Forms; optional Vercel Analytics.
-- A Content Security Policy is written into every page at build time (inline scripts allowed by hash). Vercel and Netlify also send security headers; see `vercel.json` and `netlify.toml`.
+| Project | Campus landmark | What to explore |
+| --- | --- | --- |
+| SRU Buddy | Admissions hall | Follow a fee, eligibility or callback question through an admissions workflow. |
+| CampusOS | Clock tower | Filter an example timetable to a single section. |
+| AI & ML Club Platform | Auditorium | Try a sample event registration. |
+| UniSyntx | Lost and found | Compare two descriptions of a missing backpack. |
 
-## Develop
+## Local development
 
-```bash
-npm install
-```
+Use Node 22 and run the following from the project root.
 
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-```bash
+`npm run check` checks TypeScript, runs ESLint and builds the prerendered site. Use `npm run preview` to open that build. For interactive checks, install Chromium once or provide an existing browser with `CHROMIUM_PATH`.
+
+```sh
 npm run check
+npx playwright install chromium
+npm run test:browser
 ```
 
-`npm run check` runs typecheck, lint and a production build.
+The browser suite serves the local build. It covers all five pages at nine widths, scans with axe, exercises the four examples, tests keyboard controls, history, metadata, theme, résumé and print, and checks navigation with JavaScript disabled. It intercepts contact requests and uses local responses.
 
-## Build
+### GitHub Pages paths
 
-```bash
-npm run build
+```sh
+VITE_PUBLIC_SITE_URL=https://mahesh-ch06.github.io/my-portfolio npm run build -- --base /my-portfolio/
+TEST_BASE=/my-portfolio/ npm run test:browser
 ```
 
-This writes `dist/` with `index.html`, `work/<slug>/index.html`, `404.html`, `sitemap.xml` and `robots.txt`. Preview it with `npm run preview`.
+Run `npm run build` again for a root deployment. GitHub Pages takes the base path and published URL from its workflow. The Vercel and Netlify configurations build the root site. Set `VITE_PUBLIC_SITE_URL` to the full canonical URL including any base path. The default is `https://www.mahesh06.in`. Vercel Analytics is enabled when the build runs with `VERCEL=1`.
 
-- **Sub-path deploys:** `npm run build -- --base /my-path/`
-- **Canonical and OG URLs:** set `VITE_PUBLIC_SITE_URL` (default `https://www.mahesh06.in`)
-- **Vercel Analytics:** set `VITE_VERCEL_ANALYTICS=true`
+## Editing the portfolio
 
-Deploy targets already configured:
+| Source | Responsibility |
+| --- | --- |
+| `src/content/profile.ts` | Name, email, university, CGPA, graduation, internship and club |
+| `src/content/record.ts` | Timeline and competition results |
+| `src/content/work.tsx` | Case-study copy, roles, stacks, links and additional projects |
+| `src/components/ProjectMap.tsx` and `src/styles/home.css` | Illustrated landmarks, link positions and touch areas |
+| `src/components/ProjectDemo.tsx` | Local examples with sample data |
+| `src/lib/meta.ts` | Canonicals, sharing tags and structured data |
+| `scripts/build.mjs` | Static HTML, content policy, site map and robots file |
 
-- GitHub Pages (`.github/workflows/pages.yml`)
-- Vercel (`vercel.json`)
-- Netlify (`netlify.toml`, `public/_redirects`)
+The site uses React, TypeScript and Vite, self-hosted fonts and CSS. The campus is an original AI-generated illustration served in two WebP sizes. Use the same 4∶3 composition for replacement artwork or update every landmark and hit area. Font licences live in `public/licenses/`.
 
-## Editing content
+After replacing the public one-page résumé, run `node scripts/resume.mjs` with Chromium and Poppler installed. Confirm the regenerated viewer images and six links. Run `node scripts/og.mjs` after changes to the brand or project summaries. Rerun the build and tests after regenerating assets.
 
-All copy and facts live in `src/content/`:
+The contact form uses Web3Forms after React loads. A direct email link is always available. The command menu opens with Ctrl+K, Cmd+K or /. The project list and case studies have a Recruiter/Engineer switch, and `?view=engineer` opens the technical view. The one-page print brief is available from Contact or the command menu.
 
-| File | Holds |
-|---|---|
-| `profile.ts` | Name, contact details, education, internship, club |
-| `work.tsx` | Case studies (sections, decisions, stack, links) and "Also built" |
-| `record.ts` | The About timeline, including competition results |
-| `resume-pages.json` | Generated by `scripts/resume.mjs`: résumé page images and link areas |
-
-Every claim on the site comes from the résumé, a live site or a repository, and links to it where it can. Please keep it that way.
-
-After changing names, one-liners or stacks, regenerate the share images and icons (needs Playwright):
-
-```bash
-node scripts/og.mjs
-```
-
-The résumé opens in an in-page viewer. Phones can't show a PDF inside a page reliably, so the viewer shows page images made from `public/Resume_Mahesh.pdf`, with the PDF's links kept clickable. After replacing the PDF, regenerate them (needs Playwright and poppler's `pdftoppm`/`pdftotext`):
-
-```bash
-node scripts/resume.mjs
-```
-
-## Design and quality
-
-- [Audit and plan](docs/redesign/AUDIT_AND_PLAN.md): the audit of v1 and v2, the three design directions and the chosen system
-- [Final report](docs/redesign/REPORT.md): before/after, test results (Lighthouse, axe, functional checks), scorecard and open questions
+The [older redesign notes](docs/redesign/REPORT.md) describe earlier versions and their measurements.

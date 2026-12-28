@@ -60,7 +60,9 @@ function scrollToHash(hash: string, behavior: ScrollBehavior = 'auto') {
     window.scrollTo({ top: 0, behavior: 'instant' })
     return false
   }
-  const target = document.getElementById(decodeURIComponent(hash.slice(1)))
+  let id = hash.slice(1)
+  try { id = decodeURIComponent(id) } catch { /* A literal percent sign can be part of a hash. */ }
+  const target = document.getElementById(id)
   if (!target) return false
   target.scrollIntoView({ block: 'start', behavior })
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')

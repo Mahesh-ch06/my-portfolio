@@ -29,7 +29,21 @@ export function ViewProvider({ children }: { children: ReactNode }) {
   const [view, setState] = useState<View>('recruiter')
 
   useIsoLayoutEffect(() => {
-    if (document.documentElement.dataset.view === 'engineer') setState('engineer')
+    const sync = () => {
+      const query = new URLSearchParams(window.location.search)
+      const next = query.get('view') === 'engineer' ? 'engineer' : 'recruiter'
+      document.documentElement.dataset.view = next
+      setState(next)
+      try { localStorage.setItem('view', next) } catch { /* Storage is optional. */ }
+    }
+    if (document.documentElement.dataset.view === 'engineer') {
+      setState('engineer')
+      const url = new URL(window.location.href)
+      url.searchParams.set('view', 'engineer')
+      window.history.replaceState(window.history.state, '', url)
+    }
+    window.addEventListener('popstate', sync)
+    return () => window.removeEventListener('popstate', sync)
   }, [])
 
   const setView = useCallback((next: View) => {

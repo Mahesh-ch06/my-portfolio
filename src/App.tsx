@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { Analytics } from '@vercel/analytics/react'
-import IntroAnimation from './components/IntroAnimation'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import CommandPalette from './components/CommandPalette'
@@ -12,7 +11,7 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import { ToastProvider } from './lib/toast'
 import { ViewProvider } from './lib/view'
 import { RouterProvider, matchRoute, useRouter } from './lib/router'
-import { metaFor } from './lib/meta'
+import { updateHead } from './lib/meta'
 import { findWork } from './content/work'
 
 function Page() {
@@ -20,11 +19,7 @@ function Page() {
   const route = matchRoute(path)
 
   useEffect(() => {
-    const meta = metaFor(path)
-    document.title = meta.title
-    document
-      .querySelector('meta[name="description"]')
-      ?.setAttribute('content', meta.description)
+    updateHead(path)
   }, [path])
 
   if (route.name === 'home') return <Home />
@@ -36,12 +31,15 @@ function Page() {
 }
 
 export default function App({ path }: { path: string }) {
+  useEffect(() => {
+    document.documentElement.classList.add('interactive')
+  }, [])
+
   return (
     <RouterProvider initialPath={path}>
       <ThemeProvider>
         <ViewProvider>
           <ToastProvider>
-            <IntroAnimation />
             <a className="skip-link" href="#main">
               Skip to content
             </a>

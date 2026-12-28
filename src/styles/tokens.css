@@ -1,11 +1,13 @@
-/* ───────────────────────── Fonts ─────────────────────────
-   Self-hosted, subset to Latin. Newsreader is instanced at a display optical
-   size and a single weight (21 KB). Licences: /public/licenses. */
+/* Self-hosted Latin fonts. See public/licenses for the corresponding licences. */
 @font-face {
-  font-family: 'Newsreader Display';
-  src: url('../assets/fonts/newsreader-display.woff2') format('woff2');
-  font-weight: 300 700;
-  font-style: normal;
+  font-family: 'Bricolage Grotesque';
+  src: url('../assets/fonts/bricolage.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Caveat;
+  src: url('../assets/fonts/caveat-note.woff2') format('woff2');
   font-display: swap;
 }
 @font-face {
@@ -47,72 +49,63 @@
   descent-override: 26%;
   line-gap-override: 0%;
 }
-@font-face {
-  font-family: 'Newsreader Fallback';
-  src: local('Georgia'), local('Times New Roman'), local('Liberation Serif');
-  size-adjust: 94%;
-  ascent-override: 92%;
-  descent-override: 26%;
-  line-gap-override: 0%;
-}
-
 /* ───────────────────────── Tokens ───────────────────────── */
 :root {
   color-scheme: light;
   /* Surfaces */
-  --paper: #f4f2ec;
-  --paper-raised: #fbfaf6;
-  --wash: #ebe8df;
+  --paper: #fcfcfa;
+  --paper-raised: #fff;
+  --wash: #f1f4f9;
   /* Text */
-  --ink: #141612;
-  --ink-soft: #33362f;
-  --graphite: #5a5d55;
+  --ink: #111827;
+  --ink-soft: #374256;
+  --graphite: #535e71;
   /* Lines */
-  --rule: #dad6cb;
-  --rule-strong: #b3aea1;
+  --rule: #dfe3ea;
+  --rule-strong: #b8c1cf;
   /* Signal: evidence, action and focus. Used sparingly. */
-  --signal: #c2410c;
-  --signal-strong: #9a3412;
-  --signal-wash: #f7e4d7;
-  --on-ink: #f7f5ef;
+  --signal: #2457df;
+  --signal-strong: #1845c7;
+  --signal-wash: #e9efff;
+  --on-ink: #fff;
   /* Data only */
-  --pass: #1f6b4a;
+  --pass: #0b8853;
   --shadow: 0 1px 0 rgb(20 22 18 / 4%), 0 18px 40px -24px rgb(20 22 18 / 38%);
   --shadow-lg: 0 2px 0 rgb(20 22 18 / 4%), 0 40px 80px -30px rgb(20 22 18 / 45%);
 
-  --f-display: 'Newsreader Display', 'Newsreader Fallback', Georgia, serif;
+  --f-display: 'Bricolage Grotesque', var(--f-sans);
   --f-sans: 'IBM Plex Sans', 'Plex Fallback', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
   --f-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
-  --t-hero: clamp(2.5rem, 1.45rem + 3.9vw, 5rem);
+  --t-hero: clamp(3.55rem, 7.7vw, 6.85rem);
   --t-case: clamp(3rem, 1.7rem + 5vw, 6rem);
-  --t-h2: clamp(2.25rem, 1.6rem + 2.4vw, 3.6rem);
+  --t-h2: clamp(2.35rem, 1.6rem + 2.4vw, 3.5rem);
   --t-h3: clamp(1.9rem, 1.4rem + 1.8vw, 2.9rem);
   --t-lede: clamp(1.125rem, 1.02rem + 0.42vw, 1.375rem);
   --t-body: 1.0625rem;
   --t-small: 0.9375rem;
 
-  --max: 1240px;
-  --gutter: clamp(20px, 4.2vw, 48px);
-  --margin-col: 168px;
-  --header-h: 64px;
-  --radius: 6px;
+  --max: 1264px;
+  --gutter: clamp(18px, 5.2vw, 86px);
+  --margin-col: 114px;
+  --header-h: 78px;
+  --radius: 12px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 :root.dark {
   color-scheme: dark;
-  --paper: #10120f;
-  --paper-raised: #171a15;
-  --wash: #1d211b;
-  --ink: #ecebe4;
-  --ink-soft: #d0cfc6;
-  --graphite: #a1a499;
-  --rule: #2b2f28;
-  --rule-strong: #484d43;
-  --signal: #ff8a57;
-  --signal-strong: #ffa57d;
-  --signal-wash: rgb(255 138 87 / 14%);
-  --on-ink: #10120f;
+  --paper: #101521;
+  --paper-raised: #181f30;
+  --wash: #1c263a;
+  --ink: #f0f4fc;
+  --ink-soft: #d6ddec;
+  --graphite: #aab7d2;
+  --rule: #2e3a51;
+  --rule-strong: #4b5c79;
+  --signal: #81aaff;
+  --signal-strong: #a4c2ff;
+  --signal-wash: #213255;
+  --on-ink: #101521;
   --pass: #7fcf9c;
   --shadow: 0 1px 0 rgb(0 0 0 / 30%), 0 18px 40px -24px rgb(0 0 0 / 80%);
   --shadow-lg: 0 2px 0 rgb(0 0 0 / 30%), 0 40px 80px -30px rgb(0 0 0 / 85%);
@@ -241,35 +234,12 @@ strong {
   display: none !important;
 }
 
-/* The hello intro covers the page; keep the prerendered page hidden behind it.
-   The fail-safe reveals content after 4s even if JavaScript never runs. */
-:root.intro-pending,
-:root.intro-pending body {
-  background: #000;
-}
-:root.intro-pending #root > :not(.intro-overlay) {
+:root:not(.interactive) :is(.js-only, .trace-tabs, .trace-foot button, .campus-toggle, .engineer-hint) {
   visibility: hidden;
-  animation: intro-failsafe 0s linear 4s forwards;
 }
-@keyframes intro-failsafe {
-  to {
-    visibility: visible;
-  }
-}
-/* The prerendered overlay shows only when the inline script chose to play it,
-   and steps aside with the same fail-safe if JavaScript never takes over. */
-:root:not(.intro-pending) .intro-prerendered {
+:root:not(.js) :is(.js-only, .trace-tabs, .trace-foot button, .campus-toggle, .engineer-hint) {
   display: none !important;
 }
-:root.intro-pending .intro-prerendered {
-  animation: intro-failsafe-hide 0s linear 4s forwards;
-}
-@keyframes intro-failsafe-hide {
-  to {
-    visibility: hidden;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -286,4 +256,8 @@ strong {
 ::view-transition-new(root) {
   animation-duration: 0.26s;
   animation-timing-function: var(--ease);
+}
+
+@media (max-width: 839px) {
+  :root { --header-h: 66px; }
 }

@@ -1,3 +1,5 @@
+import { education, internship } from './profile'
+
 // The About timeline, including competition results. Résumé facts only.
 
 export interface Milestone {
@@ -42,16 +44,16 @@ export const timeline: Milestone[] = [
     detail: '24-hour hackathon in Bengaluru.',
   },
   {
-    when: 'Jul 2026',
+    when: internship.period,
     title: 'Internship at Kakatiya Solutions',
     detail:
-      'As an AI/ML intern, building the retrieval and conversation workflows behind SRU Buddy, now on SR University’s website.',
+      'I build the retrieval and conversation workflows behind SRU Buddy on SR University’s website.',
     now: true,
     link: '/work/sru-buddy',
   },
   {
-    when: 'May 2027',
-    title: 'Graduating',
-    detail: 'B.Tech in Computer Science and Engineering (AI & ML), CGPA 8.75.',
+    when: education.graduation,
+    title: 'Expected graduation',
+    detail: `${education.degree}, CGPA ${education.cgpa}/10.`,
   },
 ]

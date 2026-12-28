@@ -33,7 +33,7 @@ const server = await import(pathToFileURL(resolve(ssrOut, 'entry-server.js')).hr
 let template = readFileSync(resolve(dist, 'index.html'), 'utf8')
 // Preload the two faces used above the fold.
 const assets = readdirSync(resolve(dist, 'assets'))
-const preloads = ['newsreader-display', 'plex-sans-400']
+const preloads = ['bricolage', 'plex-sans-400']
   .map((name) => assets.find((f) => f.startsWith(name + '-') && f.endsWith('.woff2')))
   .filter(Boolean)
   .map((f) => `<link rel="preload" href="${base}assets/${f}" as="font" type="font/woff2" crossorigin />`)
@@ -41,7 +41,7 @@ const preloads = ['newsreader-display', 'plex-sans-400']
 template = template.replace('<!--app-head-->', preloads + '\n    <!--app-head-->')
 
 // Content Security Policy. A meta tag, so it also applies on hosts without custom
-// headers (GitHub Pages). The only inline script is the pre-paint theme/intro script,
+// headers (GitHub Pages). The only inline script is the pre-paint theme and reading view script,
 // allowed by its hash; JSON-LD blocks are data, not scripts, so they need no entry.
 const inlineScripts = [...template.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
 const scriptHashes = inlineScripts.map(

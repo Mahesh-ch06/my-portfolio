@@ -36,6 +36,7 @@ export default function ContactForm() {
 
   return (
     <form
+      method="post"
       className="contact-form"
       onSubmit={submit}
       onInput={() => {

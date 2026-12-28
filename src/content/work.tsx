@@ -1,10 +1,9 @@
+import { internship } from './profile'
 import type { ReactNode } from 'react'
 import { Decision } from '../components/Decision'
 import buddyScreen from '../assets/sru-buddy.webp'
 
-// Case studies. Facts come from the final résumé and the project notes Mahesh
-// already published. Nothing here is estimated or invented: there are no user
-// counts, percentages or team claims beyond what those sources state.
+// Keep personal contributions separate from the example interactions and test data.
 
 export type FigureKind = 'trace' | 'campus' | 'club' | 'match'
 
@@ -20,6 +19,7 @@ export interface CaseStudy {
   slug: string
   name: string
   kicker: string
+  summary: string
   oneLiner: string
   /** Meta description: under 160 characters. */
   description: string
@@ -42,21 +42,25 @@ export interface CaseStudy {
   flagship?: boolean
 }
 
+const workflowTests = 'https://github.com/Mahesh-ch06/University-AI/blob/main/backend/tests/test_scholarship_counselling_workflow.py'
+
 export const work: CaseStudy[] = [
   {
     slug: 'sru-buddy',
+    summary: 'I built retrieval and conversation workflows for SR University’s admissions assistant. I tested them in four rounds of 1,000 simulated students each.',
     name: 'SRU Buddy',
     kicker: 'Applied AI · Internship',
     oneLiner: 'An AI assistant that answers admissions questions on SR University’s website.',
     description:
       'How Chitikeshi Mahesh developed SRU Buddy, an agentic AI admissions assistant built with LangGraph and RAG, on SR University’s official website.',
     role: 'AI/ML Intern, Kakatiya Solutions',
-    period: 'Jul 2026 – present',
+    period: internship.period,
     status: 'Live',
     stack: ['Python', 'LangGraph', 'LangChain', 'RAG', 'Vector database', 'LLM APIs'],
     links: [
       { label: 'Official SRU site', href: 'https://sru.edu.in/sru-buddy-widget/' },
       { label: 'Live demo', href: 'https://university-ai-companion.vercel.app' },
+      { label: 'View tests', href: workflowTests },
     ],
     figure: 'trace',
     image: {
@@ -200,12 +204,16 @@ export const work: CaseStudy[] = [
         body: (
           <>
             <p>
-              I evaluated SRU Buddy in four rounds, each against 1,000
-              simulated students. Simulated students make it
-              possible to put thousands of applicant profiles and question
-              paths through the assistant, repeatably. Between rounds I
-              improved the assistant’s responses, and the pass rate rose from
-              the first round to the fourth.
+              I tested one small detail closely. If a student shares their marks
+              while checking eligibility, does the assistant ask for the same marks
+              again when they ask about scholarships? The{' '}
+              <a href={workflowTests}
+                target="_blank" rel="noopener">scholarship workflow tests</a>{' '}
+              show how previously supplied details are reused.
+            </p>
+            <p>
+              Across four rounds of 1,000 simulated students each, I checked typed
+              questions and suggested replies. I used the failures to improve the workflow between rounds.
             </p>
           </>
         ),
@@ -233,6 +241,7 @@ export const work: CaseStudy[] = [
   },
   {
     slug: 'campusos',
+    summary: 'I built a timetable that uses a student’s section and electives to show their next class, tomorrow’s schedule and the week ahead.',
     name: 'CampusOS',
     kicker: 'Campus systems · Personal project',
     oneLiner: 'Shows a student their own classes from the university timetable.',
@@ -328,16 +337,16 @@ export const work: CaseStudy[] = [
   },
   {
     slug: 'club-platform',
+    summary: 'I led the AI & ML Club and built the site we used to register students for events and track attendance. The club had 1,500+ students.',
     name: 'AI & ML Club Platform',
     kicker: 'Community · Full stack',
     oneLiner: 'Event registration and activity tracking for a 1,500-student club.',
     description:
-      'The SR University AI & ML Club platform: event registration, announcements and activity tracking on PostgreSQL with Supabase row-level security.',
+      'How I built the event registration, announcement and attendance tools for the SR University AI & ML Club while serving as president.',
     role: 'Developer · Club President 2025–26',
-    status: 'Live',
-    stack: ['Next.js', 'React', 'Tailwind CSS', 'Node.js', 'Express', 'PostgreSQL', 'Supabase'],
+    stack: ['React', 'Tailwind CSS', 'Node.js', 'Express'],
     links: [
-      { label: 'Live site', href: 'https://www.sruaiml.club/' },
+      { label: 'Club website', href: 'https://www.sruaiml.club/' },
       {
         label: 'Project notes',
         href: 'https://github.com/Mahesh-ch06/Mahesh-ch06#sr-university-aiml-club-platform',
@@ -360,14 +369,14 @@ export const work: CaseStudy[] = [
       },
       {
         label: 'Result',
-        text: 'A PostgreSQL workflow replaced manual spreadsheets, with access enforced by Supabase row-level security.',
+        text: 'Organisers could check sign-ups and attendance in one place instead of passing spreadsheets between teams.',
       },
     ],
     architecture: [
       'Registration form',
-      'Next.js site',
+      'React site',
       'Express API',
-      'PostgreSQL + RLS',
+      'Event records',
       'Activity tracking',
     ],
     sections: [
@@ -388,8 +397,7 @@ export const work: CaseStudy[] = [
         body: (
           <p>
             I built the registration, announcement and activity-tracking flows
-            using React, Next.js, Tailwind CSS, Node.js and Express, on a
-            PostgreSQL database in Supabase.
+            using React, Tailwind CSS, Node.js and Express.
           </p>
         ),
       },
@@ -400,9 +408,9 @@ export const work: CaseStudy[] = [
         body: (
           <div className="decisions">
             <Decision
-              title="Enforce access in the database"
-              choice="Supabase row-level security policies on the PostgreSQL tables."
-              why="Permissions hold no matter which client or API path reads the data, so a student can’t see another student’s records."
+              title="Keep registration and attendance distinct"
+              choice="The event workflow tracks both sign-ups and participation."
+              why="A student can register and miss a session. Organisers need both counts to understand who actually attended."
             />
           </div>
         ),
@@ -422,6 +430,7 @@ export const work: CaseStudy[] = [
   },
   {
     slug: 'unisyntx',
+    summary: 'I built a mobile app and REST APIs that pair lost and found reports, suggest matches and limit who can act on a claim.',
     name: 'UniSyntx',
     kicker: 'Mobile · Full stack',
     oneLiner: 'A lost-and-found app that matches reports and manages claims.',

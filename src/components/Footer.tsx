@@ -1,7 +1,7 @@
 import { ArrowUp } from 'lucide-react'
 import Monogram from './Monogram'
 import { ResumeLink } from './ResumeViewer'
-import { profile } from '../content/profile'
+import { education, profile } from '../content/profile'
 
 const updated = new Date(__BUILD_DATE__ + 'T00:00:00Z').toLocaleDateString('en-GB', {
   month: 'long',
@@ -18,7 +18,7 @@ export default function Footer() {
           <p>
             <strong>{profile.name}</strong>
             <span>
-              {profile.headline} · SR University, graduating {profile.graduation}
+              {profile.headline} · SR University, graduating {education.graduation}
             </span>
           </p>
         </div>
@@ -42,7 +42,7 @@ export default function Footer() {
         </ul>
         <div className="footer-meta">
           <p>
-            Set in Newsreader and IBM Plex. Updated {updated}.
+            Built with React and TypeScript · Updated {updated}.
           </p>
           <a className="text-link" href="#top">
             Back to top <ArrowUp size={14} aria-hidden="true" />

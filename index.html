@@ -4,13 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#10120f" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fcfcfa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101521" media="(prefers-color-scheme: dark)" />
     <meta name="author" content="Chitikeshi Mahesh" />
     <link rel="icon" href="/monogram.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script>
-      // Runs before first paint: theme, reading view, and whether the hello intro plays.
+      // Runs before first paint: theme and reading view.
       ;(function () {
         var d = document.documentElement
         d.classList.add('js')
@@ -24,14 +24,6 @@
           v = (q || localStorage.getItem('view')) === 'engineer' ? 'engineer' : 'recruiter'
         } catch (e) {}
         d.dataset.view = v
-        var intro = false
-        try {
-          var base = '%BASE_URL%'
-          var path = location.pathname
-          var home = path === base || path === base + 'index.html' || path + '/' === base
-          intro = home && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('hello-seen')
-        } catch (e) {}
-        d.classList.add(intro ? 'intro-pending' : 'ready')
       })()
     </script>
     <!--app-head-->

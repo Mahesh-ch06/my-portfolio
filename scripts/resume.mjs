@@ -5,7 +5,7 @@
 // The PDF's links (email, LinkedIn, GitHub, ...) are kept as clickable areas over
 // the images. Needs poppler (pdftoppm, pdftotext) and Playwright with Chromium.
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -41,9 +41,9 @@ const pngs = readdirSync(tmp)
 
 const links = readLinks()
 
-rmSync(outDir, { recursive: true, force: true })
-mkdirSync(outDir, { recursive: true })
-const browser = await chromium.launch()
+const stage = join(tmp, 'output')
+mkdirSync(stage)
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
 const page = await browser.newPage()
 const pages = []
 for (const [index, file] of pngs.entries()) {
@@ -68,7 +68,7 @@ for (const [index, file] of pngs.entries()) {
   )
   const n = index + 1
   for (const { w, data } of encoded) {
-    writeFileSync(join(outDir, `page-${n}-${w}.webp`), Buffer.from(data.split(',')[1], 'base64'))
+    writeFileSync(join(stage, `page-${n}-${w}.webp`), Buffer.from(data.split(',')[1], 'base64'))
   }
   const largest = encoded[encoded.length - 1]
   pages.push({
@@ -82,6 +82,9 @@ for (const [index, file] of pngs.entries()) {
   )
 }
 await browser.close()
+if (!pages.length) throw new Error('PDF did not produce any pages')
+mkdirSync(outDir, { recursive: true })
+for (const name of readdirSync(stage)) copyFileSync(join(stage, name), join(outDir, name))
 rmSync(tmp, { recursive: true, force: true })
 
 writeFileSync(resolve(root, 'src/content/resume-pages.json'), JSON.stringify(pages, null, 2) + '\n')

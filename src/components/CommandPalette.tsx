@@ -182,7 +182,7 @@ export default function CommandPalette() {
 
   useEffect(() => {
     const open = () => {
-      if (dialog.current?.open) return
+      if (document.querySelector('dialog[open]')) return
       setQuery('')
       setActive(0)
       dialog.current?.showModal()
