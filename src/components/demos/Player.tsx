@@ -1,45 +1,79 @@
-import { ArrowRight, Pause, Play, RotateCcw } from 'lucide-react'
+import { ArrowRight, ChevronLeft, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { SCENE_MS, usePlayback } from '../../lib/playback'
+import { usePlayback } from '../../lib/playback'
+import { playFeedback, toggleDemoSound, useDemoSound } from '../../lib/demoSound'
+import campus from '../../assets/campus-768.webp'
+
+export function DemoHeader({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="demo-head">
+      <div className="landmark" aria-hidden="true">
+        <img src={campus} width={768} height={576} loading="lazy" alt="" />
+      </div>
+      <div className="demo-heading">
+        <span>{label}</span>
+        <div>{children}</div>
+      </div>
+    </div>
+  )
+}
 
 interface Props {
   name: string
-  label: string
   card: string
-  scenes: string[]
-  children: (step: number, select: (step: number) => void) => ReactNode
+  actions: string[]
+  children: (step: number, choose: (index: number) => void) => ReactNode
+  onAdvance?: () => void
 }
 
-export default function Player({ name, label, card, scenes, children }: Props) {
-  const { ref, step, playing, visible, ended, select, toggle } = usePlayback<HTMLDivElement>(scenes.length, SCENE_MS, false)
-  const control = ended ? 'Replay' : playing ? 'Pause' : 'Play'
+export default function Player({ name, card, actions, children, onAdvance }: Props) {
+  const { ref, step, playing, visible, ended, select, toggle } = usePlayback<HTMLDivElement>(actions.length + 1, 4200)
+  const sound = useDemoSound()
+  const SoundIcon = sound === 'on' ? Volume2 : VolumeX
   const Icon = ended ? RotateCcw : playing ? Pause : Play
+  const playLabel = ended ? 'Replay' : playing ? 'Pause' : 'Play'
+  const soundLabel = sound === 'unavailable' ? 'Audio unavailable' : 'Sound ' + sound
+
+  function choose(index: number) {
+    select(index)
+    playFeedback(index === actions.length)
+  }
+
+  function advance(index: number) {
+    onAdvance?.()
+    choose(index)
+  }
 
   return (
-    <div className="demo player" role="group" ref={ref} aria-label={name + ' animated example'}
+    <div className={'demo player ' + card} role="group" ref={ref} aria-label={name + ' interactive example'}
       data-step={step} data-running={playing && visible}>
-      <div className="player-bar">
-        <span className="sample-label">{label}</span>
-        <button type="button" className="js-only" onClick={toggle} aria-label={control + ' ' + name + ' animation'}>
-          <Icon size={14} aria-hidden="true" fill={ended ? 'none' : 'currentColor'} /> {control}
-        </button>
+      <div className="demo-content" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
+        {children(step, choose)}
       </div>
-      <div className={'example ' + card}>
-        <div className="scene" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
-          {children(step, select)}
-        </div>
-        <div className="scene-actions js-only">
-          <div className="scene-track" aria-hidden="true">
-            {scenes.map((scene, i) => (
-              <span key={scene} className={i <= step ? 'filled' : undefined}>
-                {i === step && !ended && <i style={{ animationDuration: SCENE_MS + 'ms' }} />}
-              </span>
-            ))}
-          </div>
-          <button type="button" onClick={() => select(ended ? 0 : step + 1)}>
-            {scenes[step]} {ended ? <RotateCcw size={14} aria-hidden="true" /> : <ArrowRight size={15} aria-hidden="true" />}
-          </button>
-        </div>
+      <div className="demo-steps js-only" aria-hidden="true">
+        {Array.from({ length: actions.length + 1 }, (_, i) => (
+          <i key={i} className={i <= step ? 'passed' : undefined} />
+        ))}
+      </div>
+      <div className="demo-bar js-only">
+        <button type="button" className="demo-play" onClick={() => { onAdvance?.(); playFeedback(); toggle() }}
+          aria-label={playLabel + ' ' + name + ' example'} title={playLabel}>
+          <Icon aria-hidden="true" size={16} fill={ended ? 'none' : 'currentColor'} />
+        </button>
+        <button type="button" className="demo-sound" role="switch" aria-label={sound === 'unavailable' ? soundLabel : 'Sound effects'}
+          aria-checked={sound === 'on'} onClick={toggleDemoSound} disabled={sound === 'unavailable'}
+          title={soundLabel}>
+          <SoundIcon aria-hidden="true" size={17} />
+          <span>{soundLabel}</span>
+        </button>
+        <button type="button" className="demo-back" aria-label="Previous step" title="Previous step"
+          onClick={() => advance(step - 1)} disabled={step === 0}>
+          <ChevronLeft aria-hidden="true" size={19} />
+        </button>
+        <button type="button" className="demo-next" onClick={() => advance(ended ? 0 : step + 1)}>
+          {ended ? <>Start over <RotateCcw size={15} aria-hidden="true" /></> :
+            <>{actions[step]} <ArrowRight size={16} aria-hidden="true" /></>}
+        </button>
       </div>
     </div>
   )

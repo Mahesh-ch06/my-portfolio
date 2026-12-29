@@ -353,24 +353,12 @@
 .leadership .case-sec h2::before { content: none; }
 .leadership .case-sec h2 { display: block; }
 
-.walkthrough {
-  display: grid;
-  align-items: start;
-  gap: 24px;
-  border-top: 1px solid var(--rule);
-  padding-block: clamp(30px, 4vw, 60px);
-}
-.walkthrough .eyebrow { color: var(--signal-strong); }
-.walkthrough h2 { margin-block: 12px; font: 690 clamp(2rem, 3vw, 3rem)/1.08 var(--f-display); letter-spacing: -.04em; }
-.walkthrough p:not(.eyebrow) { color: var(--ink-soft); max-width: 58ch; line-height: 1.55; }
-.walkthrough video { width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 14px; }
-.walkthrough summary { color: var(--signal-strong); padding-block: 12px; cursor: pointer; font-weight: 600; }
-.walkthrough details div { padding-block: 12px; border-top: 1px solid var(--rule); }
-.walkthrough details p { margin-block: 6px; font-size: .94rem; }
-@media (min-width: 880px) {
-  .walkthrough { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 5vw; }
-}
-@media print { .walkthrough { display: none; } }
+.story-demo { min-width: 0; }
+.walkthrough { padding-top: 10px; }
+.walkthrough h3 { font: 650 1.2rem/1.3 var(--f-display); }
+.walkthrough summary { color: var(--signal-strong); padding-block: 10px; cursor: pointer; font-weight: 600; font-size: .95rem; }
+.walkthrough div { padding-block: 12px; border-top: 1px solid var(--rule); }
+.walkthrough p { margin-block: 6px; font-size: .94rem; color: var(--ink-soft); }
 
 /* Put the working example beside the introduction, before the details on phones. */
 .case-heading { display: grid; gap: 18px; min-width: 0; }
@@ -387,7 +375,8 @@
   }
   .story-hero .case-heading { grid-row: 2; }
   .story-hero .case-meta { grid-row: 3; margin-top: 30px; }
-  .story-hero .film { grid-column: 2; grid-row: 1 / -1; align-self: center; }
+  .story-hero .case-links { grid-row: 4; align-self: start; margin-top: 20px; }
+  .story-hero .case-hero-main > :is(.story-demo,.demo) { grid-column: 2; grid-row: 1 / -1; align-self: center; }
   .story-hero .case-tldr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
   .story-hero .case-tldr > div { grid-template-columns: 1fr; align-content: start; gap: 6px; }
   .story-hero .case-title { font-size: clamp(3.6rem, 6vw, 5.8rem); }
