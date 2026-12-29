@@ -19,6 +19,10 @@ export default function Leadership() {
             <p className="case-kicker"><ProjectIcon kind="club" /> {club.organization}</p>
             <h1 className="case-title" id="leadership-title">Leadership</h1>
             <p className="case-one">As club president, I led the technical, design and outreach teams at SR University.</p>
+            <p id="attendance" className="lead-decision">
+              <strong>How I tracked attendance</strong>
+              I kept registration and event check-in separate. That let us compare how many students signed up with how many came to the workshop.
+            </p>
           </div>
           <ProjectDemo kind="club" />
           <dl className="meta-list case-meta">

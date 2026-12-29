@@ -119,6 +119,7 @@ async function checkInteractions() {
     assert.equal(await p.locator('.player').getAttribute('data-running'), 'false')
     if (slug === 'leadership') {
       assert.match(await p.locator('.leadership').innerText(), /1,500\+/)
+      assert.match(await p.locator('.case-heading #attendance').innerText(), /registration and event check-in separate/)
       assert.equal(await p.locator('a[href*="sruaiml.club"]').count(), 0)
     }
     if (slug === 'unisync') {
@@ -355,8 +356,7 @@ async function checkMobile() {
     }})
   })
   await p.locator('.message-toggle').tap()
-  await p.locator('input[name=name]').fill('Example')
-  await p.locator('input[name=email]').fill('visitor@example.com')
+  assert.equal(await p.locator('input[name=email]').getAttribute('required'), null)
   await p.locator('textarea').fill('Local test only')
   await p.locator('.contact-form [type=submit]').tap()
   await p.waitForSelector('.form-status.is-copied')
@@ -371,6 +371,9 @@ async function checkMobile() {
     document.head.appendChild(tag)
   })
   await p.locator('.message-toggle').tap()
+  assert.ok(await p.locator('input[name=email]').evaluate(el => el.required))
+  await p.locator('input[name=name]').fill('Example')
+  await p.locator('input[name=email]').fill('visitor@example.com')
   await p.getByRole('button', {name:'Send message'}).tap()
   await p.waitForSelector('.form-status.is-error')
   assert.equal(await p.locator('textarea').inputValue(), 'Local test only')

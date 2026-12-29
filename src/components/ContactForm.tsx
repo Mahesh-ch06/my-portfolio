@@ -20,7 +20,8 @@ export default function Contact() {
     if (processed.current === focusRequest) return
     const id = requestAnimationFrame(() => {
       processed.current = focusRequest
-      const field = form.current?.querySelector<HTMLElement>('input:invalid,textarea:invalid,textarea')
+      const fields = form.current?.querySelectorAll<HTMLInputElement>('input[name=name],input[name=email]')
+      const field = Array.from(fields ?? []).find(el => !el.value || !el.validity.valid) ?? form.current?.querySelector('textarea')
       field?.focus({ preventScroll: true })
       if (field && field.getBoundingClientRect().bottom > window.innerHeight)
         field.scrollIntoView({ block: 'center' })
@@ -35,7 +36,8 @@ export default function Contact() {
     if (data.get('botcheck')) return
     if (!canSend) {
       const subject = [draft.topic, draft.project].filter(Boolean).join(' · ')
-      const message = [subject, draft.message, draft.name + ' <' + draft.email + '>'].join('\n\n')
+      const signature = [draft.name, draft.email].filter(Boolean).join(' · ')
+      const message = [subject, draft.message, signature].filter(Boolean).join('\n\n')
       const copied = await copyText(message).catch(() => false)
       setStatus(copied ? 'copied' : 'copy-failed')
       return
@@ -93,11 +95,11 @@ export default function Contact() {
               <button type="button" onClick={() => update({ topic: projectTopic, project: suggestion })}>Change topic to {suggestion}</button>
             </p>}
             <div className="field-pair">
-              <label className="field"><span>Name</span>
-                <input name="name" maxLength={100} autoComplete="name" required value={draft.name} disabled={pending} onChange={e => update({ name: e.target.value })} />
+              <label className="field"><span>Name{!canSend && ' (optional)'}</span>
+                <input name="name" maxLength={100} autoComplete="name" required={canSend} value={draft.name} disabled={pending} onChange={e => update({ name: e.target.value })} />
               </label>
-              <label className="field"><span>Email</span>
-                <input type="email" name="email" maxLength={254} autoComplete="email" required value={draft.email} disabled={pending} onChange={e => update({ email: e.target.value })} />
+              <label className="field"><span>Email{!canSend && ' (optional)'}</span>
+                <input type="email" name="email" maxLength={254} autoComplete="email" required={canSend} value={draft.email} disabled={pending} onChange={e => update({ email: e.target.value })} />
               </label>
             </div>
             <div className={draft.topic === projectTopic ? 'field-pair' : undefined}>
