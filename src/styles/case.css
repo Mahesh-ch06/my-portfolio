@@ -371,3 +371,30 @@
   .walkthrough { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 5vw; }
 }
 @media print { .walkthrough { display: none; } }
+
+/* Put the working example beside the introduction, before the details on phones. */
+.case-heading { display: grid; gap: 18px; min-width: 0; }
+.story-hero { grid-template-columns: minmax(0, 1fr); }
+.story-hero .case-hero-main { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.story-hero .case-meta { margin-top: 0; }
+.story-hero .case-tldr { border-radius: var(--radius); }
+@media (min-width: 920px) {
+  .story-hero .case-hero-main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+    column-gap: clamp(38px, 5.6vw, 84px);
+    grid-template-rows: 1fr auto auto 1fr;
+    row-gap: 0;
+  }
+  .story-hero .case-heading { grid-row: 2; }
+  .story-hero .case-meta { grid-row: 3; margin-top: 30px; }
+  .story-hero .player { grid-column: 2; grid-row: 1 / -1; }
+  .story-hero .case-tldr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .story-hero .case-tldr > div { grid-template-columns: 1fr; align-content: start; gap: 6px; }
+  .story-hero .case-title { font-size: clamp(3.6rem, 6vw, 5.8rem); }
+  .leadership .case-title { font-size: clamp(3.6rem, 5.85vw, 5.8rem); }
+}
+@media (max-width: 540px) {
+  .story-hero .case-heading { gap: 12px; }
+  .story-hero .case-one { font-size: 1.22rem; }
+  .story-hero .case-title { font-size: clamp(2.7rem, 13vw, 4.3rem); }
+}

@@ -9,11 +9,13 @@ Three projects and a leadership story grew out of student life at SR University.
 | Destination | Campus landmark | What to explore |
 | --- | --- | --- |
 | SRU Buddy | Main building with clock tower | Follow an applicant’s scholarship question, watch a [one-minute illustrated example](public/media/sru-buddy.mp4) and inspect a workflow test. |
-| CampusOS | Left classroom building | Change an elective and see which class comes next. |
-| UniSync | Lost-and-found kiosk | Compare similar bags, then inspect the [source](https://github.com/Mahesh-ch06/UniSync). |
-| Leadership | Auditorium | Read about leading the SR University AI & ML Club. |
+| CampusOS | Left classroom building | Watch a sample Monday unfold, switch electives and filter a weekly timetable. |
+| UniSync | Lost-and-found kiosk | Compare two found bags, check a private detail and follow the claim through approval. |
+| Leadership | Auditorium | See how the technical, design and outreach teams prepare a workshop. |
 
-The walkthrough uses a fictional applicant. Edit `src/content/walkthrough.json` to update the video and transcript. Run `node scripts/walkthrough.mjs` with Playwright Chromium and ffmpeg with libx264 installed to regenerate the MP4 and poster. Both are checked in. The normal build needs neither video tooling nor live student data.
+CampusOS, UniSync and Leadership open inside the portfolio. The local examples in `src/components/demos/` use fictional details. They run once when visible, with pause, replay and manual controls. Reduced motion starts them paused. No project services or accounts are needed. Keep app links off these pages until the projects are ready. The [UniSync matching logic](https://github.com/Mahesh-ch06/UniSync/blob/155ac89e1ab64fdfd2f1ea6bdcd89fd77ba9d917/backend/src/index.js#L951-L992) is the reference for the example.
+
+The SRU Buddy walkthrough uses a fictional applicant. Edit `src/content/walkthrough.json` to update the video and transcript. Run `node scripts/walkthrough.mjs` with Playwright Chromium and ffmpeg with libx264 installed to regenerate the MP4 and poster. Both are checked in. The normal build needs neither video tooling nor live student data.
 
 ## Local development
 

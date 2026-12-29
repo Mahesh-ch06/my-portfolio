@@ -42,8 +42,6 @@ export interface CaseStudy {
   flagship?: boolean
 }
 
-const uniSync = 'https://github.com/Mahesh-ch06/UniSync'
-const matchingCode = uniSync + '/blob/155ac89e1ab64fdfd2f1ea6bdcd89fd77ba9d917/backend/src/index.js#L951-L992'
 const workflowTests = 'https://github.com/Mahesh-ch06/University-AI/blob/main/backend/tests/test_scholarship_counselling_workflow.py#L37-L45'
 
 export const work: CaseStudy[] = [
@@ -345,10 +343,7 @@ export const work: CaseStudy[] = [
     description: 'See how UniSync combines Gemini photo classification with text and location clues, then sends a claim to the finder for review.',
     role: 'Developer',
     stack: ['React Native', 'Expo', 'Node.js', 'Express', 'Clerk', 'Supabase', 'Gemini'],
-    links: [
-      { label: 'GitHub', href: uniSync },
-      { label: 'Matching code', href: matchingCode },
-    ],
+    links: [],
     figure: 'match',
     tldr: [
       { label: 'Problem', text: 'Two blue backpacks can look similar. A missing item description alone can point to the wrong bag.' },
@@ -405,7 +400,6 @@ export const work: CaseStudy[] = [
                 why="A score ranks candidates. It cannot prove ownership, so even a strong match still goes through finder review."
               />
             </div>
-            <p><a href={matchingCode} target="_blank" rel="noopener">Read the scoring function</a></p>
           </>
         ),
       },

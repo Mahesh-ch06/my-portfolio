@@ -4,6 +4,7 @@ import ViewSwitch from '../components/ViewSwitch'
 import { ProjectIcon } from '../components/ProjectMap'
 import CopyEmail from '../components/CopyEmail'
 import ProjectFigure, { Screenshot } from '../components/ProjectFigure'
+import ProjectDemo from '../components/ProjectDemo'
 import { ResumeLink } from '../components/ResumeViewer'
 import { profile } from '../content/profile'
 import { work, type CaseStudy } from '../content/work'
@@ -24,16 +25,19 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
           </a>
           <ViewSwitch id="case-view" />
         </div>
-        <header className="case-hero wrap" data-kind={study.figure}>
+        <header className={'case-hero wrap' + (study.flagship ? '' : ' story-hero')} data-kind={study.figure}>
           <div className="case-hero-main">
-            <p className="case-kicker">
-              <ProjectIcon kind={study.figure} />
-              {study.kicker}
-            </p>
-            <h1 id="case-title" className="case-title">
-              {study.name}
-            </h1>
-            <p className="case-one">{study.oneLiner}</p>
+            <div className="case-heading">
+              <p className="case-kicker">
+                <ProjectIcon kind={study.figure} />
+                {study.kicker}
+              </p>
+              <h1 id="case-title" className="case-title">
+                {study.name}
+              </h1>
+              <p className="case-one">{study.oneLiner}</p>
+            </div>
+            {!study.flagship && <ProjectDemo kind={study.figure} />}
             <dl className="meta-list case-meta">
               <div>
                 <dt>Role</dt>
@@ -88,7 +92,7 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
         </header>
 
         {study.flagship && <Walkthrough />}
-        <div className={'wrap case-visual case-visual-' + study.figure}>
+        <div className={'wrap case-visual case-visual-' + study.figure + (study.figure === 'match' ? ' eng-only' : '')}>
           <ProjectFigure study={study} number={1} />
           {study.image && <Screenshot study={study} number={2} />}
         </div>

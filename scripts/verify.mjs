@@ -112,6 +112,11 @@ async function checkInteractions() {
     assert.ok((await p.locator('meta[property="og:image"]').getAttribute('content')).endsWith('/og/' + slug + '.png'))
     const type = slug === 'leadership' ? 'Article' : 'CreativeWork'
     assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent())['@type'], type)
+    if (i > 0) {
+      assert.equal(await p.locator('article a[href^="http"]').count(), 0)
+      assert.ok(await p.getByRole('button', { name: /^Play .* animation$/ }).isVisible())
+      assert.equal(await p.locator('.player').getAttribute('data-step'), '0')
+    }
     if (slug === 'leadership') {
       assert.match(await p.locator('.leadership').innerText(), /1,500\+/)
       assert.equal(await p.locator('a[href*="sruaiml.club"]').count(), 0)
@@ -140,11 +145,23 @@ async function checkInteractions() {
   assert.match(await timetable.locator('.up-next').innerText(), /Lab A/)
   await timetable.getByRole('radio', { name: 'Data science' }).click()
   assert.match(await timetable.locator('.up-next').innerText(), /Lab B/)
-  assert.deepEqual(await timetable.locator('li strong').allTextContents(), ['Data science', 'Networks'])
+  assert.deepEqual(await timetable.locator('li strong').allTextContents(), ['Data science', 'Networks', 'Databases'])
+  await timetable.getByRole('button', { name: 'Fast forward' }).click()
+  assert.match(await timetable.locator('.day-head').innerText(), /10:25/)
+  assert.match(await timetable.locator('[aria-current=time]').innerText(), /Data science/)
+  assert.match(await timetable.locator('.up-next').innerText(), /C12/)
   await timetable.getByRole('radio', { name: 'Data science' }).press('ArrowLeft')
   assert.equal(await timetable.locator('li strong').first().innerText(), 'Robotics')
-  await p.locator('.item-match button').click()
-  assert.match(await p.locator('.item-match [role=status]').innerText(), /finder checks/)
+  assert.equal(await p.locator('.project:not(.featured) a[href^="http"]').count(), 0)
+  const match = p.locator('.item-match')
+  await match.getByRole('button', { name: 'Compare' }).click()
+  assert.match(await match.innerText(), /possible match/)
+  await match.getByRole('button', { name: 'See proof' }).click()
+  assert.match(await match.innerText(), /star keyring/)
+  await match.getByRole('button', { name: 'Review' }).click()
+  assert.match(await match.innerText(), /Pickup is still pending/)
+  await match.getByRole('button', { name: 'Reset' }).click()
+  assert.match(await match.innerText(), /Lost near the library/)
   await p.locator('.featured a[href$="#walkthrough"]').click()
   await p.waitForFunction(() => document.activeElement?.id === 'walkthrough')
   await p.locator('.walkthrough summary').click()
@@ -202,6 +219,52 @@ async function checkInteractions() {
   await p.close()
 }
 
+async function checkAnimations() {
+  const p = await pageFor(390, { reducedMotion: 'no-preference', hasTouch: true })
+  const player = p.locator('.player')
+  const control = player.locator('.player-bar button')
+  const stage = i => p.waitForSelector('.player[data-step="' + i + '"]')
+  await p.clock.install()
+  await p.clock.pauseAt(new Date(Date.now() + 3000))
+  for (const path of destinations.slice(1)) {
+    await load(p, path)
+    await player.scrollIntoViewIfNeeded()
+    await p.waitForSelector('.player[data-running=true]')
+    await stage(0)
+    assert.equal(await control.innerText(), 'Pause')
+    await p.clock.fastForward(3600)
+    await stage(1)
+    await control.tap()
+    assert.equal(await control.innerText(), 'Play')
+    await p.clock.fastForward(5000)
+    assert.equal(await player.getAttribute('data-step'), '1')
+    await control.tap()
+    await p.clock.fastForward(3600)
+    await stage(2)
+    await p.clock.fastForward(3600)
+    await stage(3)
+    assert.equal(await control.innerText(), 'Replay')
+    await control.tap()
+    await stage(0)
+    if (path === 'leadership/') {
+      await p.locator('.team-node').getByRole('button', { name: 'Outreach' }).tap()
+      await stage(2)
+      await p.clock.fastForward(5000)
+      assert.match(await player.innerText(), /Inviting students/)
+    }
+    if (path === 'work/campusos/') {
+      await p.locator('.campus').scrollIntoViewIfNeeded()
+      await p.waitForSelector('.campus[data-mode=all]')
+      await p.waitForSelector('.player[data-running=false]')
+      await p.clock.fastForward(1800)
+      await p.waitForSelector('.campus[data-mode=yours]')
+      await p.clock.fastForward(4000)
+      assert.equal(await player.getAttribute('data-step'), '0')
+    }
+  }
+  await p.close()
+}
+
 async function checkMobile() {
   const p = await pageFor(390, {hasTouch:true, reducedMotion:'no-preference'})
   await load(p)
@@ -247,6 +310,7 @@ async function checkMobile() {
 try {
   await checkRoutes()
   await checkInteractions()
+  await checkAnimations()
   await checkMobile()
   console.log('Checked 5 routes at 9 widths, ' + checks + ' axe scans, controls, form mocks, print and JS off.')
   assert.deepEqual([...issues], [])

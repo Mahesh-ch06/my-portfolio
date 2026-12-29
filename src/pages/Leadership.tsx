@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { ProjectIcon } from '../components/ProjectMap'
+import ProjectDemo from '../components/ProjectDemo'
 import { club } from '../content/profile'
 import { href } from '../lib/router'
 
@@ -11,17 +12,20 @@ export default function Leadership() {
           <ArrowLeft size={15} aria-hidden="true" /> Back to campus
         </a>
       </div>
-      <header className="case-hero wrap" data-kind="club">
+      <header className="case-hero wrap story-hero" data-kind="club">
         <div className="case-hero-main">
-          <p className="case-kicker"><ProjectIcon kind="club" /> {club.organization}</p>
-          <h1 className="case-title" id="leadership-title">Leadership</h1>
-          <p className="case-one">As club president, I led the technical, design and outreach teams at SR University.</p>
+          <div className="case-heading">
+            <p className="case-kicker"><ProjectIcon kind="club" /> {club.organization}</p>
+            <h1 className="case-title" id="leadership-title">Leadership</h1>
+            <p className="case-one">As club president, I led the technical, design and outreach teams at SR University.</p>
+          </div>
+          <ProjectDemo kind="club" />
+          <dl className="meta-list case-meta">
+            <div><dt>Term</dt><dd>{club.period}</dd></div>
+            <div><dt>Community</dt><dd>{club.students} students</dd></div>
+            <div className="meta-stack"><dt>Events</dt><dd>{club.events} workshops, hackathons and guest talks</dd></div>
+          </dl>
         </div>
-        <dl className="tldr tldr-wide case-tldr">
-          <div><dt>Term</dt><dd>{club.period}</dd></div>
-          <div><dt>Community</dt><dd>{club.students} students</dd></div>
-          <div><dt>Events</dt><dd>{club.events} workshops, hackathons and guest talks</dd></div>
-        </dl>
       </header>
       <div className="wrap case-body">
         <section className="case-sec" aria-labelledby="teams">
