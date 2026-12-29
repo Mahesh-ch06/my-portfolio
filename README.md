@@ -13,7 +13,9 @@ Three projects and a leadership story grew out of student life at SR University.
 | UniSync | Lost-and-found kiosk | Compare two found bags, check a private detail and follow the claim through approval. |
 | Leadership | Auditorium | See how the technical, design and outreach teams prepare a workshop. |
 
-CampusOS, UniSync and Leadership open inside the portfolio. The local examples in `src/components/demos/` use fictional details. They run once when visible, with pause, replay and manual controls. Reduced motion starts them paused. No project services or accounts are needed. Keep app links off these pages until the projects are ready. The [UniSync matching logic](https://github.com/Mahesh-ch06/UniSync/blob/155ac89e1ab64fdfd2f1ea6bdcd89fd77ba9d917/backend/src/index.js#L951-L992) is the reference for the example.
+CampusOS, UniSync and Leadership open inside the portfolio. Each starts with a silent, eight-second 3D film. Select the action under the film to try the local example. The schedule, bag claim and workshop are illustrations using fictional details. They require no accounts or project services. The [UniSync matching logic](https://github.com/Mahesh-ch06/UniSync/blob/155ac89e1ab64fdfd2f1ea6bdcd89fd77ba9d917/backend/src/index.js#L951-L992) is the reference for the example.
+
+The project films take turns playing in view. They pause off-screen and show posters until manually played when reduced motion is enabled. Each H.264 clip in `public/media/` has a matching WebP poster. Edit the descriptions and timed captions in `src/content/films.json`. Each cue pairs the start time in seconds with its text. The interactive examples in `src/components/demos/` also work if a video cannot load.
 
 The SRU Buddy walkthrough uses a fictional applicant. Edit `src/content/walkthrough.json` to update the video and transcript. Run `node scripts/walkthrough.mjs` with Playwright Chromium and ffmpeg with libx264 installed to regenerate the MP4 and poster. Both are checked in. The normal build needs neither video tooling nor live student data.
 

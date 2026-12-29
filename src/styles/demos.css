@@ -274,3 +274,73 @@
   .timetable .room { font-size: .75rem; padding-inline: 4px; }
   .timetable .now { font-size: .67rem; }
 }
+
+/* Short project films share the model's palette. Put the words off the artwork. */
+.film {
+  min-width: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 19px;
+  background: var(--paper-raised);
+  box-shadow: 0 1px 3px #14245109, 0 10px 28px -22px #14245155;
+  container-type: inline-size;
+}
+.film .player { border-radius: 0; }
+.film-screen { position: relative; background: var(--tint); }
+.film-screen video { display: block; width: 100%; height: auto; aspect-ratio: 8/5; }
+.film-toggle { position: absolute; inset: 0; width: 100%; height: 100%; }
+.film-toggle span {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  display: grid;
+  place-items: center;
+  width: 37px;
+  height: 37px;
+  color: white;
+  background: #111827ca;
+  border: 1px solid #ffffffa8;
+  border-radius: 50%;
+  transition: transform .24s var(--ease), background .24s;
+}
+.film-toggle:focus-visible { outline: 0; }
+.film-toggle:is(:hover,:focus-visible) span { transform: scale(1.08); background: #111827; }
+.film-toggle:focus-visible span { outline: 3px solid white; outline-offset: 2px; }
+.film-meter { position: absolute; inset: auto 0 0; height: 3px; pointer-events: none; }
+.film-meter span { display: block; height: 100%; background: var(--badge); transform: scaleX(0); transform-origin: left; transition: transform .24s linear; }
+.film figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--rule);
+  border-top: none;
+  border-radius: 0 0 19px 19px;
+  padding: 7px 17px;
+  min-height: 72px;
+}
+.film figcaption span { font: 610 1.17rem/1.2 var(--f-display); letter-spacing: -.026em; animation: scene-in .37s var(--ease); }
+.film figcaption button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--signal-strong);
+  font-size: .9rem;
+  font-weight: 600;
+  min-height: 44px;
+}
+.film figcaption button:hover { text-decoration: underline; text-underline-offset: 4px; }
+@container (max-width: 425px) {
+  .film figcaption { padding: 5px 12px; gap: 6px; min-height: 66px; }
+  .film figcaption span { font-size: 1.01rem; }
+  .film figcaption button { gap: 4px; font-size: .82rem; }
+  .film-toggle span { top: 8px; right: 8px; width: 31px; height: 31px; }
+}
+@container (max-width: 305px) {
+  .film figcaption { min-height: 72px; }
+  .film figcaption span { font-size: .95rem; }
+  .film figcaption button { font-size: .775rem; }
+}
+@media print { .film { display: none; } }

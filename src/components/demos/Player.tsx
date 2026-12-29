@@ -11,7 +11,7 @@ interface Props {
 }
 
 export default function Player({ name, label, card, scenes, children }: Props) {
-  const { ref, step, playing, visible, ended, select, toggle } = usePlayback<HTMLDivElement>(scenes.length)
+  const { ref, step, playing, visible, ended, select, toggle } = usePlayback<HTMLDivElement>(scenes.length, SCENE_MS, false)
   const control = ended ? 'Replay' : playing ? 'Pause' : 'Play'
   const Icon = ended ? RotateCcw : playing ? Pause : Play
 

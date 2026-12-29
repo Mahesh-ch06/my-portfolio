@@ -387,7 +387,7 @@
   }
   .story-hero .case-heading { grid-row: 2; }
   .story-hero .case-meta { grid-row: 3; margin-top: 30px; }
-  .story-hero .player { grid-column: 2; grid-row: 1 / -1; }
+  .story-hero .film { grid-column: 2; grid-row: 1 / -1; align-self: center; }
   .story-hero .case-tldr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
   .story-hero .case-tldr > div { grid-template-columns: 1fr; align-content: start; gap: 6px; }
   .story-hero .case-title { font-size: clamp(3.6rem, 6vw, 5.8rem); }

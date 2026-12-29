@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FigureKind } from '../content/work'
 import { ProjectIcon } from './ProjectMap'
+import Film from './demos/Film'
 import Schedule from './demos/Schedule'
 import Match from './demos/Match'
 import Teamwork from './demos/Teamwork'
@@ -33,9 +34,9 @@ function Admissions() {
 
 export default function ProjectDemo({ kind }: { kind: FigureKind | 'club' }) {
   switch (kind) {
-    case 'campus': return <Schedule />
-    case 'match': return <Match />
-    case 'club': return <Teamwork />
+    case 'campus': return <Film kind={kind}><Schedule /></Film>
+    case 'match': return <Film kind={kind}><Match /></Film>
+    case 'club': return <Film kind={kind}><Teamwork /></Film>
     case 'trace': return (
       <div className="demo">
         <span className="sample-label">Sample conversation</span>

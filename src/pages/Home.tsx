@@ -3,6 +3,7 @@ import {
   GraduationCap, Linkedin, Mail, Phone, PlayCircle, Printer, Trophy, Users,
 } from 'lucide-react'
 import ProjectMap from '../components/ProjectMap'
+import { FilmQueue } from '../lib/filmQueue'
 import ProjectDemo from '../components/ProjectDemo'
 import CopyEmail from '../components/CopyEmail'
 import ContactForm from '../components/ContactForm'
@@ -200,7 +201,9 @@ function Work() {
         <ViewSwitch id="work-view" />
       </header>
       <div className="projects">
-        {work.map((study) => <Project key={study.slug} study={study} />)}
+        <FilmQueue>
+          {work.map((study) => <Project key={study.slug} study={study} />)}
+        </FilmQueue>
       </div>
       <details className="also">
         <summary>More projects <span>({alsoBuilt.length})</span></summary>

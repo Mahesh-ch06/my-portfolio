@@ -3,17 +3,9 @@ import { useReducedMotion } from './hooks'
 
 export const SCENE_MS = 3300
 
-// A short, one-pass preview. Manual input always wins over the timer.
-export function usePlayback<T extends HTMLElement>(length: number, delay = SCENE_MS) {
+export function useInView<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   const [visible, setVisible] = useState(false)
-  const [intent, setIntent] = useState<'auto' | 'pause' | 'play'>('auto')
-  const [step, setStep] = useState(0)
-  const remaining = useRef(delay)
-  const reduced = useReducedMotion()
-  const ended = step === length - 1
-  const playing = !ended && (intent === 'play' || (intent === 'auto' && !reduced))
-
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -31,6 +23,19 @@ export function usePlayback<T extends HTMLElement>(length: number, delay = SCENE
       document.removeEventListener('visibilitychange', sync)
     }
   }, [])
+
+  return { ref, visible }
+}
+
+// A short, one-pass preview. Manual input always wins over the timer.
+export function usePlayback<T extends HTMLElement>(length: number, delay = SCENE_MS, autoplay = true) {
+  const { ref, visible } = useInView<T>()
+  const [intent, setIntent] = useState<'auto' | 'pause' | 'play'>(autoplay ? 'auto' : 'pause')
+  const [step, setStep] = useState(0)
+  const remaining = useRef(delay)
+  const reduced = useReducedMotion()
+  const ended = step === length - 1
+  const playing = !ended && (intent === 'play' || (intent === 'auto' && !reduced))
 
   useEffect(() => {
     remaining.current = delay

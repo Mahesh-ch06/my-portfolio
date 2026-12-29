@@ -114,6 +114,10 @@ async function checkInteractions() {
     assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent())['@type'], type)
     if (i > 0) {
       assert.equal(await p.locator('article a[href^="http"]').count(), 0)
+      assert.ok(await p.getByRole('button', { name: /^Play .* film$/ }).isVisible())
+      assert.equal(await p.locator('.film video').evaluate(v => v.paused && v.currentTime === 0), true)
+      await p.locator('.film figcaption button').press('Enter')
+      assert.ok(await p.locator('.player-bar button').evaluate(el => document.activeElement === el))
       assert.ok(await p.getByRole('button', { name: /^Play .* animation$/ }).isVisible())
       assert.equal(await p.locator('.player').getAttribute('data-step'), '0')
     }
@@ -141,6 +145,7 @@ async function checkInteractions() {
   assert.match(await p.locator('.chat-turn').innerText(), /670/)
   await p.locator('.sample-actions button').last().click()
   assert.match(await p.locator('.chat-turn').innerText(), /counsellor/)
+  await p.getByRole('button', { name: 'Try timetable' }).click()
   const timetable = p.locator('.timetable')
   assert.match(await timetable.locator('.up-next').innerText(), /Lab A/)
   await timetable.getByRole('radio', { name: 'Data science' }).click()
@@ -153,6 +158,7 @@ async function checkInteractions() {
   await timetable.getByRole('radio', { name: 'Data science' }).press('ArrowLeft')
   assert.equal(await timetable.locator('li strong').first().innerText(), 'Robotics')
   assert.equal(await p.locator('.project:not(.featured) a[href^="http"]').count(), 0)
+  await p.getByRole('button', { name: 'Compare bags' }).click()
   const match = p.locator('.item-match')
   await match.getByRole('button', { name: 'Compare' }).click()
   assert.match(await match.innerText(), /possible match/)
@@ -219,6 +225,45 @@ async function checkInteractions() {
   await p.close()
 }
 
+async function checkFilms() {
+  const p = await pageFor(390, { reducedMotion: 'no-preference', hasTouch: true })
+  const clip = p.locator('.film video')
+  const toggle = p.locator('.film-toggle')
+  for (const path of destinations.slice(1)) {
+    await load(p, path)
+    await p.waitForFunction(() => document.querySelector('.film video')?.currentTime > .1)
+    assert.deepEqual(await clip.evaluate(v => [v.muted, v.playsInline, v.videoWidth, v.videoHeight, v.duration]), [true, true, 864, 540, 8])
+    assert.ok((await clip.getAttribute('src')).startsWith(base + 'media/'))
+    await toggle.tap()
+    await p.waitForFunction(() => document.querySelector('video').paused)
+    await toggle.tap()
+    await p.waitForFunction(() => !document.querySelector('video').paused)
+    await clip.evaluate(v => { v.currentTime = 7.7 })
+    await p.waitForSelector('.film-toggle[aria-label^=Replay]')
+    await toggle.tap()
+    await p.waitForFunction(() => document.querySelector('video').currentTime < 2)
+    await p.locator('.film figcaption button').tap()
+    assert.ok(await p.locator('.player').isVisible())
+    assert.ok(await clip.evaluate(v => v.paused))
+    await p.getByRole('button', { name: 'Watch film' }).tap()
+    await p.waitForFunction(() => !document.querySelector('video').paused)
+  }
+  await p.close()
+
+  const wide = await pageFor(1280, { reducedMotion: 'no-preference' })
+  await load(wide)
+  await wide.locator('.film').first().scrollIntoViewIfNeeded()
+  const running = () => wide.evaluate(() => [...document.querySelectorAll('video')].filter(v => !v.paused).length)
+  await wide.waitForFunction(() => [...document.querySelectorAll('video')].some(v => v.currentTime > 0))
+  assert.equal(await running(), 1)
+  await wide.locator('.film-toggle[aria-label^=Play]').click()
+  await wide.waitForFunction(() => [...document.querySelectorAll('video')].every(v => v.currentTime > 0))
+  assert.equal(await running(), 1)
+  await wide.locator('#contact').scrollIntoViewIfNeeded()
+  await wide.waitForFunction(() => [...document.querySelectorAll('video')].every(v => v.paused))
+  await wide.close()
+}
+
 async function checkAnimations() {
   const p = await pageFor(390, { reducedMotion: 'no-preference', hasTouch: true })
   const player = p.locator('.player')
@@ -228,7 +273,9 @@ async function checkAnimations() {
   await p.clock.pauseAt(new Date(Date.now() + 3000))
   for (const path of destinations.slice(1)) {
     await load(p, path)
+    await p.locator('.film figcaption button').tap()
     await player.scrollIntoViewIfNeeded()
+    await control.tap()
     await p.waitForSelector('.player[data-running=true]')
     await stage(0)
     assert.equal(await control.innerText(), 'Pause')
@@ -304,15 +351,18 @@ async function checkMobile() {
   await plain.locator('.map-pin').first().click()
   await plain.waitForSelector('h1.case-title')
   assert.equal(await plain.locator('h1').innerText(), 'SRU Buddy')
+  await plain.goto(root + 'work/campusos/')
+  assert.ok(await plain.locator('.film video').evaluate(v => v.controls && v.poster.endsWith('campusos.webp')))
   await plain.close()
 }
 
 try {
   await checkRoutes()
   await checkInteractions()
+  await checkFilms()
   await checkAnimations()
   await checkMobile()
-  console.log('Checked 5 routes at 9 widths, ' + checks + ' axe scans, controls, form mocks, print and JS off.')
+  console.log('Checked 5 routes at 9 widths, ' + checks + ' axe scans, films, interactive demos, form mocks, print and JS off.')
   assert.deepEqual([...issues], [])
 } finally {
   for (const issue of issues) console.log('Finding:', issue)
