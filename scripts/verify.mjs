@@ -112,15 +112,11 @@ async function checkInteractions() {
     assert.ok((await p.locator('meta[property="og:image"]').getAttribute('content')).endsWith('/og/' + slug + '.png'))
     const type = slug === 'leadership' ? 'Article' : 'CreativeWork'
     assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent())['@type'], type)
-    if (i > 0) {
-      assert.equal(await p.locator('article a[href^="http"]').count(), 0)
-      assert.ok(await p.getByRole('button', { name: /^Play .* film$/ }).isVisible())
-      assert.equal(await p.locator('.film video').evaluate(v => v.paused && v.currentTime === 0), true)
-      await p.locator('.film figcaption button').press('Enter')
-      assert.ok(await p.locator('.player-bar button').evaluate(el => document.activeElement === el))
-      assert.ok(await p.getByRole('button', { name: /^Play .* animation$/ }).isVisible())
-      assert.equal(await p.locator('.player').getAttribute('data-step'), '0')
-    }
+    if (i > 0) assert.equal(await p.locator('article a[href^="http"]').count(), 0)
+    assert.equal(await p.locator('video').count(), 0)
+    assert.ok(await p.getByRole('button', { name: /^Play .* example$/ }).isVisible())
+    assert.equal(await p.locator('.player').getAttribute('data-step'), '0')
+    assert.equal(await p.locator('.player').getAttribute('data-running'), 'false')
     if (slug === 'leadership') {
       assert.match(await p.locator('.leadership').innerText(), /1,500\+/)
       assert.equal(await p.locator('a[href*="sruaiml.club"]').count(), 0)
@@ -142,42 +138,47 @@ async function checkInteractions() {
   }
   await p.locator('.hero-actions a').first().click()
   await p.waitForFunction(() => document.activeElement?.id === 'work')
-  assert.match(await p.locator('.chat-turn').innerText(), /670/)
+  assert.equal(await p.locator('video').count(), 0)
+  const projects = await p.locator('.project').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect()))
+  assert.ok(projects.every((r,i) => i === 0 || r.top >= projects[i-1].bottom - 1))
+  assert.match(await p.locator('.applicant-msg').innerText(), /670/)
+  await p.getByRole('button', {name: 'Fees', exact: true}).click()
+  assert.match(await p.locator('.chat-turn').innerText(), /67%/)
   await p.locator('.sample-actions button').last().click()
   assert.match(await p.locator('.chat-turn').innerText(), /counsellor/)
-  await p.getByRole('button', { name: 'Try timetable' }).click()
   const timetable = p.locator('.timetable')
   assert.match(await timetable.locator('.up-next').innerText(), /Lab A/)
   await timetable.getByRole('radio', { name: 'Data science' }).click()
   assert.match(await timetable.locator('.up-next').innerText(), /Lab B/)
   assert.deepEqual(await timetable.locator('li strong').allTextContents(), ['Data science', 'Networks', 'Databases'])
-  await timetable.getByRole('button', { name: 'Fast forward' }).click()
+  await timetable.getByRole('button', { name: 'Go to class' }).click()
   assert.match(await timetable.locator('.day-head').innerText(), /10:25/)
   assert.match(await timetable.locator('[aria-current=time]').innerText(), /Data science/)
   assert.match(await timetable.locator('.up-next').innerText(), /C12/)
   await timetable.getByRole('radio', { name: 'Data science' }).press('ArrowLeft')
   assert.equal(await timetable.locator('li strong').first().innerText(), 'Robotics')
   assert.equal(await p.locator('.project:not(.featured) a[href^="http"]').count(), 0)
-  await p.getByRole('button', { name: 'Compare bags' }).click()
+  assert.match(await timetable.locator('.day-head').innerText(), /10:25/)
+  await timetable.getByRole('button', {name: 'Take a break'}).click()
+  assert.match(await timetable.locator('.up-next').innerText(), /C12 in 5 min/)
+  assert.equal(await timetable.locator('[aria-current=time]').count(), 0)
+  await timetable.getByRole('button', {name: 'Next class'}).click()
+  assert.match(await timetable.locator('[aria-current=time]').innerText(), /Networks/)
   const match = p.locator('.item-match')
-  await match.getByRole('button', { name: 'Compare' }).click()
+  await match.getByRole('button', {name: /Gym/}).click()
+  assert.match(await match.innerText(), /different place/)
+  await match.getByRole('button', {name: /Library/}).click()
   assert.match(await match.innerText(), /possible match/)
-  await match.getByRole('button', { name: 'See proof' }).click()
+  await match.getByRole('button', {name: 'Check clue'}).click()
   assert.match(await match.innerText(), /star keyring/)
-  await match.getByRole('button', { name: 'Review' }).click()
+  await match.getByRole('button', {name: 'Approve'}).click()
   assert.match(await match.innerText(), /Pickup is still pending/)
-  await match.getByRole('button', { name: 'Reset' }).click()
+  await match.getByRole('button', {name: 'Start over'}).click()
   assert.match(await match.innerText(), /Lost near the library/)
-  await p.locator('.featured a[href$="#walkthrough"]').click()
-  await p.waitForFunction(() => document.activeElement?.id === 'walkthrough')
+  await p.locator('.featured .case-link').click()
+  await p.waitForSelector('#walkthrough .admissions')
   await p.locator('.walkthrough summary').click()
-  assert.equal(await p.locator('.walkthrough details h3').count(), 6)
-  await p.locator('video').evaluate(async video => {
-    video.muted = true
-    await video.play()
-    video.pause()
-    if (video.duration !== 60 || !video.videoWidth) throw Error('Walkthrough is incomplete')
-  })
+  assert.equal(await p.locator('.walkthrough h3').count(), 6)
   await p.goBack()
   await p.waitForSelector('.map')
   await p.locator('.view-switch button').first().press('ArrowRight')
@@ -225,79 +226,40 @@ async function checkInteractions() {
   await p.close()
 }
 
-async function checkFilms() {
-  const p = await pageFor(390, { reducedMotion: 'no-preference', hasTouch: true })
-  const clip = p.locator('.film video')
-  const toggle = p.locator('.film-toggle')
-  for (const path of destinations.slice(1)) {
-    await load(p, path)
-    await p.waitForFunction(() => document.querySelector('.film video')?.currentTime > .1)
-    assert.deepEqual(await clip.evaluate(v => [v.muted, v.playsInline, v.videoWidth, v.videoHeight, v.duration]), [true, true, 864, 540, 8])
-    assert.ok((await clip.getAttribute('src')).startsWith(base + 'media/'))
-    await toggle.tap()
-    await p.waitForFunction(() => document.querySelector('video').paused)
-    await toggle.tap()
-    await p.waitForFunction(() => !document.querySelector('video').paused)
-    await clip.evaluate(v => { v.currentTime = 7.7 })
-    await p.waitForSelector('.film-toggle[aria-label^=Replay]')
-    await toggle.tap()
-    await p.waitForFunction(() => document.querySelector('video').currentTime < 2)
-    await p.locator('.film figcaption button').tap()
-    assert.ok(await p.locator('.player').isVisible())
-    assert.ok(await clip.evaluate(v => v.paused))
-    await p.getByRole('button', { name: 'Watch film' }).tap()
-    await p.waitForFunction(() => !document.querySelector('video').paused)
-  }
-  await p.close()
-
-  const wide = await pageFor(1280, { reducedMotion: 'no-preference' })
-  await load(wide)
-  await wide.locator('.film').first().scrollIntoViewIfNeeded()
-  const running = () => wide.evaluate(() => [...document.querySelectorAll('video')].filter(v => !v.paused).length)
-  await wide.waitForFunction(() => [...document.querySelectorAll('video')].some(v => v.currentTime > 0))
-  assert.equal(await running(), 1)
-  await wide.locator('.film-toggle[aria-label^=Play]').click()
-  await wide.waitForFunction(() => [...document.querySelectorAll('video')].every(v => v.currentTime > 0))
-  assert.equal(await running(), 1)
-  await wide.locator('#contact').scrollIntoViewIfNeeded()
-  await wide.waitForFunction(() => [...document.querySelectorAll('video')].every(v => v.paused))
-  await wide.close()
-}
-
 async function checkAnimations() {
   const p = await pageFor(390, { reducedMotion: 'no-preference', hasTouch: true })
   const player = p.locator('.player')
-  const control = player.locator('.player-bar button')
+  const control = player.locator('.demo-play')
   const stage = i => p.waitForSelector('.player[data-step="' + i + '"]')
   await p.clock.install()
   await p.clock.pauseAt(new Date(Date.now() + 3000))
-  for (const path of destinations.slice(1)) {
+  for (const path of destinations) {
     await load(p, path)
-    await p.locator('.film figcaption button').tap()
     await player.scrollIntoViewIfNeeded()
-    await control.tap()
     await p.waitForSelector('.player[data-running=true]')
     await stage(0)
-    assert.equal(await control.innerText(), 'Pause')
-    await p.clock.fastForward(3600)
+    assert.match(await control.getAttribute('aria-label'), /^Pause/)
+    await p.clock.fastForward(4400)
     await stage(1)
     await control.tap()
-    assert.equal(await control.innerText(), 'Play')
+    assert.match(await control.getAttribute('aria-label'), /^Play/)
     await p.clock.fastForward(5000)
     assert.equal(await player.getAttribute('data-step'), '1')
     await control.tap()
-    await p.clock.fastForward(3600)
+    await p.clock.fastForward(4400)
     await stage(2)
-    await p.clock.fastForward(3600)
+    await p.clock.fastForward(4400)
     await stage(3)
-    assert.equal(await control.innerText(), 'Replay')
+    assert.match(await control.getAttribute('aria-label'), /^Replay/)
     await control.tap()
     await stage(0)
     if (path === 'leadership/') {
-      await p.locator('.team-node').getByRole('button', { name: 'Outreach' }).tap()
+      await p.getByRole('button', { name: 'Outreach', exact: true }).first().tap()
       await stage(2)
       await p.clock.fastForward(5000)
-      assert.match(await player.innerText(), /Inviting students/)
+      assert.match(await player.innerText(), /Invite students/)
+      await p.locator('.demo-next').tap()
+      assert.match(await player.innerText(), /checked in separately/)
     }
     if (path === 'work/campusos/') {
       await p.locator('.campus').scrollIntoViewIfNeeded()
@@ -310,6 +272,61 @@ async function checkAnimations() {
     }
   }
   await p.close()
+}
+
+async function checkSound() {
+  const p = await pageFor(390, { hasTouch: true })
+  await p.addInitScript(() => {
+    // Observe the real output bus. Never request a microphone or speakers.
+    window.envelopes = []
+    const start = OscillatorNode.prototype.start
+    OscillatorNode.prototype.start = function (...args) {
+      window.envelopes.push(this.type)
+      return start.apply(this, args)
+    }
+    const connect = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function (node, ...args) {
+      if (node === this.context.destination) {
+        const analyser = this.context.createAnalyser()
+        analyser.fftSize = 8192
+        connect.call(this, analyser)
+        window.demoAnalyser = analyser
+      }
+      return connect.call(this, node, ...args)
+    }
+  })
+  await load(p)
+  const sound = p.locator('.admissions .demo-sound')
+  const topic = p.getByRole('button', { name: 'Scholarship', exact: true })
+  await topic.tap()
+  assert.deepEqual(await p.evaluate(() => window.envelopes), [])
+  await sound.tap()
+  await p.waitForFunction(() => {
+    const a = window.demoAnalyser
+    if (!a) return false
+    const samples = new Float32Array(a.fftSize)
+    a.getFloatTimeDomainData(samples)
+    return samples.some(s => Math.abs(s) > 0.005)
+  })
+  await p.locator('.admissions .demo-back').tap()
+  await topic.tap()
+  assert.deepEqual(await p.evaluate(() => window.envelopes), ['sine', 'triangle', 'sine'])
+  assert.equal(await p.locator('.demo-sound[aria-checked=true]').count(), 3)
+  await p.locator('.project[data-kind=campus] .case-link').tap()
+  await p.waitForSelector('.case .demo-sound[aria-checked=true]')
+  await p.locator('.demo-sound').tap()
+  await p.locator('.demo-next').tap()
+  assert.equal(await p.evaluate(() => window.envelopes.length), 3)
+  await p.close()
+
+  const unsupported = await pageFor(320)
+  await unsupported.addInitScript(() => { window.AudioContext = undefined })
+  await load(unsupported, 'leadership/')
+  await unsupported.locator('.demo-sound').click()
+  assert.ok(await unsupported.getByText('Audio unavailable').isVisible())
+  await unsupported.locator('.demo-next').click()
+  assert.equal(await unsupported.locator('.player').getAttribute('data-step'), '1')
+  await unsupported.close()
 }
 
 async function checkMobile() {
@@ -352,17 +369,18 @@ async function checkMobile() {
   await plain.waitForSelector('h1.case-title')
   assert.equal(await plain.locator('h1').innerText(), 'SRU Buddy')
   await plain.goto(root + 'work/campusos/')
-  assert.ok(await plain.locator('.film video').evaluate(v => v.controls && v.poster.endsWith('campusos.webp')))
+  assert.match(await plain.locator('.agenda').innerText(), /Lab A/)
+  assert.equal(await plain.locator('.demo-bar').isVisible(), false)
   await plain.close()
 }
 
 try {
   await checkRoutes()
   await checkInteractions()
-  await checkFilms()
+  await checkSound()
   await checkAnimations()
   await checkMobile()
-  console.log('Checked 5 routes at 9 widths, ' + checks + ' axe scans, films, interactive demos, form mocks, print and JS off.')
+  console.log('Checked 5 routes at 9 widths, ' + checks + ' axe scans, Web Audio, interactive demos, form mocks, print and JS off.')
   assert.deepEqual([...issues], [])
 } finally {
   for (const issue of issues) console.log('Finding:', issue)

@@ -8,16 +8,16 @@ Three projects and a leadership story grew out of student life at SR University.
 
 | Destination | Campus landmark | What to explore |
 | --- | --- | --- |
-| SRU Buddy | Main building with clock tower | Follow an applicant’s scholarship question, watch a [one-minute illustrated example](public/media/sru-buddy.mp4) and inspect a workflow test. |
+| SRU Buddy | Main building with clock tower | Ask a follow-up, see how the earlier marks are reused and inspect the workflow test. |
 | CampusOS | Left classroom building | Watch a sample Monday unfold, switch electives and filter a weekly timetable. |
 | UniSync | Lost-and-found kiosk | Compare two found bags, check a private detail and follow the claim through approval. |
 | Leadership | Auditorium | See how the technical, design and outreach teams prepare a workshop. |
 
-CampusOS, UniSync and Leadership open inside the portfolio. Each starts with a silent, eight-second 3D film. Select the action under the film to try the local example. The schedule, bag claim and workshop are illustrations using fictional details. They require no accounts or project services. The [UniSync matching logic](https://github.com/Mahesh-ch06/UniSync/blob/155ac89e1ab64fdfd2f1ea6bdcd89fd77ba9d917/backend/src/index.js#L951-L992) is the reference for the example.
+Each project has its own section with a working example. The same component is available in its case study. The auditorium leads to the club story. All examples use fictional details and run in the browser without contacting a project or submitting a request. Only SRU Buddy offers separate external product links.
 
-The project films take turns playing in view. They pause off-screen and show posters until manually played when reduced motion is enabled. Each H.264 clip in `public/media/` has a matching WebP poster. Edit the descriptions and timed captions in `src/content/films.json`. Each cue pairs the start time in seconds with its text. The interactive examples in `src/components/demos/` also work if a video cannot load.
+Each example advances once when visible. Previous, next and the project-specific choices stop progression so the reader can explore. Use play to resume, or replay at the end. Reduced motion starts paused. The sound switch starts off, is shared during in-app navigation and resets on a page reload. Web Audio generates brief feedback only on explicit actions. No video or audio files are downloaded.
 
-The SRU Buddy walkthrough uses a fictional applicant. Edit `src/content/walkthrough.json` to update the video and transcript. Run `node scripts/walkthrough.mjs` with Playwright Chromium and ffmpeg with libx264 installed to regenerate the MP4 and poster. Both are checked in. The normal build needs neither video tooling nor live student data.
+The [UniSync matching logic](https://github.com/Mahesh-ch06/UniSync/blob/155ac89e1ab64fdfd2f1ea6bdcd89fd77ba9d917/backend/src/index.js#L951-L992) is the reference for the lost-and-found example. The illustrative SRU Buddy scholarship transcript is in `src/content/walkthrough.json`. The existing `/work/sru-buddy/#walkthrough` link opens the interactive example.
 
 ## Local development
 
@@ -36,7 +36,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The browser suite serves the local build. It covers all five pages at nine widths, scans with axe, exercises the three examples, leadership page and legacy redirects, tests keyboard controls, history, metadata, theme, résumé and print, and checks navigation with JavaScript disabled. It intercepts contact requests and uses local responses.
+The browser suite serves the local build. It covers all five pages at nine widths, scans with axe, exercises the four examples, sound output, muted and unavailable audio, and legacy redirects, tests keyboard controls, history, metadata, theme, résumé and print, and checks navigation with JavaScript disabled. It intercepts contact requests and uses local responses.
 
 ### GitHub Pages paths
 
@@ -55,7 +55,8 @@ Run `npm run build` again for a root deployment. GitHub Pages takes the base pat
 | `src/content/record.ts` | Timeline and competition results |
 | `src/content/work.tsx` | Case-study copy, roles, stacks, links and additional projects |
 | `src/components/ProjectMap.tsx` and `src/styles/home.css` | Illustrated landmarks, link positions and touch areas |
-| `src/components/ProjectDemo.tsx` | Local examples with sample data |
+| `src/components/ProjectDemo.tsx` | Routes to the interactive examples inside `src/components/demos/` |
+| `src/lib/demoSound.ts` | Shared opt-in sound and local feedback effects |
 | `src/lib/meta.ts` | Canonicals, sharing tags and structured data |
 | `scripts/build.mjs` | Static HTML, content policy, site map and robots file |
 

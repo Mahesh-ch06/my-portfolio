@@ -1,9 +1,8 @@
 import {
   ArrowDown, ArrowRight, ArrowUpRight, Briefcase, FileText, Github,
-  GraduationCap, Linkedin, Mail, Phone, PlayCircle, Printer, Trophy, Users,
+  GraduationCap, Linkedin, Mail, Phone, Printer, Trophy, Users,
 } from 'lucide-react'
-import ProjectMap from '../components/ProjectMap'
-import { FilmQueue } from '../lib/filmQueue'
+import ProjectMap, { ProjectIcon } from '../components/ProjectMap'
 import ProjectDemo from '../components/ProjectDemo'
 import CopyEmail from '../components/CopyEmail'
 import ContactForm from '../components/ContactForm'
@@ -159,15 +158,46 @@ function Brief() {
   )
 }
 
+const introductions = {
+  trace: {
+    label: 'Featured · Applied AI',
+    summary: 'I built the admissions workflows at SR University. Students can ask about scholarships without entering their marks a second time.',
+    focus: 'Try a follow-up',
+  },
+  campus: {
+    label: 'Student timetable',
+    summary: 'I built a personal timetable from a university-wide schedule. A student’s section and electives decide which class and room appear next.',
+    focus: 'Change the elective',
+  },
+  match: {
+    label: 'Mobile · Lost & found',
+    summary: 'I built a lost-and-found app that compares photos, descriptions and locations. The finder checks a private detail before approving a claim.',
+    focus: 'Pick a bag',
+  },
+}
+
 function Project({ study }: { study: CaseStudy }) {
   const url = href('/work/' + study.slug)
+  const { label, summary, focus } = introductions[study.figure]
+  const official = study.flagship && study.links[0]
   return (
     <article className={study.flagship ? 'project featured' : 'project'} data-kind={study.figure} aria-labelledby={'project-' + study.slug}>
-      <ProjectDemo kind={study.figure} />
       <div className="project-copy">
-        <p className="eyebrow">{study.flagship && 'Featured · '}{study.kicker}</p>
+        <p className="project-label"><ProjectIcon kind={study.figure} />{label}</p>
         <h3 id={'project-' + study.slug}><a href={url}>{study.name}</a></h3>
-        <p className="project-summary">{study.summary}</p>
+        <p className="project-summary">{summary}</p>
+      </div>
+      <div className="project-preview">
+        <ProjectDemo kind={study.figure} />
+        <p className="hand-note" aria-hidden="true">
+          {focus}
+          <svg viewBox="0 0 54 26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M2 9Q24 26 50 3M40 4L51 2L50 13" />
+          </svg>
+        </p>
+      </div>
+      <div className="project-detail">
+        {study.flagship && <p className="project-proof">Tested in four rounds with 1,000 simulated students per round.</p>}
         <p className="tools"><span className="visually-hidden">Built with </span>{study.stack.join(' · ')}</p>
         <div className="eng-only arch">
           <p className="arch-label">Architecture</p>
@@ -177,16 +207,11 @@ function Project({ study }: { study: CaseStudy }) {
         </div>
         <div className="project-actions">
           <a className="case-link" href={url}>Read case study<span className="visually-hidden"> for {study.name}</span><ArrowRight size={17} aria-hidden="true" /></a>
-          {study.flagship && (
-            <a className="external" href={url + '#walkthrough'}>
-              <PlayCircle size={16} aria-hidden="true" /> 1-minute walkthrough
+          {official && (
+            <a className="external" href={official.href} target="_blank" rel="noopener">
+              {official.label} <ArrowUpRight size={15} aria-hidden="true" />
             </a>
           )}
-          {study.links.map((link) => (
-            <a key={link.href} className="external" href={link.href} target="_blank" rel="noopener">
-              {link.label} <ArrowUpRight size={15} aria-hidden="true" />
-            </a>
-          ))}
         </div>
       </div>
     </article>
@@ -201,9 +226,7 @@ function Work() {
         <ViewSwitch id="work-view" />
       </header>
       <div className="projects">
-        <FilmQueue>
-          {work.map((study) => <Project key={study.slug} study={study} />)}
-        </FilmQueue>
+        {work.map((study) => <Project key={study.slug} study={study} />)}
       </div>
       <details className="also">
         <summary>More projects <span>({alsoBuilt.length})</span></summary>

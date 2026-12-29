@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, ArrowRight } from 'lucide-react'
 import Choices from '../Choices'
-import Player from './Player'
+import Player, { DemoHeader } from './Player'
 
 // Example Monday in minutes from midnight, independent of the viewer's time zone.
 const times = [590, 625, 655, 690]
@@ -37,38 +37,46 @@ export default function Schedule() {
   const [elective, setElective] = useState(0)
   const timetable = lessons.filter(({ name }) => !electives.includes(name) || name === electives[elective])
   return (
-    <Player name="CampusOS" label="Sample timetable" card="timetable" scenes={['Fast forward', 'Skip to break', 'After break', 'Reset']}>
-      {(step, select) => {
+    <Player name="CampusOS" card="timetable" actions={['Go to class', 'Take a break', 'Next class']}>
+      {(step, choose) => {
         const now = times[step]
         const next = timetable.find(lesson => lesson.start > now)
+        const current = timetable.find(lesson => lesson.start <= now && now < lesson.end)
         return (
           <>
-            <div className="day-head">
-              <Clock minutes={now} />
-              <div><span>Monday</span><strong key={now}>{time(now)}</strong></div>
-              {next && <div className="up-next" key={next.room}>
-                <span>Next class in {next.room}</span>
-                <strong>In {next.start - now} min</strong>
-              </div>}
+            <DemoHeader label="Sample Monday">
+              <div className="day-head"><Clock minutes={now} />
+                <time key={now} dateTime={time(now)}>{time(now)}</time>
+              </div>
+            </DemoHeader>
+            <div className="agenda">
+              <div className="up-next" key={now + '-' + elective}>
+                <strong>{current ? current.name + ' now' : step === 2 ? 'On a break' : 'Class starts soon'}</strong>
+                {next && <span><ArrowRight size={15} aria-hidden="true" /> {next.room} in {next.start - now} min</span>}
+              </div>
+              <div className="pick-elective js-only">
+                <span>Elective</span>
+                <Choices className="elective-switch" label="Choose an elective" options={electives}
+                  selected={elective} onSelect={i => { setElective(i); choose(step) }} />
+              </div>
+              <ul className="schedule-list" aria-label="Monday classes">
+                {timetable.map(lesson => {
+                  const done = lesson.end <= now
+                  const isNow = lesson === current
+                  return (
+                    <li key={lesson.start} aria-current={isNow ? 'time' : undefined}
+                      className={done ? 'past' : isNow ? 'current' : lesson === next ? 'next' : ''}>
+                      <span>{time(lesson.start)}</span>
+                      <i aria-hidden="true">{done && <Check size={12} strokeWidth={3} />}</i>
+                      <strong key={lesson.name}>{lesson.name}</strong>
+                      {isNow && <span className="now">Now</span>}
+                      {done && <span className="visually-hidden">Finished</span>}
+                      <span className="room" key={lesson.room}>{lesson.room}</span>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
-            <Choices className="elective-switch js-only" label="Choose an elective" options={electives}
-              selected={elective} onSelect={i => { setElective(i); select(0) }} />
-            <ul aria-label="Monday classes">
-              {timetable.map(lesson => {
-                const current = lesson.start <= now && lesson.end > now
-                const done = lesson.end <= now
-                return (
-                  <li key={lesson.name} aria-current={current ? 'time' : undefined} className={done ? 'past' : current ? 'current' : next === lesson ? 'next' : ''}>
-                    <span>{time(lesson.start)}</span>
-                    <i aria-hidden="true">{done && <Check size={11} strokeWidth={3} />}</i>
-                    <strong>{lesson.name}</strong>
-                    {current && <span className="now">Now</span>}
-                    {done && <span className="visually-hidden">Finished</span>}
-                    <span className="room">{lesson.room}</span>
-                  </li>
-                )
-              })}
-            </ul>
           </>
         )
       }}

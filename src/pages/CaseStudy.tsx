@@ -25,7 +25,7 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
           </a>
           <ViewSwitch id="case-view" />
         </div>
-        <header className={'case-hero wrap' + (study.flagship ? '' : ' story-hero')} data-kind={study.figure}>
+        <header className="case-hero wrap story-hero" data-kind={study.figure}>
           <div className="case-hero-main">
             <div className="case-heading">
               <p className="case-kicker">
@@ -37,7 +37,10 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
               </h1>
               <p className="case-one">{study.oneLiner}</p>
             </div>
-            {!study.flagship && <ProjectDemo kind={study.figure} />}
+            <div className="story-demo" id={study.flagship ? 'walkthrough' : undefined}>
+              <ProjectDemo kind={study.figure} />
+              {study.flagship && <Walkthrough />}
+            </div>
             <dl className="meta-list case-meta">
               <div>
                 <dt>Role</dt>
@@ -91,7 +94,6 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
           </dl>
         </header>
 
-        {study.flagship && <Walkthrough />}
         <div className={'wrap case-visual case-visual-' + study.figure + (study.figure === 'match' ? ' eng-only' : '')}>
           <ProjectFigure study={study} number={1} />
           {study.image && <Screenshot study={study} number={2} />}
