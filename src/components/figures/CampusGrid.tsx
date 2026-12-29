@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import { useReducedMotion } from '../../lib/hooks'
+import Choices from '../Choices'
+import { usePlayback } from '../../lib/playback'
 
 // Diagram, not a screenshot: a university-wide timetable (every section) next to
 // what CampusOS shows one student (their section, their electives, next class).
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
 const slots = ['9:00', '10:00', '11:00', '12:00', '2:00', '3:00']
-const yours = new Set(['0-0', '0-2', '1-1', '1-4', '2-0', '2-3', '3-1', '3-5', '4-0', '4-2'])
-const electives = new Set(['1-4', '3-5'])
+const yours = new Set(['0-1', '0-2', '0-3', '1-1', '1-4', '2-0', '2-3', '3-1', '4-0', '4-2'])
+const electives = new Set(['0-1', '1-4'])
 const next = '2-3'
 
 // Deterministic "busy" pattern so server and client render the same thing.
@@ -17,27 +17,9 @@ function sections(day: number, slot: number) {
 }
 
 export default function CampusGrid({ number }: { number: number }) {
-  const [mode, setMode] = useState<'all' | 'yours'>('yours')
-  const reduce = useReducedMotion()
-  const ref = useRef<HTMLElement>(null)
-  const played = useRef(false)
-
-  useEffect(() => {
-    const element = ref.current
-    if (!element || reduce) return
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting || played.current) return
-        played.current = true
-        setMode('all')
-        window.setTimeout(() => setMode('yours'), 1100)
-      },
-      { threshold: 0.5 },
-    )
-    io.observe(element)
-    return () => io.disconnect()
-  }, [reduce])
-
+  const { ref, playing, visible, manual, step, select } = usePlayback<HTMLElement>(2, 1550)
+  // Start with a useful static week. The first view briefly reveals the full grid.
+  const mode = (manual ? step === 0 : playing && visible) ? 'all' : 'yours'
   const cw = 92
   const ch = 40
   const left = 46
@@ -45,14 +27,8 @@ export default function CampusGrid({ number }: { number: number }) {
   return (
     <figure ref={ref} className="fig campus" data-mode={mode}>
       <div className="fig-plate">
-        <div className="campus-toggle" role="radiogroup" aria-label="Timetable view">
-          <button type="button" role="radio" aria-checked={mode === 'all'} onClick={() => setMode('all')}>
-            Every section
-          </button>
-          <button type="button" role="radio" aria-checked={mode === 'yours'} onClick={() => setMode('yours')}>
-            Your week
-          </button>
-        </div>
+        <Choices className="campus-toggle" label="Timetable view" selected={mode === 'all' ? 0 : 1}
+          options={['Every section', 'Your week']} onSelect={select} />
         <svg viewBox={`0 0 ${left + cw * 5 + 4} ${top + ch * 6 + 4}`} role="img" aria-label={mode === 'all' ? 'A busy timetable with every section’s classes in every slot.' : 'The same week reduced to one student’s ten classes, two electives and the next class highlighted.'}>
           {days.map((d, i) => (
             <text key={d} x={left + cw * i + cw / 2} y={16} className="campus-axis" textAnchor="middle">

@@ -1,0 +1,371 @@
+// Run against the production output. No real messages or sign-ups leave the test.
+import { strict as assert } from 'node:assert'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { preview } from 'vite'
+import { chromium } from 'playwright'
+
+const require = createRequire(import.meta.url)
+const axe = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8')
+const base = process.env.TEST_BASE || '/'
+const destinations = ['work/sru-buddy/', 'work/campusos/', 'work/unisync/', 'leadership/']
+const paths = ['', ...destinations]
+const server = await preview({ base, preview: { host: '127.0.0.1', port: 4174, open: false } })
+const root = server.resolvedUrls.local[0]
+const issues = new Set()
+let checks = 0
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH })
+
+async function pageFor(width, options = {}) {
+  const page = await browser.newPage({
+    viewport: { width, height: width === 1280 ? 720 : width === 1440 ? 900 : 844 },
+    reducedMotion: 'reduce',
+    ...options,
+  })
+  page.setDefaultTimeout(5000)
+  page.on('pageerror', e => issues.add(e.message))
+  page.on('console', m => {
+    if (m.type() === 'error') issues.add(m.text().slice(0, 150))
+  })
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url())
+    if (url.origin === new URL(root).origin || url.protocol === 'data:') return route.continue()
+    issues.add('Unmocked external request to ' + url.hostname)
+    return route.abort()
+  })
+  return page
+}
+
+async function load(page, path = '') {
+  const response = await page.goto(root + path)
+  assert.equal(response.status(), 200)
+  await page.waitForSelector('html.interactive')
+  await page.evaluate(() => document.fonts.ready)
+  assert.equal(await page.locator('main h1').count(), 1)
+  assert.equal(await page.locator('link[rel=canonical]').count(), 1)
+  assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), await page.title())
+  assert.equal(await page.locator('script[type="application/ld+json"]').count(), 1)
+  assert.equal(await page.locator('meta[http-equiv="Content-Security-Policy"]').count(), 1)
+}
+
+async function scan(page, label) {
+  await page.evaluate(axe)
+  const violations = await page.evaluate(async () => (await window.axe.run()).violations.map(v =>
+    [v.id, v.nodes.map(n => [n.target.join(' '), n.failureSummary]).slice(0, 4)]))
+  for (const item of violations) issues.add(label + ' ' + JSON.stringify(item))
+  checks++
+}
+async function checkLayout(page, label) {
+  const info = await page.evaluate(() => {
+    const pins = [...document.querySelectorAll('.map-pin')].map(e => e.getBoundingClientRect())
+    const overlap = pins.some((a, i) => pins.slice(i + 1).some(b =>
+      a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y))
+    const at = selector => Math.round(document.querySelector(selector)?.getBoundingClientRect().top)
+    return {
+      width: document.documentElement.scrollWidth, height: document.body.scrollHeight, overlap,
+      project: at('.project'), actions: at('.hero-actions'), pins: pins.map(p => Math.round(p.top)),
+      tooSmall: pins.some(p => p.height < 44 || p.width < 44),
+      broken: [...document.images].some(img => img.loading !== 'lazy' && !img.naturalWidth),
+      missing: [...document.querySelectorAll('a[href^="#"]')].filter(a => !document.getElementById(a.hash.slice(1))).map(a=>a.hash),
+    }
+  })
+  const w = page.viewportSize().width
+  if (info.width > w || info.tooSmall || info.broken || info.overlap || info.missing.length)
+    issues.add(label + ' ' + w + ' ' + JSON.stringify(info))
+  if (label === 'home') {
+    assert.equal(info.pins.length, 4)
+    assert.ok(info.pins.slice(1).every(y => y > info.pins[0]), 'SRU Buddy must have the top pin')
+    console.log(w, JSON.stringify(info))
+  }
+}
+
+async function checkRoutes() {
+  for (const width of [320, 360, 390, 430, 768, 840, 1024, 1280, 1440]) {
+    const dark = width === 320 || width === 1440
+    const page = await pageFor(width, {colorScheme: dark ? 'dark' : 'light', hasTouch: width < 768})
+    for (const path of paths) {
+      await load(page, path + (dark ? '?view=engineer' : ''))
+      await checkLayout(page, path || 'home')
+      if ([390, 1440].includes(width)) await scan(page, width + ' ' + path)
+    }
+    await page.close()
+  }
+}
+
+async function checkInteractions() {
+  const p = await pageFor(1280)
+  await load(p)
+  assert.equal(await p.locator('.map-pin').count(), 4)
+  const homeCanonical = await p.locator('link[rel=canonical]').getAttribute('href')
+  assert.deepEqual(await p.locator('.pin-tag').allTextContents(), ['SRU Buddy', 'CampusOS', 'UniSync', 'Leadership'])
+  assert.equal(await p.locator('.pin-tag .project-icon svg').count(), 4)
+  assert.equal(await p.locator('.project').count(), 3)
+  assert.equal(await p.locator('.project.featured h3').innerText(), 'SRU Buddy')
+  assert.equal(await p.locator('.project.featured').count(), 1)
+  assert.equal(await p.locator('a[href*="sruaiml.club"]').count(), 0)
+  for (const [i, path] of destinations.entries()) {
+    const slug = path.split('/').filter(Boolean).pop()
+    await p.locator('.map-pin').nth(i).click()
+    await p.waitForSelector('h1.case-title')
+    await p.waitForFunction(path => document.querySelector('link[rel=canonical]')?.href.endsWith('/' + path), path)
+    assert.equal(new URL(p.url()).pathname, base + path)
+    assert.ok((await p.locator('meta[property="og:image"]').getAttribute('content')).endsWith('/og/' + slug + '.png'))
+    const type = slug === 'leadership' ? 'Article' : 'CreativeWork'
+    assert.equal(JSON.parse(await p.locator('script[type="application/ld+json"]').textContent())['@type'], type)
+    if (i > 0) {
+      assert.equal(await p.locator('article a[href^="http"]').count(), 0)
+      assert.ok(await p.getByRole('button', { name: /^Play .* film$/ }).isVisible())
+      assert.equal(await p.locator('.film video').evaluate(v => v.paused && v.currentTime === 0), true)
+      await p.locator('.film figcaption button').press('Enter')
+      assert.ok(await p.locator('.player-bar button').evaluate(el => document.activeElement === el))
+      assert.ok(await p.getByRole('button', { name: /^Play .* animation$/ }).isVisible())
+      assert.equal(await p.locator('.player').getAttribute('data-step'), '0')
+    }
+    if (slug === 'leadership') {
+      assert.match(await p.locator('.leadership').innerText(), /1,500\+/)
+      assert.equal(await p.locator('a[href*="sruaiml.club"]').count(), 0)
+    }
+    if (slug === 'unisync') {
+      const stack = await p.locator('.meta-stack').innerText()
+      for (const name of ['Expo','Clerk','Supabase','Gemini']) assert.ok(stack.includes(name))
+      assert.doesNotMatch(stack, /Firebase|MongoDB/)
+    }
+    if (i < 2) {
+      const group = p.locator(i ? '.campus-toggle' : '.trace-tabs')
+      await group.locator('[aria-checked="true"]').press('ArrowRight')
+      assert.equal(await group.locator('[aria-checked="true"]').innerText(), i ? 'Every section' : 'Eligibility')
+      await group.locator('[aria-checked="true"]').press('ArrowLeft')
+    }
+    await p.goBack()
+    await p.waitForSelector('.map')
+    await p.waitForFunction(url => document.querySelector('link[rel=canonical]')?.href === url, homeCanonical)
+  }
+  await p.locator('.hero-actions a').first().click()
+  await p.waitForFunction(() => document.activeElement?.id === 'work')
+  assert.match(await p.locator('.chat-turn').innerText(), /670/)
+  await p.locator('.sample-actions button').last().click()
+  assert.match(await p.locator('.chat-turn').innerText(), /counsellor/)
+  await p.getByRole('button', { name: 'Try timetable' }).click()
+  const timetable = p.locator('.timetable')
+  assert.match(await timetable.locator('.up-next').innerText(), /Lab A/)
+  await timetable.getByRole('radio', { name: 'Data science' }).click()
+  assert.match(await timetable.locator('.up-next').innerText(), /Lab B/)
+  assert.deepEqual(await timetable.locator('li strong').allTextContents(), ['Data science', 'Networks', 'Databases'])
+  await timetable.getByRole('button', { name: 'Fast forward' }).click()
+  assert.match(await timetable.locator('.day-head').innerText(), /10:25/)
+  assert.match(await timetable.locator('[aria-current=time]').innerText(), /Data science/)
+  assert.match(await timetable.locator('.up-next').innerText(), /C12/)
+  await timetable.getByRole('radio', { name: 'Data science' }).press('ArrowLeft')
+  assert.equal(await timetable.locator('li strong').first().innerText(), 'Robotics')
+  assert.equal(await p.locator('.project:not(.featured) a[href^="http"]').count(), 0)
+  await p.getByRole('button', { name: 'Compare bags' }).click()
+  const match = p.locator('.item-match')
+  await match.getByRole('button', { name: 'Compare' }).click()
+  assert.match(await match.innerText(), /possible match/)
+  await match.getByRole('button', { name: 'See proof' }).click()
+  assert.match(await match.innerText(), /star keyring/)
+  await match.getByRole('button', { name: 'Review' }).click()
+  assert.match(await match.innerText(), /Pickup is still pending/)
+  await match.getByRole('button', { name: 'Reset' }).click()
+  assert.match(await match.innerText(), /Lost near the library/)
+  await p.locator('.featured a[href$="#walkthrough"]').click()
+  await p.waitForFunction(() => document.activeElement?.id === 'walkthrough')
+  await p.locator('.walkthrough summary').click()
+  assert.equal(await p.locator('.walkthrough details h3').count(), 6)
+  await p.locator('video').evaluate(async video => {
+    video.muted = true
+    await video.play()
+    video.pause()
+    if (video.duration !== 60 || !video.videoWidth) throw Error('Walkthrough is incomplete')
+  })
+  await p.goBack()
+  await p.waitForSelector('.map')
+  await p.locator('.view-switch button').first().press('ArrowRight')
+  assert.ok(await p.locator('.arch').first().isVisible())
+  await p.locator('.case-link').first().click()
+  await p.waitForSelector('.case-sec.eng-only')
+  assert.match(p.url(), /view=engineer/)
+  await p.locator('.view-switch button').first().click()
+  await p.goBack()
+  await p.waitForSelector('.arch')
+  assert.match(p.url(), /view=engineer/)
+  await p.locator('.theme-button').click()
+  await p.reload()
+  await p.waitForSelector('html.dark.interactive')
+  await p.keyboard.press('Control+k')
+  await p.getByRole('combobox', {name: 'Search actions'}).fill('CampusOS')
+  await p.keyboard.press('Enter')
+  await p.waitForSelector('h1.case-title')
+  assert.equal(await p.locator('h1.case-title').innerText(), 'CampusOS')
+  await p.locator('.brand').click()
+  await p.waitForSelector('.map')
+  await p.locator('.header-tools .btn').click()
+  await p.waitForSelector('dialog.resume-viewer[open] img')
+  await p.waitForFunction(() => document.querySelector('.resume-page img')?.naturalWidth > 0)
+  assert.equal(await p.locator('.resume-link').count(), 6)
+  assert.equal(await p.locator('.resume-link[href$="/UniSync"]').count(), 1)
+  assert.equal(await p.locator('.resume-link[href*="sruaiml"]').count(), 0)
+  await p.locator('button[aria-label="Zoom in"]').click()
+  assert.equal(await p.locator('.resume-zoom output').innerText(), '150%')
+  await scan(p, 'resume')
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('dialog.resume-viewer[open]', {state:'hidden'})
+  const pdf = await p.request.get(root + 'Resume_Mahesh.pdf')
+  assert.equal((await pdf.body()).subarray(0,5).toString(), '%PDF-')
+  await p.evaluate(() => { window.print = () => {} })
+  await p.locator('.print-button').click()
+  const brief = await p.pdf({ format: 'A4' })
+  assert.equal((brief.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length, 1)
+  await p.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  for (const [old, destination] of [['club-platform','leadership/'],['unisyntx','work/unisync/']]) {
+    await p.goto(root + 'work/' + old + '/')
+    await p.waitForURL(root + destination)
+    await p.waitForSelector('h1.case-title')
+  }
+  await p.close()
+}
+
+async function checkFilms() {
+  const p = await pageFor(390, { reducedMotion: 'no-preference', hasTouch: true })
+  const clip = p.locator('.film video')
+  const toggle = p.locator('.film-toggle')
+  for (const path of destinations.slice(1)) {
+    await load(p, path)
+    await p.waitForFunction(() => document.querySelector('.film video')?.currentTime > .1)
+    assert.deepEqual(await clip.evaluate(v => [v.muted, v.playsInline, v.videoWidth, v.videoHeight, v.duration]), [true, true, 864, 540, 8])
+    assert.ok((await clip.getAttribute('src')).startsWith(base + 'media/'))
+    await toggle.tap()
+    await p.waitForFunction(() => document.querySelector('video').paused)
+    await toggle.tap()
+    await p.waitForFunction(() => !document.querySelector('video').paused)
+    await clip.evaluate(v => { v.currentTime = 7.7 })
+    await p.waitForSelector('.film-toggle[aria-label^=Replay]')
+    await toggle.tap()
+    await p.waitForFunction(() => document.querySelector('video').currentTime < 2)
+    await p.locator('.film figcaption button').tap()
+    assert.ok(await p.locator('.player').isVisible())
+    assert.ok(await clip.evaluate(v => v.paused))
+    await p.getByRole('button', { name: 'Watch film' }).tap()
+    await p.waitForFunction(() => !document.querySelector('video').paused)
+  }
+  await p.close()
+
+  const wide = await pageFor(1280, { reducedMotion: 'no-preference' })
+  await load(wide)
+  await wide.locator('.film').first().scrollIntoViewIfNeeded()
+  const running = () => wide.evaluate(() => [...document.querySelectorAll('video')].filter(v => !v.paused).length)
+  await wide.waitForFunction(() => [...document.querySelectorAll('video')].some(v => v.currentTime > 0))
+  assert.equal(await running(), 1)
+  await wide.locator('.film-toggle[aria-label^=Play]').click()
+  await wide.waitForFunction(() => [...document.querySelectorAll('video')].every(v => v.currentTime > 0))
+  assert.equal(await running(), 1)
+  await wide.locator('#contact').scrollIntoViewIfNeeded()
+  await wide.waitForFunction(() => [...document.querySelectorAll('video')].every(v => v.paused))
+  await wide.close()
+}
+
+async function checkAnimations() {
+  const p = await pageFor(390, { reducedMotion: 'no-preference', hasTouch: true })
+  const player = p.locator('.player')
+  const control = player.locator('.player-bar button')
+  const stage = i => p.waitForSelector('.player[data-step="' + i + '"]')
+  await p.clock.install()
+  await p.clock.pauseAt(new Date(Date.now() + 3000))
+  for (const path of destinations.slice(1)) {
+    await load(p, path)
+    await p.locator('.film figcaption button').tap()
+    await player.scrollIntoViewIfNeeded()
+    await control.tap()
+    await p.waitForSelector('.player[data-running=true]')
+    await stage(0)
+    assert.equal(await control.innerText(), 'Pause')
+    await p.clock.fastForward(3600)
+    await stage(1)
+    await control.tap()
+    assert.equal(await control.innerText(), 'Play')
+    await p.clock.fastForward(5000)
+    assert.equal(await player.getAttribute('data-step'), '1')
+    await control.tap()
+    await p.clock.fastForward(3600)
+    await stage(2)
+    await p.clock.fastForward(3600)
+    await stage(3)
+    assert.equal(await control.innerText(), 'Replay')
+    await control.tap()
+    await stage(0)
+    if (path === 'leadership/') {
+      await p.locator('.team-node').getByRole('button', { name: 'Outreach' }).tap()
+      await stage(2)
+      await p.clock.fastForward(5000)
+      assert.match(await player.innerText(), /Inviting students/)
+    }
+    if (path === 'work/campusos/') {
+      await p.locator('.campus').scrollIntoViewIfNeeded()
+      await p.waitForSelector('.campus[data-mode=all]')
+      await p.waitForSelector('.player[data-running=false]')
+      await p.clock.fastForward(1800)
+      await p.waitForSelector('.campus[data-mode=yours]')
+      await p.clock.fastForward(4000)
+      assert.equal(await player.getAttribute('data-step'), '0')
+    }
+  }
+  await p.close()
+}
+
+async function checkMobile() {
+  const p = await pageFor(390, {hasTouch:true, reducedMotion:'no-preference'})
+  await load(p)
+  assert.equal(await p.locator('dialog[open]').count(), 0)
+  await p.locator('.menu-toggle').tap()
+  await p.keyboard.press('Escape')
+  assert.ok(await p.locator('.menu-toggle').evaluate(el => el === document.activeElement))
+  await p.locator('.menu-toggle').tap()
+  await p.locator('#mobile-menu a').last().tap()
+  await p.waitForFunction(() => document.activeElement?.id === 'contact')
+  let messages = 0
+  await p.route('https://api.web3forms.com/submit', route => {
+    messages++
+    return route.fulfill({json:{success:messages===2}, headers:{'Access-Control-Allow-Origin':'*'}})
+  })
+  await p.locator('input[name=name]').fill('Example')
+  await p.locator('input[name=email]').fill('visitor@example.com')
+  await p.locator('textarea').fill('Local test only')
+  await p.locator('.contact-form button').tap()
+  await p.waitForSelector('.form-status.is-error')
+  assert.equal(await p.locator('textarea').inputValue(), 'Local test only')
+  await p.locator('.contact-form button').tap()
+  await p.waitForSelector('.form-status.is-sent')
+  assert.equal(messages,2)
+  assert.equal(await p.locator('textarea').inputValue(), '')
+  await p.locator('.header-tools .btn').tap()
+  await p.waitForSelector('dialog.resume-viewer[open]')
+  await p.goBack()
+  await p.waitForSelector('dialog.resume-viewer[open]', {state:'hidden'})
+  await p.close()
+  const plain = await pageFor(390,{javaScriptEnabled:false})
+  await plain.goto(root)
+  assert.ok(await plain.locator('.primary-nav').isVisible())
+  assert.ok(await plain.locator('.contact-email').isVisible())
+  assert.ok(!(await plain.locator('.contact-form').isVisible()))
+  assert.ok((await plain.locator('.header-tools .btn').getAttribute('href')).endsWith('/Resume_Mahesh.pdf'))
+  await plain.locator('.map-pin').first().click()
+  await plain.waitForSelector('h1.case-title')
+  assert.equal(await plain.locator('h1').innerText(), 'SRU Buddy')
+  await plain.goto(root + 'work/campusos/')
+  assert.ok(await plain.locator('.film video').evaluate(v => v.controls && v.poster.endsWith('campusos.webp')))
+  await plain.close()
+}
+
+try {
+  await checkRoutes()
+  await checkInteractions()
+  await checkFilms()
+  await checkAnimations()
+  await checkMobile()
+  console.log('Checked 5 routes at 9 widths, ' + checks + ' axe scans, films, interactive demos, form mocks, print and JS off.')
+  assert.deepEqual([...issues], [])
+} finally {
+  for (const issue of issues) console.log('Finding:', issue)
+  await browser.close()
+  server.httpServer.close()
+}

@@ -1,0 +1,41 @@
+{
+  "campus": {
+    "name": "CampusOS",
+    "file": "campusos",
+    "action": "Try timetable",
+    "cover": "Which lab is next?",
+    "description": "A desk clock reaches ten. On the planner, the ten o’clock class flips from Robotics in Lab A to Data science in Lab B. The next class stays the same.",
+    "cues": [
+      [0, "Ten minutes to class."],
+      [2.5, "Robotics meets in Lab A."],
+      [4.4, "Switch to data science."],
+      [6.1, "Same time, now in Lab B."]
+    ]
+  },
+  "match": {
+    "name": "UniSync",
+    "file": "unisync",
+    "action": "Compare bags",
+    "cover": "Which bag is yours?",
+    "description": "Two blue bags were found, one at the library and one at the gym. The library bag has a star keyring in the front pocket, a detail the finder can check against the owner’s description.",
+    "cues": [
+      [0, "Two bags. One missing owner."],
+      [1.9, "Lost near the library."],
+      [4, "A star inside the pocket."],
+      [6, "The finder checks the clue."]
+    ]
+  },
+  "club": {
+    "name": "Leadership",
+    "file": "leadership",
+    "action": "Explore roles",
+    "cover": "Behind a workshop.",
+    "description": "A laptop opens, a workshop poster turns into view and a megaphone announces the event. The camera pulls back to show all three teams’ contributions on the AI and ML Club stage.",
+    "cues": [
+      [0, "Plan the workshop."],
+      [1.8, "Design the poster."],
+      [3.6, "Invite students."],
+      [5.8, "Three teams, one workshop."]
+    ]
+  }
+}

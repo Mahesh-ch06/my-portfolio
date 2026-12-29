@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import type { CaseStudy } from '../content/work'
 import Trace from './figures/Trace'
 import CampusGrid from './figures/CampusGrid'
-import { ClubFlow, MatchFlow } from './figures/Flows'
+import { MatchFlow } from './figures/Flows'
 
 export function Screenshot({ study, number, eager = false }: { study: CaseStudy; number: number; eager?: boolean }) {
   if (!study.image) return null
@@ -35,8 +35,6 @@ export default function ProjectFigure({ study, number }: { study: CaseStudy; num
       return <Trace />
     case 'campus':
       return <CampusGrid number={number} />
-    case 'club':
-      return <ClubFlow number={number} />
     case 'match':
       return <MatchFlow number={number} />
   }

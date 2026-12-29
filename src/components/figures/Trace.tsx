@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import Choices from '../Choices'
+import { useEffect, useId, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { useReducedMotion } from '../../lib/hooks'
 
@@ -72,28 +73,17 @@ const scenarios: {
 
 const STEP_MS = 760
 
-export default function Trace({ compact = false }: { compact?: boolean }) {
+export default function Trace() {
   const [index, setIndex] = useState(0)
   const scenario = scenarios[index]
   const [step, setStep] = useState(scenario.path.length - 1)
   const [playing, setPlaying] = useState(false)
   const reduce = useReducedMotion()
-  const figure = useRef<HTMLElement>(null)
-  const played = useRef(false)
-
-  const play = useCallback(
-    (next = index) => {
-      setIndex(next)
-      if (reduce) {
-        setStep(scenarios[next].path.length - 1)
-        setPlaying(false)
-        return
-      }
-      setStep(0)
-      setPlaying(true)
-    },
-    [index, reduce],
-  )
+  function play(next: number) {
+    setIndex(next)
+    setStep(reduce ? scenarios[next].path.length - 1 : 0)
+    setPlaying(!reduce)
+  }
 
   useEffect(() => {
     if (!playing) return
@@ -105,33 +95,6 @@ export default function Trace({ compact = false }: { compact?: boolean }) {
     return () => window.clearTimeout(timer)
   }, [playing, step, scenario.path.length])
 
-  // Play once when the figure is visible and the intro has finished.
-  useEffect(() => {
-    const element = figure.current
-    if (!element || reduce) return
-    const root = document.documentElement
-    let visible = false
-    const tryStart = () => {
-      if (played.current || !visible || !root.classList.contains('ready')) return
-      played.current = true
-      window.setTimeout(() => play(0), 350)
-    }
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting
-        tryStart()
-      },
-      { threshold: 0.4 },
-    )
-    const mo = new MutationObserver(tryStart)
-    io.observe(element)
-    mo.observe(root, { attributes: true, attributeFilter: ['class'] })
-    return () => {
-      io.disconnect()
-      mo.disconnect()
-    }
-  }, [play, reduce])
-
   function state(id: NodeId) {
     const at = scenario.path.indexOf(id)
     if (at === -1) return 'off'
@@ -141,28 +104,16 @@ export default function Trace({ compact = false }: { compact?: boolean }) {
   }
 
   const titleId = useId()
-  const current = scenario.path[step]
   return (
-    <figure ref={figure} className={'trace' + (compact ? ' trace-compact' : '')} aria-labelledby={titleId}>
+    <figure className="trace" aria-labelledby={titleId}>
       <div className="trace-head">
         <span className="fig-num">Fig. 1</span>
         <span className="trace-title" id={titleId}>
           How SRU Buddy handles a question
         </span>
       </div>
-      <div className="trace-tabs" role="radiogroup" aria-label="Sample applicant question">
-        {scenarios.map((s, i) => (
-          <button
-            key={s.id}
-            type="button"
-            role="radio"
-            aria-checked={i === index}
-            onClick={() => play(i)}
-          >
-            {s.short}
-          </button>
-        ))}
-      </div>
+      <Choices className="trace-tabs" label="Sample applicant question" selected={index}
+        options={scenarios.map((s) => s.short)} onSelect={play} />
       <p className="trace-question">
         <span className="trace-who">Applicant</span>
         <span className="trace-bubble">“{scenario.question}”</span>
@@ -182,15 +133,7 @@ export default function Trace({ compact = false }: { compact?: boolean }) {
           </div>
         ))}
       </div>
-      {compact ? (
-        <p className="trace-now">
-          <span className="trace-step">
-            {step + 1}/{scenario.path.length}
-          </span>
-          {scenario.notes[current]}
-        </p>
-      ) : null}
-      <ol className={'trace-log' + (compact ? ' visually-hidden' : '')} aria-label="What happens, step by step">
+      <ol className="trace-log" aria-label="What happens, step by step">
         {scenario.path.map((id, i) => (
           <li key={id} data-state={i <= step ? 'done' : 'todo'} aria-current={i === step ? 'step' : undefined}>
             <span className="trace-log-label">{nodes[id].label}</span>
@@ -200,10 +143,10 @@ export default function Trace({ compact = false }: { compact?: boolean }) {
         ))}
       </ol>
       <figcaption className="trace-foot">
-        <span>A simplified example of the workflow, not live data.</span>
-        <button type="button" className="text-button" onClick={() => play(index)}>
+        <span>Illustrative workflow using sample questions.</span>
+        {!reduce && <button type="button" className="text-button" onClick={() => play(index)}>
           <RotateCcw size={13} aria-hidden="true" /> Replay
-        </button>
+        </button>}
       </figcaption>
     </figure>
   )

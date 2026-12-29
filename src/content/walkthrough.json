@@ -1,0 +1,38 @@
+[
+  {
+    "title": "One applicant, two questions",
+    "speaker": "Applicant",
+    "line": "I scored 670 out of 1,000 in MPC. Can I apply for B.Tech CSE?",
+    "note": "The first message contains the course, subject group and marks. A follow-up will need these details again."
+  },
+  {
+    "title": "Keep the details together",
+    "speaker": "Session state",
+    "line": "B.Tech CSE · MPC · 670 / 1,000",
+    "note": "The workflow saves the details for this conversation and converts the marks to 67%. The original total stays available."
+  },
+  {
+    "title": "Find the right rule",
+    "speaker": "Document retrieval",
+    "line": "Which eligibility rules apply to this programme?",
+    "note": "The workflow looks up the programme’s criteria in university documents. The applicant’s marks and the policy come from different places."
+  },
+  {
+    "title": "A follow-up changes the task",
+    "speaker": "Applicant",
+    "line": "What about a scholarship for B.Tech CSE?",
+    "note": "The student has already shared the information needed to start the calculation. Asking for the marks again would be a mistake."
+  },
+  {
+    "title": "Reuse the earlier answer",
+    "speaker": "Sample reply",
+    "line": "I’ll use your score of 670 out of 1,000 to check the scholarship rules for CSE.",
+    "note": "The agent routes the question to the scholarship step with 67%. Any award depends on the applicable policy."
+  },
+  {
+    "title": "Test the handoff",
+    "speaker": "Expected behaviour",
+    "line": "Continue to calculation with 67%.",
+    "note": "The public workflow test supplies the earlier marks, then asks about scholarships. It checks the next action and the percentage passed to it."
+  }
+]

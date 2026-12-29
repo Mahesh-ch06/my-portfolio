@@ -283,7 +283,7 @@ html:has(.resume-viewer[open]) {
   background: rgb(194 65 12 / 13%);
 }
 .resume-link:focus-visible {
-  outline: 2px solid #c2410c;
+  outline: 2px solid var(--signal);
   outline-offset: 2px;
 }
 

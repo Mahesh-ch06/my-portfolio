@@ -1,12 +1,11 @@
+import { internship } from './profile'
 import type { ReactNode } from 'react'
 import { Decision } from '../components/Decision'
 import buddyScreen from '../assets/sru-buddy.webp'
 
-// Case studies. Facts come from the final résumé and the project notes Mahesh
-// already published. Nothing here is estimated or invented: there are no user
-// counts, percentages or team claims beyond what those sources state.
+// Keep personal contributions separate from the example interactions and test data.
 
-export type FigureKind = 'trace' | 'campus' | 'club' | 'match'
+export type FigureKind = 'trace' | 'campus' | 'match'
 
 export interface CaseSection {
   id: string
@@ -20,6 +19,7 @@ export interface CaseStudy {
   slug: string
   name: string
   kicker: string
+  summary: string
   oneLiner: string
   /** Meta description: under 160 characters. */
   description: string
@@ -42,21 +42,25 @@ export interface CaseStudy {
   flagship?: boolean
 }
 
+const workflowTests = 'https://github.com/Mahesh-ch06/University-AI/blob/main/backend/tests/test_scholarship_counselling_workflow.py#L37-L45'
+
 export const work: CaseStudy[] = [
   {
     slug: 'sru-buddy',
+    summary: 'I built the workflows that let applicants check eligibility, ask about scholarships and reuse the marks they’ve already shared. I tested SRU Buddy in four rounds of 1,000 simulated students each.',
     name: 'SRU Buddy',
     kicker: 'Applied AI · Internship',
     oneLiner: 'An AI assistant that answers admissions questions on SR University’s website.',
     description:
       'How Chitikeshi Mahesh developed SRU Buddy, an agentic AI admissions assistant built with LangGraph and RAG, on SR University’s official website.',
     role: 'AI/ML Intern, Kakatiya Solutions',
-    period: 'Jul 2026 – present',
+    period: internship.period,
     status: 'Live',
     stack: ['Python', 'LangGraph', 'LangChain', 'RAG', 'Vector database', 'LLM APIs'],
     links: [
       { label: 'Official SRU site', href: 'https://sru.edu.in/sru-buddy-widget/' },
       { label: 'Live demo', href: 'https://university-ai-companion.vercel.app' },
+      { label: 'View tests', href: workflowTests },
     ],
     figure: 'trace',
     image: {
@@ -200,12 +204,16 @@ export const work: CaseStudy[] = [
         body: (
           <>
             <p>
-              I evaluated SRU Buddy in four rounds, each against 1,000
-              simulated students. Simulated students make it
-              possible to put thousands of applicant profiles and question
-              paths through the assistant, repeatably. Between rounds I
-              improved the assistant’s responses, and the pass rate rose from
-              the first round to the fourth.
+              I tested one small detail closely. If a student shares their marks
+              while checking eligibility, does the assistant ask for the same marks
+              again when they ask about scholarships? The{' '}
+              <a href={workflowTests}
+                target="_blank" rel="noopener">scholarship workflow tests</a>{' '}
+              show how previously supplied details are reused.
+            </p>
+            <p>
+              Across four rounds of 1,000 simulated students each, I checked typed
+              questions and suggested replies. I used the failures to improve the workflow between rounds.
             </p>
           </>
         ),
@@ -233,6 +241,7 @@ export const work: CaseStudy[] = [
   },
   {
     slug: 'campusos',
+    summary: 'I built a timetable that uses a student’s section and electives to show their next class, tomorrow’s schedule and the week ahead.',
     name: 'CampusOS',
     kicker: 'Campus systems · Personal project',
     oneLiner: 'Shows a student their own classes from the university timetable.',
@@ -242,7 +251,6 @@ export const work: CaseStudy[] = [
     stack: ['React', 'TanStack Query', 'Supabase', 'PWA'],
     links: [],
     figure: 'campus',
-    flagship: true,
     tldr: [
       {
         label: 'Problem',
@@ -327,172 +335,72 @@ export const work: CaseStudy[] = [
     ],
   },
   {
-    slug: 'club-platform',
-    name: 'AI & ML Club Platform',
-    kicker: 'Community · Full stack',
-    oneLiner: 'Event registration and activity tracking for a 1,500-student club.',
-    description:
-      'The SR University AI & ML Club platform: event registration, announcements and activity tracking on PostgreSQL with Supabase row-level security.',
-    role: 'Developer · Club President 2025–26',
-    status: 'Live',
-    stack: ['Next.js', 'React', 'Tailwind CSS', 'Node.js', 'Express', 'PostgreSQL', 'Supabase'],
-    links: [
-      { label: 'Live site', href: 'https://www.sruaiml.club/' },
-      {
-        label: 'Project notes',
-        href: 'https://github.com/Mahesh-ch06/Mahesh-ch06#sr-university-aiml-club-platform',
-      },
-    ],
-    figure: 'club',
+    slug: 'unisync',
+    name: 'UniSync',
+    kicker: 'Mobile · Full stack',
+    summary: 'I built a campus lost-and-found app that uses a photo, description and location to suggest a match. The finder reviews the claim before pickup.',
+    oneLiner: 'A lost-and-found app that helps students identify their belongings and arrange a pickup.',
+    description: 'See how UniSync combines Gemini photo classification with text and location clues, then sends a claim to the finder for review.',
+    role: 'Developer',
+    stack: ['React Native', 'Expo', 'Node.js', 'Express', 'Clerk', 'Supabase', 'Gemini'],
+    links: [],
+    figure: 'match',
     tldr: [
+      { label: 'Problem', text: 'Two blue backpacks can look similar. A missing item description alone can point to the wrong bag.' },
+      { label: 'What I built', text: 'A mobile reporting flow, photo classification, ranked suggestions and a claim inbox for finders.' },
+      { label: 'Handoff', text: 'The finder reviews the evidence and can approve or decline a request. The app tracks pickup separately.' },
+    ],
+    architecture: ['Expo app', 'Clerk sign-in', 'Express API', 'Gemini classification', 'Match scoring', 'Supabase claim records'],
+    sections: [
       {
-        label: 'Problem',
-        text: 'Organisers tracked registrations and participation in spreadsheets.',
+        id: 'problem',
+        title: 'Two blue bags',
+        body: (
+          <p>
+            Imagine losing a blue backpack in the library. Someone posts a “navy school bag”
+            from the library and someone else posts a “blue backpack” from the gym.
+            The wording alone favours the second bag. Location and the type of item
+            give the app more to work with.
+          </p>
+        ),
       },
       {
-        label: 'What I built',
-        text: (
+        id: 'built',
+        title: 'From a photo to a pickup',
+        body: (
           <>
-            The club website for event registration, announcements and
-            activity tracking, serving about 1,500 students.
+            <p>
+              I built the mobile app with React Native and Expo. Students can post a found
+              item or submit a photo and clues about something they lost. The Express backend
+              can use Gemini to identify an item category and label, then ranks possible matches.
+            </p>
+            <p>
+              The finder receives a claim to review. Students can message each other about the
+              item, and pickup is recorded separately from approval. Clerk handles sign-in
+              and Supabase stores the item, claim and pickup records.
+            </p>
           </>
         ),
       },
       {
-        label: 'Result',
-        text: 'A PostgreSQL workflow replaced manual spreadsheets, with access enforced by Supabase row-level security.',
-      },
-    ],
-    architecture: [
-      'Registration form',
-      'Next.js site',
-      'Express API',
-      'PostgreSQL + RLS',
-      'Activity tracking',
-    ],
-    sections: [
-      {
-        id: 'problem',
-        title: 'The problem',
-        body: (
-          <p>
-            As the club grew, organisers tracked who registered and who
-            attended in spreadsheets. Students needed one place to register
-            and to follow announcements.
-          </p>
-        ),
-      },
-      {
-        id: 'built',
-        title: 'What I built',
-        body: (
-          <p>
-            I built the registration, announcement and activity-tracking flows
-            using React, Next.js, Tailwind CSS, Node.js and Express, on a
-            PostgreSQL database in Supabase.
-          </p>
-        ),
-      },
-      {
         id: 'decisions',
-        title: 'Engineering notes',
+        title: 'How matching works',
         engineer: true,
         body: (
-          <div className="decisions">
-            <Decision
-              title="Enforce access in the database"
-              choice="Supabase row-level security policies on the PostgreSQL tables."
-              why="Permissions hold no matter which client or API path reads the data, so a student can’t see another student’s records."
-            />
-          </div>
-        ),
-      },
-      {
-        id: 'leadership',
-        title: 'Built while leading the club',
-        body: (
-          <p>
-            I built the platform as the club’s president, while leading its
-            technical, design and outreach teams through 6+ workshops,
-            hackathons and guest talks.
-          </p>
-        ),
-      },
-    ],
-  },
-  {
-    slug: 'unisyntx',
-    name: 'UniSyntx',
-    kicker: 'Mobile · Full stack',
-    oneLiner: 'A lost-and-found app that matches reports and manages claims.',
-    description:
-      'UniSyntx is a React Native lost-and-found app with match suggestions, claims, Firebase Authentication, role-based access and an Express + MongoDB API.',
-    role: 'Developer',
-    stack: ['React Native', 'Node.js', 'Express', 'MongoDB', 'Firebase Auth'],
-    links: [],
-    figure: 'match',
-    tldr: [
-      {
-        label: 'Problem',
-        text: 'A lost report and a found report can describe the same item, but nothing connects them.',
-      },
-      {
-        label: 'What I built',
-        text: 'A React Native app to report items, see potential matches and manage claims, on REST APIs built with Node.js and Express.',
-      },
-      {
-        label: 'Security',
-        text: 'Firebase Authentication and role-based access control decide who can act on a claim.',
-      },
-    ],
-    architecture: [
-      'React Native report',
-      'Firebase identity',
-      'Express API',
-      'Match suggestions',
-      'MongoDB claim',
-    ],
-    sections: [
-      {
-        id: 'problem',
-        title: 'The problem',
-        body: (
-          <p>
-            On a campus, a found-item report and a lost-item report often
-            describe the same object in different words, posted by different
-            people at different times. Students need a way to match those
-            records and to manage a claim safely.
-          </p>
-        ),
-      },
-      {
-        id: 'built',
-        title: 'What I built',
-        body: (
-          <p>
-            I developed the React Native app for reporting lost and found
-            items, which suggests potential matches and manages item claims.
-            I built the REST APIs with Node.js and Express.
-          </p>
-        ),
-      },
-      {
-        id: 'decisions',
-        title: 'Engineering notes',
-        engineer: true,
-        body: (
-          <div className="decisions">
-            <Decision
-              title="Gate claims with identity and roles"
-              choice="Firebase Authentication for identity, plus role-based access control on claim actions."
-              why="A claim hands an item to someone, so only the right people should be able to act on it."
-            />
-            <Decision
-              title="Model users, items and claims separately"
-              choice="Separate MongoDB records for users, items and claims."
-              why="A claim links a person to an item and has its own lifecycle. Keeping it separate keeps the history clear."
-            />
-          </div>
+          <>
+            <div className="decisions">
+              <Decision
+                title="Score several clues"
+                choice="Combine the detected category and label with title overlap, location, recency and whether the post has an image."
+                why="Different people can describe one item in different words. The scoring function gives each clue a weight that can be inspected."
+              />
+              <Decision
+                title="Allow no match"
+                choice="The automatic request flow stops if the best score is below 45 out of 100."
+                why="A score ranks candidates. It cannot prove ownership, so even a strong match still goes through finder review."
+              />
+            </div>
+          </>
         ),
       },
     ],

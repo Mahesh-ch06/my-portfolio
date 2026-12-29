@@ -125,6 +125,15 @@ export default function CommandPalette() {
         keywords: 'code source',
         run: () => openExternal(profile.github),
       },
+      {
+        id: 'leadership',
+        group: 'About',
+        label: 'Leadership',
+        hint: 'AI & ML Club',
+        icon: Users,
+        keywords: 'president club events workshops student teams',
+        run: () => navigate(href('/leadership')),
+      },
       ...work.map((study) => ({
         id: 'work-' + study.slug,
         group: 'Case studies',
@@ -182,7 +191,7 @@ export default function CommandPalette() {
 
   useEffect(() => {
     const open = () => {
-      if (dialog.current?.open) return
+      if (document.querySelector('dialog[open]')) return
       setQuery('')
       setActive(0)
       dialog.current?.showModal()

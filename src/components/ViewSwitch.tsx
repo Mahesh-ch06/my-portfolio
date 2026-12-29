@@ -19,7 +19,7 @@ export default function ViewSwitch({ id = 'view' }: { id?: string }) {
   }
 
   return (
-    <div className="view-switch" role="radiogroup" aria-labelledby={id + '-label'}>
+    <div className="view-switch js-only" role="radiogroup" aria-labelledby={id + '-label'}>
       <span id={id + '-label'} className="view-switch-label">
         View as
       </span>

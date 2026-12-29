@@ -8,7 +8,7 @@ import {
 } from 'react'
 import { flushSync } from 'react-dom'
 
-// A deliberately small router: two route shapes, history API, base-path aware.
+// A deliberately small router: history API, base-path aware.
 // Pages are prerendered at build time, so every URL also works without JS.
 
 export const BASE = import.meta.env.BASE_URL.replace(/\/+$/, '')
@@ -30,11 +30,13 @@ export function href(path: string) {
 
 export type Route =
   | { name: 'home' }
+  | { name: 'leadership' }
   | { name: 'work'; slug: string }
   | { name: 'notfound' }
 
 export function matchRoute(path: string): Route {
   if (path === '/') return { name: 'home' }
+  if (path === '/leadership') return { name: 'leadership' }
   const work = /^\/work\/([a-z0-9-]+)$/.exec(path)
   if (work) return { name: 'work', slug: work[1] }
   return { name: 'notfound' }
@@ -60,7 +62,9 @@ function scrollToHash(hash: string, behavior: ScrollBehavior = 'auto') {
     window.scrollTo({ top: 0, behavior: 'instant' })
     return false
   }
-  const target = document.getElementById(decodeURIComponent(hash.slice(1)))
+  let id = hash.slice(1)
+  try { id = decodeURIComponent(id) } catch { /* A literal percent sign can be part of a hash. */ }
+  const target = document.getElementById(id)
   if (!target) return false
   target.scrollIntoView({ block: 'start', behavior })
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')

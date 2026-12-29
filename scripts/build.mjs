@@ -33,7 +33,7 @@ const server = await import(pathToFileURL(resolve(ssrOut, 'entry-server.js')).hr
 let template = readFileSync(resolve(dist, 'index.html'), 'utf8')
 // Preload the two faces used above the fold.
 const assets = readdirSync(resolve(dist, 'assets'))
-const preloads = ['newsreader-display', 'plex-sans-400']
+const preloads = ['bricolage', 'plex-sans-400']
   .map((name) => assets.find((f) => f.startsWith(name + '-') && f.endsWith('.woff2')))
   .filter(Boolean)
   .map((f) => `<link rel="preload" href="${base}assets/${f}" as="font" type="font/woff2" crossorigin />`)
@@ -41,7 +41,7 @@ const preloads = ['newsreader-display', 'plex-sans-400']
 template = template.replace('<!--app-head-->', preloads + '\n    <!--app-head-->')
 
 // Content Security Policy. A meta tag, so it also applies on hosts without custom
-// headers (GitHub Pages). The only inline script is the pre-paint theme/intro script,
+// headers (GitHub Pages). The only inline script is the pre-paint theme and reading view script,
 // allowed by its hash; JSON-LD blocks are data, not scripts, so they need no entry.
 const inlineScripts = [...template.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
 const scriptHashes = inlineScripts.map(
@@ -77,6 +77,19 @@ for (const path of server.routes) {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, page(path))
   console.log('prerendered', path)
+}
+// Preserve shared links to retired pages on static hosts, even without JS.
+for (const [oldPath, newPath] of [
+  ['work/club-platform', 'leadership'],
+  ['work/unisyntx', 'work/unisync'],
+]) {
+  const dir = resolve(dist, oldPath)
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(resolve(dir, 'index.html'), `<!doctype html><html lang="en"><head>
+    <meta charset="utf-8"><meta name="robots" content="noindex">
+    <meta http-equiv="refresh" content="0;url=${base}${newPath}/">
+    <link rel="canonical" href="${site}/${newPath}/"><title>Page moved</title>
+    </head><body><a href="${base}${newPath}/">Continue to the updated page</a></body></html>`)
 }
 writeFileSync(resolve(dist, '404.html'), page('/404', true))
 

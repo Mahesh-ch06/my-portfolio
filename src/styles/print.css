@@ -13,8 +13,8 @@
     --graphite: #444;
     --rule: #ccc;
     --rule-strong: #999;
-    --signal: #9a3412;
-    --signal-strong: #9a3412;
+    --signal: #1644c9;
+    --signal-strong: #1644c9;
     --signal-wash: transparent;
     --on-ink: #fff;
     --shadow: none;
@@ -30,21 +30,18 @@
   .palette,
   .resume-viewer,
   .toast,
-  .hero-figure,
   .hero-actions,
-  .spread-actions,
-  .brief-actions,
   .contact-form-wrap,
   .contact-actions,
   .engineer-hint,
   .case-end,
   .trace-tabs,
   .campus-toggle,
-  .intro-overlay {
+  .map, .demo, .hero-links, .view-switch, .project-actions {
     display: none !important;
   }
-  .sec,
-  .spread,
+  .brief,
+  .project,
   .decision,
   .brief-sheet {
     break-inside: avoid;
@@ -65,6 +62,10 @@
   .brief-print-foot p + p {
     margin-top: 4px;
   }
+  .hero { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 40pt; }
+  .hero h1 span { display: inline; }
+  .hero h1 svg { display: none; }
   /* One-page brief */
   :root.print-brief main > :not(#brief) {
     display: none !important;
