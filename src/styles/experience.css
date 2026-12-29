@@ -14,9 +14,9 @@
   transition: transform .18s var(--ease);
 }
 .facts a:is(:focus-visible, :hover) strong,
-.practice a:is(:focus-visible, :hover) b { color: var(--signal-strong); }
+.practice li a:is(:focus-visible, :hover) b { color: var(--signal-strong); }
 .facts a:is(:focus-visible, :hover) .fact-arrow,
-.practice a:is(:focus-visible, :hover) svg { transform: translate(2px,-2px); color: var(--signal); }
+.practice li a:is(:focus-visible, :hover) svg { transform: translate(2px,-2px); color: var(--signal); }
 .facts a span { margin-top: 4px; }
 @media (max-width: 1070px) {
   .facts a { gap: 7px; padding-right: 6px; }
@@ -79,8 +79,11 @@
 .practice li strong { font: 500 .96rem var(--f-mono); color: var(--signal-strong); }
 .practice li span { color: var(--graphite); font-size: .96rem; line-height: 1.45; }
 .practice li b { display: block; margin-bottom: 3px; color: var(--ink); font-weight: 600; font-size: 1.04rem; }
-.practice a svg { align-self: start; margin-top: 3px; color: var(--graphite); transition: transform .2s var(--ease); }
+.practice li a svg { align-self: start; margin-top: 3px; color: var(--graphite); transition: transform .2s var(--ease); }
 .practice .btn { margin-top: 15px; }
+@media (max-width: 540px) {
+  .practice .btn { display: flex; width: 100%; min-height: 48px; }
+}
 .record details:last-child { border-bottom: 1px solid var(--rule); }
 .record summary {
   display: flex;

@@ -37,7 +37,8 @@ export default function Header() {
     <header id="top" className={'site-header' + (open ? ' menu-open' : '')}>
       <div className="wrap header-row">
         <a className="brand" href={href('/')} aria-label={profile.name + ', home'} onClick={() => setOpen(false)}>
-          <Monogram size={37} /><span className="brand-name">{profile.firstName}<span>.</span></span>
+          <span className="brand-mark"><Monogram size={37} /></span>
+          <span className="brand-name">{profile.firstName}<span>.</span></span>
         </a>
         <nav className="primary-nav" aria-label="Primary">
           {navigation.map((item) => (

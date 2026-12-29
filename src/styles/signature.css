@@ -1,0 +1,76 @@
+/* Animate the header's own mark. Its layout slot stays put throughout the reveal. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .signing .site-header::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: #000;
+    visibility: hidden;
+    animation: signature-reveal 480ms 1080ms cubic-bezier(.46,0,.24,1) both;
+  }
+  .signing .brand-mark {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+    /* Match .wrap's left edge, including the max-width on wide screens. */
+    --inset: max(var(--gutter), (100vw - var(--max)) / 2);
+    --from-x: calc(50vw - var(--inset) - 50%);
+    --from-y: calc(50vh - var(--header-h) / 2);
+    animation: signature-land 700ms 800ms cubic-bezier(.65,0,.18,1) both;
+  }
+  @supports (height: 100dvh) {
+    .signing .brand-mark { --from-y: calc(50dvh - var(--header-h) / 2); }
+  }
+  /* Start at full SVG resolution and shrink, keeping the ink sharp on phones. */
+  .signing .brand-mark .monogram {
+    position: absolute;
+    inset: -200%;
+    width: 500%;
+    height: 500%;
+    max-width: none;
+    transform-origin: center;
+    animation: signature-size 670ms 795ms cubic-bezier(.52,0,.2,1) both;
+  }
+  .signing .brand-mark .monogram-stroke {
+    stroke-dasharray: 1.02;
+    animation: signature-write 690ms cubic-bezier(.33,.1,.29,1) both;
+  }
+  .signing .brand-mark .monogram-dot {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: signature-dot 210ms 615ms ease-out both;
+  }
+  .signing .brand-mark .monogram-plate {
+    transform-origin: center;
+    animation: signature-blue 315ms 885ms cubic-bezier(.4,0,.2,1) both;
+  }
+}
+
+@keyframes signature-write {
+  from { stroke-dashoffset: 1.02; opacity: 0; }
+  4% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes signature-dot {
+  from { transform: scale(0); }
+  70% { transform: scale(1.1); }
+  to { transform: scale(1); }
+}
+@keyframes signature-blue {
+  from { opacity: 0; transform: scale(.78); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes signature-size {
+  /* Centre the ink and gold dot before the square appears. */
+  from { transform: translate(-3.6%, -4%) scale(1); }
+  to { transform: translate(0, 0) scale(.2); }
+}
+@keyframes signature-land {
+  from { transform: translate(var(--from-x), var(--from-y)); }
+  to { transform: translate(0, 0); }
+}
+@keyframes signature-reveal {
+  from { visibility: visible; opacity: 1; }
+  to { visibility: hidden; opacity: 0; }
+}

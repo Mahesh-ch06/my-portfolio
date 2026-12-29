@@ -73,6 +73,18 @@ async function checkLayout(page, label) {
   if (info.width > w || info.tooSmall || info.broken || info.overlap || info.missing.length)
     issues.add(label + ' ' + w + ' ' + JSON.stringify(info))
   if (label === 'home') {
+    const resume = await page.locator('.practice .btn').evaluate(button => {
+      const box = button.getBoundingClientRect()
+      const icon = button.querySelector('svg').getBoundingClientRect()
+      return {
+        offset: Math.abs(icon.y + icon.height / 2 - box.y - box.height / 2),
+        rowGap: button.parentElement.clientWidth - box.width,
+        height: box.height,
+      }
+    })
+    assert.ok(resume.offset < 1 && resume.height >= 44, 'Centre the document icon at ' + w)
+    if (w <= 540) assert.ok(Math.abs(resume.rowGap) < 1)
+    assert.equal(await page.locator('html.signing').count(), 0, 'Respect reduced motion')
     assert.equal(info.pins.length, 4)
     assert.ok(info.pins.slice(1).every(y => y > info.pins[0]), 'SRU Buddy must have the top pin')
     console.log(w, JSON.stringify(info))
@@ -331,6 +343,39 @@ async function checkSound() {
   await unsupported.close()
 }
 
+async function checkSignature() {
+  const p = await pageFor(360, { hasTouch: true, reducedMotion: 'no-preference' })
+  // Record the actual first paint before the short animation finishes, even on slower runners.
+  await p.addInitScript(() => {
+    document.addEventListener('animationstart', e => {
+      if (e.animationName !== 'signature-write') return
+      const mark = document.querySelector('.brand-mark .monogram').getBoundingClientRect()
+      window.opening = {
+        color: getComputedStyle(document.querySelector('.site-header'), '::before').backgroundColor,
+        x: mark.x + mark.width / 2, y: mark.y + mark.height / 2,
+      }
+    })
+  })
+  await load(p)
+  await p.waitForFunction(() => window.opening && !document.documentElement.classList.contains('signing'))
+  const start = await p.evaluate(() => window.opening)
+  assert.equal(start.color, 'rgb(0, 0, 0)')
+  assert.ok(Math.abs(start.x - 180) < 10 && Math.abs(start.y - 422) < 10)
+  const logo = await p.locator('.brand-mark .monogram').boundingBox()
+  assert.ok(logo.x < 30 && logo.y < 25 && logo.width === 32)
+  await p.locator('#pin-trace').tap()
+  await p.waitForSelector('#evidence')
+  await p.goBack()
+  await p.waitForSelector('#pin-trace')
+  assert.equal(await p.locator('html.signing').count(), 0)
+  await load(p, 'work/unisync/')
+  assert.equal(await p.evaluate(() => !!window.opening || document.documentElement.classList.contains('signing')), false)
+  await load(p, '#skills')
+  assert.equal(await p.evaluate(() => !!window.opening || document.documentElement.classList.contains('signing')), false)
+  await p.close()
+  console.log('Passed signature, landing, Back, deep links and project entry.')
+}
+
 async function checkMobile() {
   const p = await pageFor(390, {hasTouch:true, reducedMotion:'no-preference'})
   await load(p)
@@ -531,6 +576,7 @@ async function checkReview() {
 }
 
 try {
+  await checkSignature()
   await checkReview()
   await checkRoutes()
   await checkInteractions()

@@ -24,6 +24,28 @@
           v = (q || localStorage.getItem('view')) === 'engineer' ? 'engineer' : 'recruiter'
         } catch (e) {}
         d.dataset.view = v
+
+        // A fresh home visit gets one signature. History and shared sections open directly.
+        var base = '%BASE_URL%'
+        var home = location.protocol === 'file:' || location.pathname === base || location.pathname === base + 'index.html'
+        if (!home || location.hash || !matchMedia('(prefers-reduced-motion: no-preference)').matches ||
+            performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return
+
+        var events = new AbortController()
+        var options = { signal: events.signal, capture: true, passive: true }
+        function finish() {
+          d.classList.remove('signing')
+          events.abort()
+          clearTimeout(fallback)
+        }
+        for (var name of ['pointerdown', 'keydown', 'wheel', 'scroll', 'pagehide', 'beforeprint']) {
+          window.addEventListener(name, finish, options)
+        }
+        document.addEventListener('animationend', function (event) {
+          if (event.animationName === 'signature-reveal') finish()
+        }, options)
+        var fallback = setTimeout(finish, 3000)
+        d.classList.add('signing')
       })()
     </script>
     <!--app-head-->

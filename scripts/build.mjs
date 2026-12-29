@@ -45,7 +45,7 @@ const preloads = ['bricolage', 'plex-sans-400']
 template = template.replace('<!--app-head-->', preloads + '\n    <!--app-head-->')
 
 // Content Security Policy. A meta tag, so it also applies on hosts without custom
-// headers (GitHub Pages). The only inline script is the pre-paint theme and reading view script,
+// headers (GitHub Pages). The only inline script sets the theme, reading view and signature,
 // allowed by its hash; JSON-LD blocks are data, not scripts, so they need no entry.
 const inlineScripts = [...template.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)]
 const scriptHashes = inlineScripts.map(
