@@ -3,7 +3,7 @@ import scenes from '../content/walkthrough.json'
 // Keep the transcript as an alternative to stepping through the example.
 export default function Walkthrough() {
   return (
-    <details className="walkthrough">
+    <details className="walkthrough" id="transcript">
       <summary>Read the scholarship walkthrough</summary>
       {scenes.map(scene => (
         <div key={scene.title}>

@@ -42,7 +42,7 @@ export interface CaseStudy {
   flagship?: boolean
 }
 
-const workflowTests = 'https://github.com/Mahesh-ch06/University-AI/blob/main/backend/tests/test_scholarship_counselling_workflow.py#L37-L45'
+export const workflowTests = 'https://github.com/Mahesh-ch06/University-AI/blob/7df9828f7d48c738ec55dd8048b524c7f6842793/backend/tests/test_scholarship_counselling_workflow.py#L37-L45'
 
 export const work: CaseStudy[] = [
   {
@@ -59,7 +59,7 @@ export const work: CaseStudy[] = [
     stack: ['Python', 'LangGraph', 'LangChain', 'RAG', 'Vector database', 'LLM APIs'],
     links: [
       { label: 'Official SRU site', href: 'https://sru.edu.in/sru-buddy-widget/' },
-      { label: 'Live demo', href: 'https://university-ai-companion.vercel.app' },
+      { label: 'Beta demo', href: 'https://university-ai-companion.vercel.app' },
       { label: 'View tests', href: workflowTests },
     ],
     figure: 'trace',
@@ -100,57 +100,10 @@ export const work: CaseStudy[] = [
     ],
     sections: [
       {
-        id: 'context',
-        title: 'Context',
-        body: (
-          <>
-            <p>
-              Prospective students come to SR University with the same few
-              questions. Which programmes am I eligible for? What will my first
-              year cost? Which scholarships apply to me? The answers are spread
-              across official documents, and they change with each
-              applicant’s course, board, marks and concessions.
-            </p>
-          </>
-        ),
-      },
-      {
         id: 'problem',
         title: 'The problem',
         body: (
-          <>
-            <p>
-              A general-purpose chatbot fails this job in two ways. It can
-              answer from the model’s general knowledge instead of the
-              university’s documents. It also forgets what the applicant said
-              two messages ago.
-            </p>
-            <p>
-              A fee estimate is only useful if it uses the applicant’s actual
-              course, board, marks and concessions, and keeps using them as the
-              conversation moves from eligibility to scholarships.
-            </p>
-          </>
-        ),
-      },
-      {
-        id: 'role',
-        title: 'My role',
-        body: (
-          <>
-            <p>
-              As an AI/ML intern at Kakatiya Solutions, I developed SRU Buddy’s
-              retrieval and conversation workflows with LangChain, LangGraph
-              and a vector database. I implemented:
-            </p>
-            <ul className="ticks">
-              <li>Conversational admissions guidance grounded in official documents</li>
-              <li>Eligibility checks</li>
-              <li>Scholarship and fee estimation</li>
-              <li>Session context that carries applicant details across follow-up questions</li>
-              <li>Counsellor callback requests from inside the conversation</li>
-            </ul>
-          </>
+          <p>Admissions rules live in university documents, while a student’s course, board and marks come from the conversation. A follow-up about fees needs both. I kept these sources separate so the assistant can look up the right rule and reuse the details the applicant has already shared.</p>
         ),
       },
       {
@@ -199,26 +152,6 @@ export const work: CaseStudy[] = [
         ),
       },
       {
-        id: 'validation',
-        title: 'Testing & validation',
-        body: (
-          <>
-            <p>
-              I tested one small detail closely. If a student shares their marks
-              while checking eligibility, does the assistant ask for the same marks
-              again when they ask about scholarships? The{' '}
-              <a href={workflowTests}
-                target="_blank" rel="noopener">scholarship workflow tests</a>{' '}
-              show how previously supplied details are reused.
-            </p>
-            <p>
-              Across four rounds of 1,000 simulated students each, I checked typed
-              questions and suggested replies. I used the failures to improve the workflow between rounds.
-            </p>
-          </>
-        ),
-      },
-      {
         id: 'outcome',
         title: 'Outcome',
         body: (
@@ -230,7 +163,7 @@ export const work: CaseStudy[] = [
               </a>
               , and a{' '}
               <a href="https://university-ai-companion.vercel.app" target="_blank" rel="noopener">
-                public demo
+                separate beta demo
               </a>{' '}
               is available.
             </p>
@@ -278,8 +211,7 @@ export const work: CaseStudy[] = [
         title: 'The problem',
         body: (
           <p>
-            A university timetable is written for the whole university: every
-            section, every elective, every room. To answer “When is my next
+            A university timetable lists every section, elective and room. To answer “When is my next
             class?”, a student has to find their section, cross-reference
             their electives, and work out what comes next.
           </p>
@@ -292,8 +224,7 @@ export const work: CaseStudy[] = [
           <>
             <p>
               CampusOS connects a signed-in student’s profile to their section
-              and elective choices. The home screen offers three shortcuts:
-              the next class, tomorrow, and the full week.
+              and elective choices. The React interface shows upcoming classes, tomorrow’s schedule and the full week. Switching electives changes the displayed classes before the next room is calculated.
             </p>
             <p>
               Students can also explore campus locations and revisit their
@@ -375,7 +306,7 @@ export const work: CaseStudy[] = [
               can use Gemini to identify an item category and label, then ranks possible matches.
             </p>
             <p>
-              The finder receives a claim to review. Students can message each other about the
+              I built Express APIs to send the claim to the finder for review. Students can message each other about the
               item, and pickup is recorded separately from approval. Clerk handles sign-in
               and Supabase stores the item, claim and pickup records.
             </p>
@@ -410,25 +341,29 @@ export const work: CaseStudy[] = [
 export const alsoBuilt = [
   {
     name: 'SR-Agentic-AI',
+    linkType: 'Local toolkit',
     detail:
       'A local toolkit for retrieving document passages and analysing spreadsheets with Ollama, ChromaDB and FastAPI.',
     tags: ['Ollama', 'ChromaDB', 'FastAPI'],
   },
   {
-    name: 'University AI Companion',
+    name: 'SRU Buddy · University-AI',
+    linkType: 'Source',
     detail:
-      'A retrieval-based assistant for finding answers in university policies and course syllabi.',
+      'This repository includes the SRU Buddy interface, its scholarship workflow tests and the University AI Companion documentation.',
     tags: ['RAG'],
     href: 'https://github.com/Mahesh-ch06/University-AI',
   },
   {
     name: 'CampusCart',
+    linkType: 'Demo',
     detail: 'Food ordering and dispatch tracking for hostel students and vendors.',
     tags: ['Web app'],
     href: 'https://campuscart-murex.vercel.app/',
   },
   {
     name: 'CampusConnect',
+    linkType: 'Source',
     detail:
       'Student verification, guest access and account management with React and Firebase.',
     tags: ['React', 'Firebase'],

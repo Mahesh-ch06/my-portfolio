@@ -29,6 +29,8 @@
   .skip-link,
   .palette,
   .resume-viewer,
+  .resume-viewer::backdrop,
+  .view-options,
   .toast,
   .hero-actions,
   .contact-form-wrap,
@@ -67,6 +69,7 @@
   .hero h1 span { display: inline; }
   .hero h1 svg { display: none; }
   /* One-page brief */
+  :root.print-brief, :root.print-brief body { overflow: visible !important; }
   :root.print-brief main > :not(#brief) {
     display: none !important;
   }

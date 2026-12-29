@@ -1,14 +1,18 @@
 import { ArrowRight, ChevronLeft, Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useIsoLayoutEffect } from '../../lib/hooks'
 import { usePlayback } from '../../lib/playback'
 import { playFeedback, toggleDemoSound, useDemoSound } from '../../lib/demoSound'
+import { useRouter } from '../../lib/router'
+import { mapImage } from '../../content/campus'
 import campus from '../../assets/campus-768.webp'
 
 export function DemoHeader({ label, children }: { label: string; children: ReactNode }) {
+  const { path } = useRouter()
   return (
     <div className="demo-head">
       <div className="landmark" aria-hidden="true">
-        <img src={campus} width={768} height={576} loading="lazy" alt="" />
+        <img {...(path === '/' ? mapImage : {src: campus})} width={768} height={576} loading="lazy" alt="" />
       </div>
       <div className="demo-heading">
         <span>{label}</span>
@@ -23,11 +27,13 @@ interface Props {
   card: string
   actions: string[]
   children: (step: number, choose: (index: number) => void) => ReactNode
+  onStep?: (index: number) => void
   onAdvance?: () => void
 }
 
-export default function Player({ name, card, actions, children, onAdvance }: Props) {
+export default function Player({ name, card, actions, children, onAdvance, onStep }: Props) {
   const { ref, step, playing, visible, ended, select, toggle } = usePlayback<HTMLDivElement>(actions.length + 1, 4200)
+  useIsoLayoutEffect(() => { onStep?.(step) }, [step, onStep])
   const sound = useDemoSound()
   const SoundIcon = sound === 'on' ? Volume2 : VolumeX
   const Icon = ended ? RotateCcw : playing ? Pause : Play

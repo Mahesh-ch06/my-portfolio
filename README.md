@@ -47,16 +47,28 @@ TEST_BASE=/my-portfolio/ npm run test:browser
 
 Run `npm run build` again for a root deployment. GitHub Pages takes the base path and published URL from its workflow. The Vercel and Netlify configurations build the root site. Set `VITE_PUBLIC_SITE_URL` to the full canonical URL including any base path. The default is `https://www.mahesh06.in`. Vercel Analytics is enabled when the build runs with `VERCEL=1`.
 
+## Reader and navigation checks
+
+Quick actions (Ctrl/⌘ K or /) search experience, projects, skills and credentials. The résumé opens with selectable text on small screens. Its PDF view uses the original one-page layout. Both views offer a printable brief. When changing the PDF, regenerate its images, compare both text orders with `pdftotext -raw` and `pdftotext -layout` and update the reader and brief.
+
+The contact draft is held in memory during client-side navigation. Closing the form keeps a draft. Discard, successful submission or a full page reload clears it. On static hosting the visitor can copy a draft and email it directly. Only an explicit Send action on a configured host submits fields. Browser tests intercept all deliveries.
+
+### Optional direct delivery
+
+On Vercel, set a new server-only `WEB3FORMS_ACCESS_KEY` for the desired environment and rebuild. Never prefix it with `VITE_`. Only a boolean delivery flag goes into the site. The `/api/contact` server function accepts same-origin JSON, validates the topic and project, and forwards only approved fields. Unconfigured deployments use the email and copy options. Test the handler locally with `node --test scripts/contact.test.mjs`. All test messages are simulated.
+
 ## Editing the portfolio
 
 | Source | Responsibility |
 | --- | --- |
 | `src/content/profile.ts` | Name, email, university, CGPA, graduation, internship and club |
-| `src/content/record.ts` | Timeline and competition results |
+| `src/content/record.ts` | Skills, results, credential and the date the profile was last reviewed |
 | `src/content/work.tsx` | Case-study copy, roles, stacks, links and additional projects |
 | `src/components/ProjectMap.tsx` and `src/styles/home.css` | Illustrated landmarks, link positions and touch areas |
 | `src/components/ProjectDemo.tsx` | Routes to the interactive examples inside `src/components/demos/` |
 | `src/lib/demoSound.ts` | Shared opt-in sound and local feedback effects |
+| `src/components/ResumeText.tsx` and `src/components/Brief.tsx` | Readable résumé and one-page brief |
+| `src/contexts/Schedule.tsx` | Monday example used by CampusOS and its weekly diagram |
 | `src/lib/meta.ts` | Canonicals, sharing tags and structured data |
 | `scripts/build.mjs` | Static HTML, content policy, site map and robots file |
 
@@ -64,6 +76,6 @@ The site uses React, TypeScript and Vite, self-hosted fonts and CSS. The campus 
 
 After replacing the public one-page résumé, run `node scripts/resume.mjs` with Chromium and Poppler installed. Confirm the regenerated viewer images and six links. Run `node scripts/og.mjs` after changes to the brand or project summaries. Rerun the build and tests after regenerating assets.
 
-The contact form uses Web3Forms after React loads. A direct email link is always available. The command menu opens with Ctrl+K, Cmd+K or /. The project list and case studies have a Recruiter/Engineer switch, and `?view=engineer` opens the technical view. The one-page print brief is available from Contact or the command menu.
+The contact form works after React loads. A direct email link is always available. The command menu opens with Ctrl+K, Cmd+K or /. The project list and case studies have a Recruiter/Engineer switch, and `?view=engineer` opens the technical view. The one-page print brief is available from the résumé viewer or the command menu.
 
 The [older redesign notes](docs/redesign/REPORT.md) describe earlier versions and their measurements.

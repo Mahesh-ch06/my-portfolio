@@ -19,27 +19,32 @@ export default function ViewSwitch({ id = 'view' }: { id?: string }) {
   }
 
   return (
-    <div className="view-switch js-only" role="radiogroup" aria-labelledby={id + '-label'}>
-      <span id={id + '-label'} className="view-switch-label">
-        View as
-      </span>
-      {options.map((option, index) => (
-        <button
-          key={option.value}
-          ref={(el) => {
-            refs.current[index] = el
-          }}
-          type="button"
-          role="radio"
-          data-value={option.value}
-          aria-checked={view === option.value}
-          tabIndex={view === option.value ? 0 : -1}
-          onClick={() => setView(option.value)}
-          onKeyDown={(event) => onKey(event, index)}
-        >
-          {option.label}
-        </button>
-      ))}
+    <div className="view-options js-only">
+      <div className="view-switch" role="radiogroup" aria-labelledby={id + '-label'}>
+        <span id={id + '-label'} className="view-switch-label">
+          View as
+        </span>
+        {options.map((option, index) => (
+          <button
+            key={option.value}
+            ref={(el) => {
+              refs.current[index] = el
+            }}
+            type="button"
+            role="radio"
+            data-value={option.value}
+            aria-checked={view === option.value}
+            tabIndex={view === option.value ? 0 : -1}
+            onClick={() => setView(option.value)}
+            onKeyDown={(event) => onKey(event, index)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      {id === 'work-view' && <p className="view-help" aria-live="polite">
+        {view === 'engineer' ? 'Architecture and trade-offs are visible.' : 'Engineer adds architecture and trade-offs.'}
+      </p>}
     </div>
   )
 }

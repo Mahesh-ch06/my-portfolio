@@ -44,7 +44,8 @@ export function matchRoute(path: string): Route {
 
 interface RouterValue {
   path: string
-  navigate: (to: string) => void
+  origin?: string
+  navigate: (to: string, trigger?: HTMLAnchorElement) => void
 }
 
 const RouterContext = createContext<RouterValue>({
@@ -64,10 +65,16 @@ function scrollToHash(hash: string, behavior: ScrollBehavior = 'auto') {
   }
   let id = hash.slice(1)
   try { id = decodeURIComponent(id) } catch { /* A literal percent sign can be part of a hash. */ }
-  const target = document.getElementById(id)
+  const target = document.getElementById(id) ?? (id === 'context' ? document.getElementById('problem') : null)
   if (!target) return false
+  const disclosure = target.closest('details')
+  if (disclosure) disclosure.open = true
   target.scrollIntoView({ block: 'start', behavior })
-  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+      target.matches('.record li, .record details, .case-sec, .evidence, .current')) {
+    target.animate?.([{ backgroundColor: 'var(--signal-wash)' }, { backgroundColor: 'transparent' }], {duration: 1100})
+  }
+  if (target.tabIndex < 0 && !target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
   target.focus({ preventScroll: true })
   return true
 }
@@ -87,8 +94,19 @@ export function RouterProvider({
   children: ReactNode
 }) {
   const [path, setPath] = useState(initialPath)
+  const [origin, setOrigin] = useState<string>()
 
-  const navigate = useCallback((to: string) => {
+  // Store only stable link IDs, disclosure states and coordinates. No form values.
+  function remember(trigger?: HTMLAnchorElement) {
+    const details = Array.from(document.querySelectorAll<HTMLDetailsElement>('main details[id]'))
+    window.history.replaceState({
+      ...window.history.state, scrollY: window.scrollY,
+      returnTo: trigger?.id || document.activeElement?.id || '',
+      disclosures: Object.fromEntries(details.map(d => [d.id, d.open])),
+    }, '')
+  }
+
+  const navigate = useCallback((to: string, trigger?: HTMLAnchorElement) => {
     const url = new URL(to, window.location.href)
     const view = new URLSearchParams(window.location.search).get('view')
     if (view && !url.searchParams.has('view')) url.searchParams.set('view', view)
@@ -96,15 +114,16 @@ export function RouterProvider({
     const current = normalize(window.location.pathname)
     const target = url.pathname + url.search + url.hash
     if (target !== window.location.pathname + window.location.search + window.location.hash) {
-      window.history.replaceState({ ...window.history.state, scrollY: window.scrollY }, '')
-      window.history.pushState(null, '', target)
+      remember(trigger)
+      const origin = next === current ? window.history.state?.origin : trigger?.id
+      window.history.pushState({ origin }, '', target)
     }
     if (next === current) {
-      scrollToHash(url.hash)
+      if (!scrollToHash(url.hash)) focusMain()
       return
     }
     const update = () => {
-      flushSync(() => setPath(next))
+      flushSync(() => { setPath(next); setOrigin(window.history.state?.origin) })
       if (!scrollToHash(url.hash, 'instant')) focusMain()
     }
     const doc = document as ViewTransitionDocument
@@ -119,11 +138,19 @@ export function RouterProvider({
     const onUnload = () => {
       window.history.scrollRestoration = 'auto'
     }
+    if (window.location.hash && window.location.hash !== '#resume') scrollToHash(window.location.hash, 'instant')
     const onPop = (event: PopStateEvent) => {
-      flushSync(() => setPath(normalize(window.location.pathname)))
-      const y = (event.state as { scrollY?: number } | null)?.scrollY
-      if (typeof y === 'number') window.scrollTo({ top: y, behavior: 'instant' })
-      else scrollToHash(window.location.hash, 'instant')
+      const state = event.state
+      if (state?.resumeViewer || document.querySelector('.resume-viewer[open]')) return
+      flushSync(() => { setPath(normalize(window.location.pathname)); setOrigin(state?.origin) })
+      for (const el of document.querySelectorAll<HTMLDetailsElement>('main details[id]')) {
+        if (typeof state?.disclosures?.[el.id] === 'boolean') el.open = state.disclosures[el.id]
+      }
+      if (typeof state?.scrollY === 'number') {
+        window.scrollTo({ top: state.scrollY, behavior: 'instant' })
+        const trigger = state.returnTo && document.getElementById(state.returnTo)
+        if (trigger) trigger.focus({ preventScroll: true })
+      } else scrollToHash(window.location.hash, 'instant')
     }
     const onClick = (event: MouseEvent) => {
       if (
@@ -142,7 +169,8 @@ export function RouterProvider({
       if (BASE && !url.pathname.startsWith(BASE)) return
       if (/\.(pdf|png|jpe?g|webp|svg|txt|xml)$/i.test(url.pathname)) return
       event.preventDefault()
-      navigate(url.href)
+      if (anchor.hasAttribute('data-return') && window.history.state?.origin && !window.location.hash) window.history.back()
+      else navigate(url.href, anchor)
     }
     window.addEventListener('popstate', onPop)
     window.addEventListener('pagehide', onUnload)
@@ -155,7 +183,7 @@ export function RouterProvider({
   }, [navigate])
 
   return (
-    <RouterContext.Provider value={{ path, navigate }}>
+    <RouterContext.Provider value={{ path, navigate, origin }}>
       {children}
     </RouterContext.Provider>
   )

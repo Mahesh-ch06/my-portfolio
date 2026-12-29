@@ -1,22 +1,16 @@
 import {
-  ArrowDown, ArrowRight, ArrowUpRight, Briefcase, FileText, Github,
-  GraduationCap, Linkedin, Mail, Phone, Printer, Trophy, Users,
+  ArrowDown, ArrowRight, ArrowUpRight, Briefcase, Github,
+  GraduationCap, Linkedin, Mail, Trophy, Users,
 } from 'lucide-react'
 import ProjectMap, { ProjectIcon } from '../components/ProjectMap'
 import ProjectDemo from '../components/ProjectDemo'
 import CopyEmail from '../components/CopyEmail'
-import ContactForm from '../components/ContactForm'
+import Contact from '../components/ContactForm'
 import ViewSwitch from '../components/ViewSwitch'
-import { ResumeLink } from '../components/ResumeViewer'
+import Experience from '../components/Experience'
 import { club, education, internship, profile } from '../content/profile'
-import { timeline } from '../content/record'
 import { alsoBuilt, work, type CaseStudy } from '../content/work'
 import { href } from '../lib/router'
-import { printBrief } from '../lib/print'
-
-const siteHost = (import.meta.env.VITE_PUBLIC_SITE_URL || 'https://www.mahesh06.in')
-  .replace(/^https?:\/\//, '')
-  .replace(/\/+$/, '')
 
 function Hero() {
   return (
@@ -37,8 +31,8 @@ function Hero() {
         </h1>
         <p className="hero-role">{profile.headline}</p>
         <p className="hero-lede">
-          I build tools for students at SR University. I wrote the AI workflows behind{' '}
-          <a href={href('/work/sru-buddy')}>SRU Buddy</a>, which helps applicants check eligibility and estimate fees.
+          At Kakatiya Solutions, I build the AI workflows behind{' '}
+          <a id="intro-buddy" href={href('/work/sru-buddy')}>SRU Buddy</a>. SR University applicants enter their marks once to check eligibility, fees and scholarships.
         </p>
         <div className="hero-actions">
           <a className="btn btn-blue btn-large" href="#work">View projects <ArrowDown size={18} aria-hidden="true" /></a>
@@ -52,108 +46,21 @@ function Hero() {
       </div>
       <ProjectMap />
       <ul className="facts" aria-label="Highlights">
-        <li>
-          <Briefcase aria-hidden="true" />
-          <div><strong>{internship.title}</strong><span>{internship.organization}</span></div>
-        </li>
-        <li>
-          <GraduationCap aria-hidden="true" />
-          <div><strong>{education.short}</strong><span>{education.university} · {education.cgpa} CGPA</span></div>
-        </li>
-        <li>
-          <Users aria-hidden="true" />
-          <div><strong><a href={href('/leadership')}>AI &amp; ML Club President</a></strong><span>{club.students} students · {club.period}</span></div>
-        </li>
-        <li>
-          <Trophy aria-hidden="true" />
-          <div><strong>BNP Paribas finalist</strong><span>Innoversité 2026 · Bengaluru</span></div>
-        </li>
+        {[
+          { Icon: Briefcase, title: internship.title, text: internship.organization, link: href('/work/sru-buddy') + '#evidence' },
+          { Icon: GraduationCap, title: education.short, text: `${education.university} · ${education.cgpa} CGPA`, link: '#education' },
+          { Icon: Users, title: 'AI & ML Club President', text: `${club.students} students · ${club.period}`, link: href('/leadership') },
+          { Icon: Trophy, title: 'BNP Paribas finalist', text: 'Innoversité 2026 · Bengaluru', link: '#bnp' },
+        ].map(({Icon, title, text, link}, index) => (
+          <li key={title}>
+            <a href={link} id={'highlight-' + index}>
+              <Icon aria-hidden="true" />
+              <div><strong>{title}</strong><span>{text}</span></div>
+              <ArrowUpRight aria-hidden="true" className="fact-arrow" />
+            </a>
+          </li>
+        ))}
       </ul>
-    </section>
-  )
-}
-
-function Brief() {
-  return (
-    // A one-page candidate sheet that exists only on paper ("Print one-page brief").
-    // On screen the same facts are in the hero, About and the résumé.
-    <section id="brief" className="sec wrap brief" aria-label="One-page brief">
-      <div className="sec-body">
-        <div className="brief-sheet">
-          <div className="brief-sheet-head">
-            <div>
-              <p className="brief-name">{profile.name}</p>
-              <p className="brief-role">
-                {profile.headline} · {education.short}, {education.university}
-              </p>
-            </div>
-            <p className="brief-contact">
-              <a href={'mailto:' + profile.email}>{profile.email}</a>
-              <a href={profile.phoneHref}>{profile.phone}</a>
-              <span>{profile.location}</span>
-            </p>
-          </div>
-          <dl className="brief-grid">
-            <div>
-              <dt>Who</dt>
-              <dd>
-                Final-year B.Tech in Computer Science and Engineering (AI &amp; ML) at SR University,
-                Warangal. CGPA {education.cgpa}/10, graduating {education.graduation}.
-              </dd>
-            </div>
-            <div>
-              <dt>Internship</dt>
-              <dd>
-                {internship.title} at {internship.organization} ({internship.period}), working on SRU
-                Buddy.
-              </dd>
-            </div>
-            <div>
-              <dt>Built</dt>
-              <dd>
-                SRU Buddy for admissions, CampusOS for personal timetables and UniSync for lost items.
-              </dd>
-            </div>
-            <div>
-              <dt>Led</dt>
-              <dd>
-                As AI &amp; ML Club President ({club.period}), I led three teams and organised {club.events} events for a community of {club.students} students.
-              </dd>
-            </div>
-            <div>
-              <dt>Competed</dt>
-              <dd>
-                BNP Paribas Innoversité 2026 finalist. AWS Generative AI Hackathon, SR University round
-                winner. Anveshan 2024–25 zonal runner-up.
-              </dd>
-            </div>
-            <div>
-              <dt>Core stack</dt>
-              <dd>
-                Python, Java · LangGraph, LangChain, RAG · React, React Native · Node.js, Express · PostgreSQL, Supabase
-              </dd>
-            </div>
-            <div>
-              <dt>Credential</dt>
-              <dd>Microsoft Certified: Azure AI Fundamentals (AI-900)</dd>
-            </div>
-            <div>
-              <dt>Open to</dt>
-              <dd>{profile.seeking}</dd>
-            </div>
-          </dl>
-          <div className="brief-print-foot print-only">
-            <p>
-              <strong>Case studies:</strong> {work.map((w) => w.name).join(' · ')}. Full write-ups
-              at {siteHost}.
-            </p>
-            <p>
-              GitHub: {profile.github.replace('https://', '')} · LinkedIn:{' '}
-              {profile.linkedin.replace('https://www.', '').replace(/\/$/, '')}
-            </p>
-          </div>
-        </div>
-      </div>
     </section>
   )
 }
@@ -184,7 +91,7 @@ function Project({ study }: { study: CaseStudy }) {
     <article className={study.flagship ? 'project featured' : 'project'} data-kind={study.figure} aria-labelledby={'project-' + study.slug}>
       <div className="project-copy">
         <p className="project-label"><ProjectIcon kind={study.figure} />{label}</p>
-        <h3 id={'project-' + study.slug}><a href={url}>{study.name}</a></h3>
+        <h3 id={'project-' + study.slug}><a id={study.slug + '-title'} href={url}>{study.name}</a></h3>
         <p className="project-summary">{summary}</p>
       </div>
       <div className="project-preview">
@@ -204,9 +111,10 @@ function Project({ study }: { study: CaseStudy }) {
           <ol className="arch-chain">
             {study.architecture.map((stage) => <li key={stage}>{stage}</li>)}
           </ol>
+          <a id={study.slug + '-decisions'} className="reading-link" href={url + '#decisions'}>Engineering decisions <ArrowRight size={16} aria-hidden="true" /></a>
         </div>
         <div className="project-actions">
-          <a className="case-link" href={url}>Read case study<span className="visually-hidden"> for {study.name}</span><ArrowRight size={17} aria-hidden="true" /></a>
+          <a id={study.slug + '-story'} className="case-link" href={url}>Read case study<span className="visually-hidden"> for {study.name}</span><ArrowRight size={17} aria-hidden="true" /></a>
           {official && (
             <a className="external" href={official.href} target="_blank" rel="noopener">
               {official.label} <ArrowUpRight size={15} aria-hidden="true" />
@@ -228,15 +136,15 @@ function Work() {
       <div className="projects">
         {work.map((study) => <Project key={study.slug} study={study} />)}
       </div>
-      <details className="also">
-        <summary>More projects <span>({alsoBuilt.length})</span></summary>
+      <details id="archive" className="also">
+        <summary>More work &amp; source code <span>({alsoBuilt.length})</span></summary>
         <ul className="also-list">
           {alsoBuilt.map((item) => (
             <li key={item.name}>
               <p className="also-name">
                 {item.href ? (
                   <a href={item.href} target="_blank" rel="noopener">
-                    {item.name} <ArrowUpRight size={14} aria-hidden="true" />
+                    {item.name} <span className="source-type">{item.linkType}</span> <ArrowUpRight size={14} aria-hidden="true" />
                   </a>
                 ) : item.name}
               </p>
@@ -250,106 +158,13 @@ function Work() {
   )
 }
 
-function About() {
-  return (
-    <section id="about" className="sec wrap journey" aria-labelledby="about-title">
-      {/* Older links pointed at /#journey. */}
-      <span id="journey" aria-hidden="true" />
-      <header className="sec-head">
-        <h2 id="about-title">About me<span>.</span></h2>
-        <p className="sec-lede">I study computer science at SR University in Warangal. As AI &amp; ML Club president, I led the technical, design and outreach teams.</p>
-        <p className="sec-lede">At Kakatiya Solutions, I work on the AI that helps applicants navigate admissions.</p>
-        <ResumeLink className="btn btn-line"><FileText size={17} aria-hidden="true" /> View résumé</ResumeLink>
-      </header>
-      <div className="sec-body">
-        <ol className="timeline">
-          {timeline.map((m) => (
-            <li key={m.when + m.title} className={m.now ? 'is-now' : undefined}>
-              <p className="timeline-when">{m.when}</p>
-              <div className="timeline-body">
-                <h3>
-                  {m.link ? <a href={href(m.link)}>{m.title}</a> : m.title}
-                  {m.result && (
-                    <span className="result-tag">
-                      <span className="visually-hidden">, </span>
-                      {m.result}
-                    </span>
-                  )}
-                  {m.now && (
-                    <span className="now-tag">
-                      <span className="visually-hidden">, </span>Now
-                    </span>
-                  )}
-                </h3>
-                <p>{m.detail}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-  )
-}
-
-function Contact() {
-  return (
-    <section id="contact" className="wrap contact" aria-labelledby="contact-title">
-      <div className="contact-grid">
-        <div className="contact-direct">
-          <h2 id="contact-title">Get in touch<span>.</span></h2>
-          <p className="sec-lede">I’m open to {profile.seeking}. The best way to reach me is by email.</p>
-          <a className="contact-email" href={'mailto:' + profile.email}>
-            {profile.email}
-          </a>
-          <div className="contact-actions">
-            <CopyEmail className="btn btn-line" />
-            <ResumeLink className="btn btn-quiet">
-              <FileText size={16} aria-hidden="true" /> View résumé
-            </ResumeLink>
-            <button type="button" className="btn btn-quiet print-button js-only" onClick={printBrief}>
-              <Printer size={16} aria-hidden="true" /> Print one-page brief
-            </button>
-          </div>
-          <ul className="contact-links">
-            <li>
-              <a href={'mailto:' + profile.email}>
-                <Mail size={16} aria-hidden="true" /> Email
-              </a>
-            </li>
-            <li>
-              <a href={profile.phoneHref}>
-                <Phone size={16} aria-hidden="true" /> {profile.phone}
-              </a>
-            </li>
-            <li>
-              <a href={profile.linkedin} target="_blank" rel="noopener">
-                <Linkedin size={16} aria-hidden="true" /> LinkedIn
-              </a>
-            </li>
-            <li>
-              <a href={profile.github} target="_blank" rel="noopener">
-                <Github size={16} aria-hidden="true" /> GitHub
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div className="contact-form-wrap js-only">
-          <h3 className="form-title">Or send a message</h3>
-          <ContactForm />
-        </div>
-      </div>
-    </section>
-  )
-}
-
 export default function Home() {
   return (
     <>
       <Hero />
       <Work />
-      <About />
+      <Experience />
       <Contact />
-      <Brief />
     </>
   )
 }

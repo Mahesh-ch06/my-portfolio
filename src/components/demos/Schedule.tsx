@@ -1,21 +1,7 @@
-import { useState } from 'react'
+import { electives, monday, time, useSchedule } from '../../contexts/Schedule'
 import { Check, ArrowRight } from 'lucide-react'
 import Choices from '../Choices'
 import Player, { DemoHeader } from './Player'
-
-// Example Monday in minutes from midnight, independent of the viewer's time zone.
-const times = [590, 625, 655, 690]
-const electives = ['Robotics', 'Data science']
-const lessons = [
-  { start: 600, end: 650, name: electives[0], room: 'Lab A' },
-  { start: 600, end: 650, name: electives[1], room: 'Lab B' },
-  { start: 660, end: 710, name: 'Networks', room: 'C12' },
-  { start: 720, end: 770, name: 'Databases', room: 'C08' },
-]
-
-function time(minutes: number) {
-  return String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0')
-}
 
 function Clock({ minutes }: { minutes: number }) {
   return (
@@ -34,14 +20,11 @@ function Clock({ minutes }: { minutes: number }) {
 }
 
 export default function Schedule() {
-  const [elective, setElective] = useState(0)
-  const timetable = lessons.filter(({ name }) => !electives.includes(name) || name === electives[elective])
+  const { elective, setElective, setStep } = useSchedule()
   return (
-    <Player name="CampusOS" card="timetable" actions={['Go to class', 'Take a break', 'Next class']}>
+    <Player onStep={setStep} name="CampusOS" card="timetable" actions={['Go to class', 'Take a break', 'Next class']}>
       {(step, choose) => {
-        const now = times[step]
-        const next = timetable.find(lesson => lesson.start > now)
-        const current = timetable.find(lesson => lesson.start <= now && now < lesson.end)
+        const { now, next, current, timetable } = monday(elective, step)
         return (
           <>
             <DemoHeader label="Sample Monday">

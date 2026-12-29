@@ -387,3 +387,20 @@
   .story-hero .case-one { font-size: 1.22rem; }
   .story-hero .case-title { font-size: clamp(2.7rem, 13vw, 4.3rem); }
 }
+
+.evidence, .lead-decision, .proof-details { font-size: 1.01rem; color: var(--ink-soft); line-height: 1.5; }
+.evidence p + p, .proof-details p + p { margin-top: 7px; }
+.evidence strong, .proof-details strong, .lead-decision strong { color: var(--ink); }
+.evidence .btn { margin-top: 16px; }
+.proof-details { margin-top: 10px; }
+.proof-details summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-size: .96rem; font-weight: 600; color: var(--signal-strong); }
+.lead-decision { margin-top: 0; border-left: 2px solid var(--signal); padding-left: 16px; }
+.lead-decision strong { display: block; margin-bottom: 4px; }
+.case-heading .reading-link { justify-self: start; }
+.story-hero .case-hero-main[data-kind="trace"] .case-meta { margin-top: 8px; }
+@media(max-width: 919px) {
+  .story-hero .case-hero-main[data-kind="trace"] .case-meta { order: 1; }
+}
+@media(max-width: 390px) {
+  .case-cta-actions .btn { padding-inline: 10px; font-size: .9rem; }
+}

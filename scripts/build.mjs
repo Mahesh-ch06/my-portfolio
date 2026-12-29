@@ -31,6 +31,10 @@ await build({
 
 const server = await import(pathToFileURL(resolve(ssrOut, 'entry-server.js')).href)
 let template = readFileSync(resolve(dist, 'index.html'), 'utf8')
+// Send only a capability flag to the browser. Static previews keep drafts local.
+if (process.env.VERCEL === '1' && process.env.WEB3FORMS_ACCESS_KEY) {
+  template = template.replace('<!--app-head-->', '<meta name="portfolio-contact" content="enabled" />\n    <!--app-head-->')
+}
 // Preload the two faces used above the fold.
 const assets = readdirSync(resolve(dist, 'assets'))
 const preloads = ['bricolage', 'plex-sans-400']
@@ -54,8 +58,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "font-src 'self'",
-  // The contact form posts to Web3Forms.
-  "connect-src 'self' https://api.web3forms.com",
+  "connect-src 'self'",
   "form-action 'self'",
   "base-uri 'self'",
   "object-src 'none'",
@@ -93,11 +96,10 @@ for (const [oldPath, newPath] of [
 }
 writeFileSync(resolve(dist, '404.html'), page('/404', true))
 
-const today = new Date().toISOString().slice(0, 10)
 writeFileSync(
   resolve(dist, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${server.routes
-    .map((p) => `  <url><loc>${site}${p === '/' ? '/' : p + '/'}</loc><lastmod>${today}</lastmod></url>`)
+    .map((p) => `  <url><loc>${site}${p === '/' ? '/' : p + '/'}</loc></url>`)
     .join('\n')}\n</urlset>\n`,
 )
 writeFileSync(resolve(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`)

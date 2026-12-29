@@ -403,3 +403,8 @@
   .trace-tabs button, .campus-toggle button { padding-inline: 5px; font-size: .77rem; }
   .trace-head { flex-wrap: wrap; }
 }
+
+.elective-room { font: 600 11px var(--f-sans); fill: var(--ink); }
+.campus[data-mode='all'] .elective-room { opacity: 0; }
+.week-note { margin-block: 12px; font-size: .93rem; color: var(--ink-soft); }
+.week-note strong { display: block; color: var(--signal-strong); }

@@ -214,6 +214,7 @@ async function checkInteractions() {
   const pdf = await p.request.get(root + 'Resume_Mahesh.pdf')
   assert.equal((await pdf.body()).subarray(0,5).toString(), '%PDF-')
   await p.evaluate(() => { window.print = () => {} })
+  await p.locator('.header-tools .btn').click()
   await p.locator('.print-button').click()
   const brief = await p.pdf({ format: 'A4' })
   assert.equal((brief.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length, 1)
@@ -340,17 +341,40 @@ async function checkMobile() {
   await p.locator('#mobile-menu a').last().tap()
   await p.waitForFunction(() => document.activeElement?.id === 'contact')
   let messages = 0
-  await p.route('https://api.web3forms.com/submit', route => {
+  await p.route('**/api/contact', route => {
     messages++
-    return route.fulfill({json:{success:messages===2}, headers:{'Access-Control-Allow-Origin':'*'}})
+    assert.equal(route.request().method(), 'POST')
+    assert.equal(route.request().postDataJSON().message, 'Local test only')
+    return route.fulfill({ json: {success:messages===2} })
   })
+  // Simulate a static preview and a configured host. Neither case contacts a real inbox.
+  await p.evaluate(() => {
+    document.querySelector('meta[name="portfolio-contact"]')?.remove()
+    Object.defineProperty(navigator, 'clipboard', {value: {
+      writeText: async text => {window.copiedDraft = text},
+    }})
+  })
+  await p.locator('.message-toggle').tap()
   await p.locator('input[name=name]').fill('Example')
   await p.locator('input[name=email]').fill('visitor@example.com')
   await p.locator('textarea').fill('Local test only')
-  await p.locator('.contact-form button').tap()
+  await p.locator('.contact-form [type=submit]').tap()
+  await p.waitForSelector('.form-status.is-copied')
+  assert.equal(messages,0)
+  assert.ok((await p.evaluate(() => window.copiedDraft)).includes('Local test only'))
+  assert.equal(await p.locator('textarea').inputValue(), 'Local test only')
+  await p.locator('.message-toggle').tap()
+  await p.evaluate(() => {
+    const tag = document.createElement('meta')
+    tag.name = 'portfolio-contact'
+    tag.content = 'enabled'
+    document.head.appendChild(tag)
+  })
+  await p.locator('.message-toggle').tap()
+  await p.getByRole('button', {name:'Send message'}).tap()
   await p.waitForSelector('.form-status.is-error')
   assert.equal(await p.locator('textarea').inputValue(), 'Local test only')
-  await p.locator('.contact-form button').tap()
+  await p.locator('.contact-form [type=submit]').tap()
   await p.waitForSelector('.form-status.is-sent')
   assert.equal(messages,2)
   assert.equal(await p.locator('textarea').inputValue(), '')
@@ -374,7 +398,137 @@ async function checkMobile() {
   await plain.close()
 }
 
+// Regression checks for the three journeys in the December portfolio review.
+async function checkReview() {
+  for (const width of [390, 1280]) {
+    const p = await pageFor(width, {
+      hasTouch: width === 390,
+      reducedMotion: width === 390 ? 'no-preference' : 'reduce',
+    })
+    await load(p)
+    const focused = id => p.waitForFunction(expected => document.activeElement?.id === expected, id)
+    const open = async selector => {
+      await p.locator(selector).scrollIntoViewIfNeeded()
+      await p.locator(selector).focus()
+      await p.keyboard.press('Enter')
+    }
+    for (const id of ['pin-trace', 'pin-campus', 'pin-match', 'pin-club', 'sru-buddy-story', 'campusos-story', 'unisync-story']) {
+      const pin = id.startsWith('pin-')
+      await open('#' + id)
+      await p.waitForSelector('h1.case-title')
+      assert.match(await p.locator('.back-link').innerText(), pin ? /Back to campus/ : /Back to /)
+      if (pin) await p.locator('.back-link').click()
+      else await p.goBack()
+      await focused(id)
+      const y = await p.evaluate(() => window.scrollY)
+      if (id === 'unisync-story') {
+        await p.keyboard.press('Tab')
+        assert.ok(await p.evaluate(previous => window.scrollY >= previous - 30, y))
+      }
+    }
+
+    await p.locator('#awards summary').click()
+    await p.locator('#highlight-3').click()
+    await focused('bnp')
+    assert.equal(await p.locator('#awards').evaluate(el => el.open), true)
+    await p.locator('#highlight-1').click()
+    await focused('education')
+    assert.equal(await p.locator('#education').evaluate(el => el.open), true)
+    await p.locator('#highlight-0').click()
+    await focused('evidence')
+    assert.match(await p.locator('#evidence').innerText(), /Kakatiya Solutions/)
+    await p.goBack()
+    await focused('highlight-0')
+    assert.equal(await p.locator('#education').evaluate(el => el.open), true)
+
+    await p.locator('.message-toggle').click()
+    await p.waitForFunction(() => document.activeElement?.getAttribute('name') === 'name')
+    await p.fill('[name=name]', 'Example')
+    await p.fill('[name=email]', 'test@example.com')
+    await p.selectOption('[name=topic]', 'Something else')
+    await p.fill('textarea', 'Unsent local test')
+    await p.locator('.message-toggle').click()
+    await open('#unisync-story')
+    await p.waitForSelector('#ask-unisync')
+    await p.goBack()
+    await focused('unisync-story')
+    await p.locator('.message-toggle').click()
+    assert.equal(await p.inputValue('textarea'), 'Unsent local test')
+    await open('#unisync-story')
+    await p.waitForSelector('#ask-unisync')
+    await p.locator('#ask-unisync').click()
+    await p.waitForSelector('.switch-question')
+    assert.equal(await p.inputValue('[name=topic]'), 'Something else')
+    assert.equal(await p.inputValue('[name=email]'), 'test@example.com')
+    await p.locator('.switch-question button').click()
+    assert.equal(await p.inputValue('[name=project]'), 'UniSync')
+    assert.equal(await p.inputValue('textarea'), 'Unsent local test')
+    assert.ok(!await p.evaluate(() => JSON.stringify([location.href,history.state,localStorage,sessionStorage]).includes('Unsent local test')))
+    await p.selectOption('[name=project]', '')
+    await p.getByRole('button',{name:'Discard draft'}).click()
+    assert.equal(await p.inputValue('textarea'), '')
+    assert.equal(await p.inputValue('[name=email]'), '')
+    await open('#campusos-story')
+    await p.locator('#ask-campusos').click()
+    await p.waitForSelector('[name=project]')
+    assert.equal(await p.inputValue('[name=project]'), 'CampusOS')
+    await scan(p, 'compose ' + width)
+
+    await load(p, 'work/campusos/')
+    await p.getByRole('radio', { name: 'Data science' }).click()
+    assert.match(await p.locator('.week-note').innerText(), /Data science in Lab B/)
+    await p.locator('.demo-next').click()
+    assert.match(await p.locator('.week-note').innerText(), /Networks in C12/)
+    await load(p, 'work/unisync/')
+    await p.locator('#clues summary').click()
+    await p.locator('#clues a').click()
+    await focused('decisions')
+    assert.ok(await p.locator('#decisions').isVisible())
+    await p.close()
+  }
+
+  const phone = await pageFor(360, {hasTouch:true})
+  await load(phone)
+  for (const [term, id] of [['AWS','aws'],['BNP','bnp'],['Java','reader-skills'],['AI-900','reader-credentials'],['Azure','reader-credentials'],['RAG','validation'],['Python','case-title'],['timetable','case-title']]) {
+    await phone.keyboard.press('Control+k')
+    await phone.getByRole('combobox',{name:'Search actions'}).fill(term)
+    await phone.keyboard.press('Enter')
+    await phone.waitForFunction(id => document.activeElement?.id === id, id)
+    if (id.startsWith('reader-')) {
+      await phone.keyboard.press('Escape')
+      await phone.waitForSelector('.resume-viewer[open]', {state:'hidden'})
+    } else if (id === 'validation') {
+      assert.ok(await phone.locator('#validation a[href*="test_scholarship"]').isVisible())
+    } else if (id === 'case-title') {
+      assert.equal(await phone.locator('h1').innerText(), term === 'Python' ? 'SRU Buddy' : 'CampusOS')
+    }
+  }
+  await phone.locator('.header-tools .btn').tap()
+  await phone.waitForSelector('.reader')
+  assert.equal(await phone.locator('.reader a[href*="sru.edu.in"]').count(),1)
+  await scan(phone, 'reader')
+  await phone.locator('.reader-switch').tap()
+  await phone.waitForSelector('.resume-page img')
+  await phone.goBack()
+  await phone.waitForSelector('.resume-viewer[open]', {state:'hidden'})
+  assert.ok(await phone.locator('.header-tools .btn').evaluate(el => document.activeElement === el))
+  await phone.close()
+
+  for (const [width, deviceScaleFactor] of [[390,1],[390,2],[390,3],[1280,2]]) {
+    const p = await pageFor(width, { deviceScaleFactor })
+    const requests = []
+    p.on('request', r => { if (/campus-(768|1448).*webp/.test(r.url())) requests.push(r.url()) })
+    await load(p)
+    await p.locator('.admissions').scrollIntoViewIfNeeded()
+    await p.waitForFunction(() => document.querySelector('.admissions .landmark img')?.naturalWidth > 0)
+    assert.equal(requests.length, 1, 'One shared map image per cold load at ' + width + 'px ' + deviceScaleFactor + 'x')
+    await p.close()
+  }
+  console.log('Passed navigation, drafts, case context, search, résumé text, schedule and image reuse.')
+}
+
 try {
+  await checkReview()
   await checkRoutes()
   await checkInteractions()
   await checkSound()

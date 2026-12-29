@@ -372,3 +372,32 @@ html:has(.resume-viewer[open]) {
     transform: translateY(24px);
   }
 }
+
+/* Text first on phones. The PDF and its zoom controls remain one tap away. */
+.reader-switch { color: var(--signal-strong); font-size: .92rem; font-weight: 600; white-space: nowrap; padding: 6px; min-height: 44px; }
+.reader { width: min(100%, 680px); margin: 0 auto; padding: clamp(18px,4vw,40px); background: var(--paper-raised); border-radius: 10px; font-size: 1rem; line-height: 1.52; overflow-wrap: anywhere; }
+.reader h3 { font: 710 clamp(1.65rem,3vw,2.25rem)/1.06 var(--f-display); letter-spacing: -.042em; }
+.reader h4 { font: 670 1.28rem/1.15 var(--f-display); letter-spacing: -.022em; color: var(--signal-strong); margin-bottom: 12px; }
+.reader section { padding-top: 19px; margin-top: 19px; border-top: 1px solid var(--rule); }
+.reader section:focus { outline: 2px solid var(--signal); outline-offset: 4px; }
+.reader p { margin-top: 5px; color: var(--ink-soft); }
+.reader section > div + div { margin-top: 16px; }
+.reader .reader-stack { font-size: .92rem; color: var(--graphite); }
+.reader .reading-link { margin-right: 10px; }
+@media(max-width: 810px) {
+  .resume-foot .resume-contact { display: none; }
+  .resume-foot .print-button { flex: 0 0 44px; padding: 0; }
+  .print-button span { display: none; }
+}
+@media(max-width: 520px) {
+  .resume-foot { padding-inline: 9px; gap: 5px; }
+  .resume-foot .btn { font-size: .85rem; padding-inline: 5px; }
+  .resume-bar { gap: 3px; padding-left: 12px; }
+  .resume-zoom .icon-button { width: 44px; height: 44px; }
+  .resume-zoom { padding: 0; }
+  .reader-switch { padding: 3px; font-size: .85rem; }
+}
+@media(max-width: 359px) {
+  .resume-foot .btn:not(.print-button) svg { display:none; }
+  .resume-title { font-size: 1.1rem; }
+}
