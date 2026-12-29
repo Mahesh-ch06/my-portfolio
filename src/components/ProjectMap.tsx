@@ -1,6 +1,5 @@
 import { ArrowUpRight, CalendarDays, MessagesSquare, Search, Users } from 'lucide-react'
-import campus from '../assets/campus-1448.webp'
-import campusSmall from '../assets/campus-768.webp'
+import { mapImage } from '../content/campus'
 import { work, type FigureKind } from '../content/work'
 import { href } from '../lib/router'
 
@@ -31,12 +30,9 @@ export default function ProjectMap() {
           <path d="M3 3C8 21 45 32 47 17C49 3 14 20 66 35M59 24L68 36L54 37" />
         </svg>
       </div>
-      <img className="map-model" src={campus}
-        srcSet={`${campusSmall} 768w, ${campus} 1448w`}
-        sizes="(max-width: 839px) min(89vw, 600px), (max-width: 1370px) 50vw, 680px"
-        alt="" width="1448" height="1086" />
+      <img className="map-model" {...mapImage} alt="" width="1448" height="1086" />
       {pins.map(({ path, name, figure }) => (
-        <a className="map-pin" data-kind={figure} key={path} href={href(path)}
+        <a id={'pin-' + figure} className="map-pin" data-kind={figure} key={path} href={href(path)}
           aria-label={`${name} · ${places[figure].place}`}>
           <span className="pin-stem" aria-hidden="true" />
           <span className="pin-tag">

@@ -8,7 +8,6 @@ export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react()],
   define: {
     'import.meta.env.VITE_VERCEL_ANALYTICS': JSON.stringify(process.env.VERCEL === '1'),
-    __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
   },
   resolve: {
     alias: { '@': path.resolve(__dirname, './src') },

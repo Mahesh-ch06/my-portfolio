@@ -16,7 +16,8 @@ import {
   Users,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { profile } from '../content/profile'
+import { achievements, credential } from '../content/record'
+import { profile, internship } from '../content/profile'
 import { work } from '../content/work'
 import { useTheme } from '../contexts/ThemeContext'
 import { copyText } from '../lib/hooks'
@@ -48,7 +49,7 @@ export default function CommandPalette() {
   const list = useRef<HTMLUListElement>(null)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
-  const { navigate, path } = useRouter()
+  const { navigate } = useRouter()
   const { isDark, toggleTheme } = useTheme()
   const { view, setView } = useView()
   const toast = useToast()
@@ -76,18 +77,14 @@ export default function CommandPalette() {
           link.click()
         },
       },
-      ...(path === '/'
-        ? [
-            {
-              id: 'print-brief',
-              group: 'Hire',
-              label: 'Print one-page brief',
-              icon: Printer,
-              keywords: 'print pdf summary sheet cv',
-              run: printBrief,
-            },
-          ]
-        : []),
+      {
+        id: 'print-brief',
+        group: 'Hire',
+        label: 'Print one-page brief',
+        icon: Printer,
+        keywords: 'print pdf summary sheet cv',
+        run: printBrief,
+      },
       {
         id: 'copy-email',
         group: 'Hire',
@@ -126,17 +123,44 @@ export default function CommandPalette() {
         run: () => openExternal(profile.github),
       },
       {
+        id: 'internship',
+        group: 'Experience',
+        label: internship.organization,
+        hint: internship.title,
+        keywords: 'work internship',
+        icon: Users,
+        run: () => navigate(href('/#experience')),
+      },
+      ...achievements.map(a => ({
+        id: a.id,
+        group: 'Experience',
+        label: a.name,
+        hint: a.result,
+        keywords: a.year + ' ' + a.detail + ' ' + a.id,
+        icon: ArrowRight,
+        run: () => navigate(href('/#' + a.id)),
+      })),
+      {
         id: 'leadership',
-        group: 'About',
+        group: 'Experience',
         label: 'Leadership',
         hint: 'AI & ML Club',
         icon: Users,
         keywords: 'president club events workshops student teams',
         run: () => navigate(href('/leadership')),
       },
+      {
+        id: 'workflow',
+        group: 'Projects',
+        label: 'SRU Buddy · Saved marks',
+        hint: 'Workflow test',
+        icon: Code2,
+        keywords: 'rag test scholarship retrieval eligibility',
+        run: () => navigate(href('/work/sru-buddy') + '#validation'),
+      },
       ...work.map((study) => ({
         id: 'work-' + study.slug,
-        group: 'Case studies',
+        group: 'Projects',
         label: study.name,
         hint: study.kicker,
         icon: ArrowRight,
@@ -145,11 +169,36 @@ export default function CommandPalette() {
       })),
       {
         id: 'sru-live',
-        group: 'Case studies',
+        group: 'Projects',
         label: 'Open SRU Buddy on sru.edu.in',
         icon: ArrowUpRight,
         keywords: 'live demo official',
         run: () => openExternal('https://sru.edu.in/sru-buddy-widget/'),
+      },
+      {
+        id: 'credential',
+        group: 'Credentials',
+        label: credential,
+        icon: FileText,
+        keywords: 'azure microsoft certificate ai900 ai 900',
+        run: () => openResume('credentials'),
+      },
+      {
+        id: 'resume-skills',
+        group: 'Credentials',
+        label: 'Résumé skills',
+        hint: 'Java · Python · SQL',
+        icon: FileText,
+        keywords: 'javascript databases scikit-learn pandas numpy',
+        run: () => openResume('skills'),
+      },
+      {
+        id: 'practice',
+        group: 'Go to',
+        label: 'Skills in practice',
+        icon: Code2,
+        keywords: 'rag express react',
+        run: () => navigate(href('/#skills')),
       },
       ...navigation.map((item) => ({
         id: 'nav-' + item.path,
@@ -176,7 +225,7 @@ export default function CommandPalette() {
         run: toggleTheme,
       },
     ],
-    [navigate, path, toast, view, setView, isDark, toggleTheme],
+    [navigate, toast, view, setView, isDark, toggleTheme],
   )
 
   const results = useMemo(() => {
@@ -222,7 +271,7 @@ export default function CommandPalette() {
     list.current
       ?.querySelector(`[data-index="${active}"]`)
       ?.scrollIntoView({ block: 'nearest' })
-  }, [active])
+  }, [active, query])
 
   function run(action: Action | undefined) {
     if (!action) return
@@ -263,7 +312,7 @@ export default function CommandPalette() {
           aria-activedescendant={results[active] ? 'palette-' + results[active].id : undefined}
           aria-autocomplete="list"
           aria-label="Search actions"
-          placeholder="Search actions, case studies, links…"
+          placeholder="Search skills, projects, actions…"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKey}

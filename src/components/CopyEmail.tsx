@@ -10,6 +10,8 @@ export default function CopyEmail({ className = 'btn btn-quiet' }: { className?:
   return (
     <button
       type="button"
+      aria-label={copied ? 'Copied' : 'Copy email'}
+      title={copied ? 'Copied' : 'Copy email'}
       className={className + ' js-only'}
       onClick={async () => {
         if (!(await copyText(profile.email))) return
@@ -19,7 +21,7 @@ export default function CopyEmail({ className = 'btn btn-quiet' }: { className?:
       }}
     >
       {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-      {copied ? 'Copied' : 'Copy email'}
+      <span>{copied ? 'Copied' : 'Copy email'}</span>
     </button>
   )
 }

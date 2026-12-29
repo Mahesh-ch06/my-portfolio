@@ -48,7 +48,7 @@ export default function Header() {
           ))}
         </nav>
         <div className="header-tools">
-          <button type="button" className="icon-button search-button js-only" aria-label="Quick actions"
+          <button type="button" id="search" className="icon-button search-button js-only" aria-label="Quick actions"
             title="Quick actions (Ctrl or ⌘ K)" aria-keyshortcuts="Meta+K Control+K"
             onClick={() => { setOpen(false); openPalette() }}>
             <Search size={19} aria-hidden="true" />
@@ -71,7 +71,7 @@ export default function Header() {
         {navigation.map((item) => (
           <a key={item.path} href={href(item.path)} onClick={() => setOpen(false)}>{item.label}</a>
         ))}
-        <button type="button" onClick={() => { setOpen(false); openPalette() }}>Quick actions</button>
+        <button type="button" onClick={() => { setOpen(false); toggle.current?.focus(); openPalette() }}>Search &amp; shortcuts</button>
       </nav>
     </header>
   )

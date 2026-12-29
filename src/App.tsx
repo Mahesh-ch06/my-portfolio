@@ -1,5 +1,8 @@
 import { useEffect } from 'react'
 import { Analytics } from '@vercel/analytics/react'
+import Brief from './components/Brief'
+import { ScheduleProvider } from './contexts/Schedule'
+import { ContactProvider } from './contexts/Contact'
 import Header from './components/Header'
 import Footer from './components/Footer'
 import CommandPalette from './components/CommandPalette'
@@ -47,7 +50,10 @@ export default function App({ path }: { path: string }) {
             </a>
             <Header />
             <main id="main" tabIndex={-1}>
-              <Page />
+              <ContactProvider>
+                <ScheduleProvider><Page /></ScheduleProvider>
+              </ContactProvider>
+              <Brief />
             </main>
             <Footer />
             <CommandPalette />
