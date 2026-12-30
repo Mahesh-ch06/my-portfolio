@@ -348,7 +348,7 @@ async function checkSignature() {
   // Record the actual first paint before the short animation finishes, even on slower runners.
   await p.addInitScript(() => {
     document.addEventListener('animationstart', e => {
-      if (e.animationName !== 'signature-write') return
+      if (e.animationName !== 'signature-write' || window.opening) return
       const mark = document.querySelector('.brand-mark .monogram').getBoundingClientRect()
       window.opening = {
         color: getComputedStyle(document.querySelector('.site-header'), '::before').backgroundColor,
@@ -363,6 +363,7 @@ async function checkSignature() {
   assert.ok(Math.abs(start.x - 180) < 10 && Math.abs(start.y - 422) < 10)
   const logo = await p.locator('.brand-mark .monogram').boundingBox()
   assert.ok(logo.x < 30 && logo.y < 25 && logo.width === 32)
+  assert.equal(await p.locator('.brand-mark .monogram-nib').isVisible(), false)
   await p.locator('#pin-trace').tap()
   await p.waitForSelector('#evidence')
   await p.goBack()
@@ -372,8 +373,29 @@ async function checkSignature() {
   assert.equal(await p.evaluate(() => !!window.opening || document.documentElement.classList.contains('signing')), false)
   await load(p, '#skills')
   assert.equal(await p.evaluate(() => !!window.opening || document.documentElement.classList.contains('signing')), false)
+
+  // Sample the browser's actual interpolated stroke, independent of the frame rate.
+  await load(p)
+  await p.waitForFunction(() => window.opening)
+  const samples = await p.evaluate(() => {
+    const strokes = document.getAnimations().filter(a => a.animationName === 'signature-write')
+    const { delay, duration } = strokes[0].effect.getTiming()
+    const offset = selector => parseFloat(getComputedStyle(document.querySelector(selector)).strokeDashoffset)
+    strokes.forEach(a => a.pause())
+    return Array.from({ length: 25 }, (_, i) => {
+      strokes.forEach(a => { a.currentTime = delay + duration * i / 24 })
+      return [1 - offset('.monogram-stroke'), -offset('.monogram-nib')]
+    })
+  })
+  samples.forEach(([ink, tip], i) => {
+    assert.ok(Math.abs(ink - tip) < .002, 'The gold tip must track the ink')
+    if (i) assert.ok(ink > samples[i - 1][0], 'The pen must advance between turns')
+  })
+  await p.keyboard.press('Tab')
+  assert.equal(await p.locator('html.signing').count(), 0)
+  assert.ok(await p.locator('.skip-link:focus').count())
   await p.close()
-  console.log('Passed signature, landing, Back, deep links and project entry.')
+  console.log('Passed pen movement, landing, keyboard skip, Back, deep links and project entry.')
 }
 
 async function checkMobile() {

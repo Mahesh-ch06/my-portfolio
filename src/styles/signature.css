@@ -1,28 +1,31 @@
-/* Animate the header's own mark. Its layout slot stays put throughout the reveal. */
+/* The header logo signs the page, then returns to its own layout slot. */
 @media screen and (prefers-reduced-motion: no-preference) {
+  .signing #root:empty { min-height: 100vh; background: #000; }
   .signing .site-header::before {
     content: '';
     position: fixed;
-    inset: 0;
+    inset: -16% -30% 0 -18%;
+    border-radius: 65% 35% 0 0 / 12% 8% 0 0;
     z-index: 1;
     background: #000;
     visibility: hidden;
-    animation: signature-reveal 480ms 1080ms cubic-bezier(.46,0,.24,1) both;
+    animation: signature-reveal 900ms 1210ms cubic-bezier(.54,0,.26,1) both;
   }
+
+  /* Lift first, then travel left. The two curves make a single continuous arc. */
   .signing .brand-mark {
     position: relative;
     z-index: 2;
     pointer-events: none;
-    /* Match .wrap's left edge, including the max-width on wide screens. */
+    --write: signature-write 760ms 50ms cubic-bezier(.34,.14,.66,.86) both;
     --inset: max(var(--gutter), (100vw - var(--max)) / 2);
     --from-x: calc(50vw - var(--inset) - 50%);
     --from-y: calc(50vh - var(--header-h) / 2);
-    animation: signature-land 700ms 800ms cubic-bezier(.65,0,.18,1) both;
+    animation: signature-glide 805ms 920ms cubic-bezier(.5,0,.19,1) both;
   }
   @supports (height: 100dvh) {
     .signing .brand-mark { --from-y: calc(50dvh - var(--header-h) / 2); }
   }
-  /* Start at full SVG resolution and shrink, keeping the ink sharp on phones. */
   .signing .brand-mark .monogram {
     position: absolute;
     inset: -200%;
@@ -30,47 +33,87 @@
     height: 500%;
     max-width: none;
     transform-origin: center;
-    animation: signature-size 670ms 795ms cubic-bezier(.52,0,.2,1) both;
+    animation: signature-lift 855ms 870ms cubic-bezier(.41,0,.19,1) both;
   }
+
+  /* One pen path. The gold tip rides the leading edge of the white ink. */
   .signing .brand-mark .monogram-stroke {
-    stroke-dasharray: 1.02;
-    animation: signature-write 690ms cubic-bezier(.33,.1,.29,1) both;
+    --start: 1px;
+    stroke-dasharray: 1 1.2;
+    animation: var(--write);
+  }
+  .signing .brand-mark .monogram-nib {
+    --start: 0px;
+    display: inline;
+    fill: none;
+    stroke: #ffdb74;
+    stroke-width: 2.65;
+    stroke-linecap: round;
+    stroke-dasharray: .001 1.2;
+    animation: var(--write), signature-nib 825ms linear both;
   }
   .signing .brand-mark .monogram-dot {
     transform-box: fill-box;
     transform-origin: center;
-    animation: signature-dot 210ms 615ms ease-out both;
+    animation: signature-dot 165ms 805ms cubic-bezier(.2,.55,.3,1) both;
   }
   .signing .brand-mark .monogram-plate {
-    transform-origin: center;
-    animation: signature-blue 315ms 885ms cubic-bezier(.4,0,.2,1) both;
+    animation: signature-blue 340ms 1030ms cubic-bezier(.45,0,.2,1) both;
   }
+
+  .signing .brand-name {
+    animation: signature-name 400ms 1560ms cubic-bezier(.2,.65,.25,1) both;
+  }
+  /* Keep the initial layout at rest for browsers restoring a scroll anchor. */
+  .signing .hero-copy, .signing .map {
+    animation: signature-arrive 530ms 1390ms cubic-bezier(.2,.65,.25,1);
+  }
+  .signing .map { animation-delay: 1460ms; }
+  .signing .map-note path { animation-duration: 510ms; animation-delay: 1560ms; }
 }
 
+/* Each turn slows the pen. Explicit lengths keep the offsets interpolating
+   continuously in Chromium. One SVG unit represents the entire pen path. */
 @keyframes signature-write {
-  from { stroke-dashoffset: 1.02; opacity: 0; }
-  4% { opacity: 1; }
-  to { stroke-dashoffset: 0; opacity: 1; }
+  from { stroke-dashoffset: var(--start); }
+  17% { stroke-dashoffset: calc(var(--start) - .15px); }
+  31% { stroke-dashoffset: calc(var(--start) - .30px); }
+  48% { stroke-dashoffset: calc(var(--start) - .47px); }
+  62% { stroke-dashoffset: calc(var(--start) - .63px); }
+  79% { stroke-dashoffset: calc(var(--start) - .80px); }
+  to { stroke-dashoffset: calc(var(--start) - 1px); }
+}
+@keyframes signature-nib {
+  from, to { opacity: 0; }
+  7%, 98% { opacity: 1; }
 }
 @keyframes signature-dot {
-  from { transform: scale(0); }
-  70% { transform: scale(1.1); }
-  to { transform: scale(1); }
+  from { opacity: 0; }
+  from, 7% { transform: translate(-2.7px, .6px) scale(.63); }
+  7% { opacity: 1; }
+  to { opacity: 1; transform: translate(0, 0) scale(1); }
 }
 @keyframes signature-blue {
-  from { opacity: 0; transform: scale(.78); }
-  to { opacity: 1; transform: scale(1); }
+  from { clip-path: circle(0% at 86.5% 66.5%); opacity: 0; }
+  to { clip-path: circle(112% at 86.5% 66.5%); opacity: 1; }
 }
-@keyframes signature-size {
-  /* Centre the ink and gold dot before the square appears. */
-  from { transform: translate(-3.6%, -4%) scale(1); }
+@keyframes signature-lift {
+  from { transform: translate(-3.6%, calc(var(--from-y) - 4%)) scale(1); }
   to { transform: translate(0, 0) scale(.2); }
 }
-@keyframes signature-land {
-  from { transform: translate(var(--from-x), var(--from-y)); }
-  to { transform: translate(0, 0); }
+@keyframes signature-glide {
+  from { transform: translateX(var(--from-x)); }
+  to { transform: translateX(0); }
 }
 @keyframes signature-reveal {
-  from { visibility: visible; opacity: 1; }
-  to { visibility: hidden; opacity: 0; }
+  from { visibility: visible; transform: translateY(0); }
+  to { visibility: hidden; transform: translateY(100%); }
+}
+@keyframes signature-name {
+  from { opacity: 0; transform: translateX(15px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes signature-arrive {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
 }
