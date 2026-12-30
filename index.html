@@ -28,11 +28,13 @@
         // A fresh home visit gets one signature. History and shared sections open directly.
         var base = '%BASE_URL%'
         var home = location.protocol === 'file:' || location.pathname === base || location.pathname === base + 'index.html'
-        if (!home || location.hash || !matchMedia('(prefers-reduced-motion: no-preference)').matches ||
+        var motion = matchMedia('(prefers-reduced-motion: no-preference)')
+        if (!home || location.hash || !motion.matches ||
             performance.getEntriesByType('navigation')[0]?.type === 'back_forward') return
 
         var events = new AbortController()
         var options = { signal: events.signal, capture: true, passive: true }
+        var fallback
         function finish() {
           d.classList.remove('signing')
           events.abort()
@@ -41,10 +43,14 @@
         for (var name of ['pointerdown', 'keydown', 'wheel', 'scroll', 'pagehide', 'beforeprint']) {
           window.addEventListener(name, finish, options)
         }
+        motion.addEventListener('change', finish, options)
         document.addEventListener('animationend', function (event) {
           if (event.animationName === 'signature-reveal') finish()
         }, options)
-        var fallback = setTimeout(finish, 3000)
+        // A slow stylesheet download should not consume the animation's safety timeout.
+        document.addEventListener('DOMContentLoaded', function () {
+          fallback = setTimeout(finish, 3000)
+        }, options)
         d.classList.add('signing')
       })()
     </script>
