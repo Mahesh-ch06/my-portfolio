@@ -398,6 +398,49 @@ async function checkSignature() {
   console.log('Passed pen movement, landing, keyboard skip, Back, deep links and project entry.')
 }
 
+async function checkAbout() {
+  for (const width of [390, 1280]) {
+    const p = await pageFor(width, { hasTouch: width === 390 })
+    const requests = []
+    p.on('request', r => { if (r.url().includes('about-scenes-')) requests.push(r.url()) })
+    await load(p, '#about')
+    const height = () => p.locator('.interview').evaluate(el => el.offsetHeight)
+    const initial = await height()
+    const focus = id => p.waitForFunction(id => document.activeElement?.id === id, id)
+    const current = async id => {
+      await p.waitForSelector('#reply-' + id + ':visible')
+      assert.equal(await p.getByRole('tabpanel').count(), 1)
+      assert.equal(await p.locator('#ask-' + id).getAttribute('aria-selected'), 'true')
+      assert.equal(await height(), initial, 'Changing questions should keep the next section still')
+    }
+    await current('intro')
+    await p.locator('#ask-intro').focus()
+    await p.keyboard.press('ArrowRight')
+    await current('buddy')
+    await p.keyboard.press('End')
+    await current('next')
+    await p.keyboard.press('Home')
+    await current('intro')
+    if (width === 390) await p.locator('#ask-team').tap()
+    else await p.locator('#ask-team').click()
+    await current('team')
+    await p.locator('#reply-team img').evaluate(img => img.decode())
+    assert.equal(requests.length, 1, 'Share the artwork across all replies')
+    await scan(p, 'About ' + width)
+    for (const id of ['reply-link-team', 'skill-rag', 'experience-buddy']) {
+      await p.locator('#' + id).click()
+      await p.waitForSelector('.case-title')
+      const back = p.locator('.back-link')
+      assert.match(await back.innerText(), /Back to About/)
+      await back.click()
+      await focus(id)
+      await current('team')
+    }
+    await p.close()
+  }
+  console.log('Passed About questions, keyboard and touch controls, artwork reuse and return links.')
+}
+
 async function checkMobile() {
   const p = await pageFor(390, {hasTouch:true, reducedMotion:'no-preference'})
   await load(p)
@@ -599,6 +642,7 @@ async function checkReview() {
 
 try {
   await checkSignature()
+  await checkAbout()
   await checkReview()
   await checkRoutes()
   await checkInteractions()

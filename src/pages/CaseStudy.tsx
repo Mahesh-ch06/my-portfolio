@@ -17,8 +17,10 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
   const { origin } = useRouter()
   const fromMap = origin?.startsWith('pin-')
   const fromProject = origin?.startsWith(study.slug + '-')
-  const returnLabel = fromMap ? 'Back to campus' : fromProject ? 'Back to ' + study.name : 'All projects'
-  const back = fromMap || fromProject ? href('/#' + origin) : href('/#work')
+  const fromAbout = origin === 'experience-buddy' || origin?.startsWith('skill-')
+  const returnLabel = fromAbout ? 'Back to About' : fromMap ? 'Back to campus' : fromProject ? 'Back to ' + study.name : 'All projects'
+  const canReturn = fromMap || fromProject || fromAbout
+  const back = canReturn ? href('/#' + origin) : href('/#work')
   const position = work.findIndex((w) => w.slug === study.slug)
   const next = work[(position + 1) % work.length]
   const hasEngineerNotes = study.sections.some((s) => s.engineer)
@@ -26,7 +28,7 @@ export default function CaseStudyPage({ study }: { study: CaseStudy }) {
   return (
     <article className="case" aria-labelledby="case-title">
         <div className="case-bar wrap">
-          <a className="back-link" href={back} data-return={fromMap || fromProject || undefined}>
+          <a className="back-link" href={back} data-return={canReturn || undefined}>
             <ArrowLeft size={15} aria-hidden="true" /> {returnLabel}
           </a>
           <ViewSwitch id="case-view" />
