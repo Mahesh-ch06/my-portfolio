@@ -6,9 +6,9 @@ export const achievements = [
 ]
 
 export const practice = [
-  { skill: 'RAG', project: 'SRU Buddy', route: '/work/sru-buddy', anchor: 'how', note: 'Find the relevant admissions rule in university documents.' },
-  { skill: 'React', project: 'CampusOS', route: '/work/campusos', anchor: 'built', note: 'Update a personal timetable when an elective changes.' },
-  { skill: 'Express', project: 'UniSync', route: '/work/unisync', anchor: 'built', note: 'Route a lost-item claim to the finder for review.' },
+  { skill: 'RAG', project: 'SRU Buddy', route: '/work/sru-buddy', anchor: 'how', note: 'Find an admissions rule in SRU documents.' },
+  { skill: 'React', project: 'CampusOS', route: '/work/campusos', anchor: 'built', note: 'Update the timetable for a new elective.' },
+  { skill: 'Express', project: 'UniSync', route: '/work/unisync', anchor: 'built', note: 'Send a claim to the finder for review.' },
 ]
 
 export const credential = 'Microsoft Certified: Azure AI Fundamentals (AI-900)'

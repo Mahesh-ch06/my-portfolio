@@ -6,11 +6,13 @@ import { href, useRouter } from '../lib/router'
 
 export default function Leadership() {
   const { origin } = useRouter()
+  const fromAbout = origin === 'reply-link-team' || origin === 'club-story'
+  const back = fromAbout ? '/#about' : '/#pin-club'
   return (
     <article className="case leadership" aria-labelledby="leadership-title">
       <div className="case-bar wrap">
-        <a className="back-link" data-return={origin === 'pin-club' || undefined} href={href('/#pin-club')}>
-          <ArrowLeft size={15} aria-hidden="true" /> Back to campus
+        <a className="back-link" data-return={fromAbout || origin === 'pin-club' || undefined} href={href(back)}>
+          <ArrowLeft size={15} aria-hidden="true" /> {fromAbout ? 'Back to About' : 'Back to campus'}
         </a>
       </div>
       <header className="case-hero wrap story-hero" data-kind="club">

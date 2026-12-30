@@ -116,7 +116,9 @@ export function RouterProvider({
     if (target !== window.location.pathname + window.location.search + window.location.hash) {
       remember(trigger)
       const origin = next === current ? window.history.state?.origin : trigger?.id
-      window.history.pushState({ origin }, '', target)
+      // A case study may open at a specific section, such as #validation.
+      // Only a direct arrival from another route can go back in one step.
+      window.history.pushState({ origin, fromRoute: next !== current }, '', target)
     }
     if (next === current) {
       if (!scrollToHash(url.hash)) focusMain()
@@ -169,7 +171,7 @@ export function RouterProvider({
       if (BASE && !url.pathname.startsWith(BASE)) return
       if (/\.(pdf|png|jpe?g|webp|svg|txt|xml)$/i.test(url.pathname)) return
       event.preventDefault()
-      if (anchor.hasAttribute('data-return') && window.history.state?.origin && !window.location.hash) window.history.back()
+      if (anchor.hasAttribute('data-return') && window.history.state?.fromRoute && window.history.state?.origin) window.history.back()
       else navigate(url.href, anchor)
     }
     window.addEventListener('popstate', onPop)
