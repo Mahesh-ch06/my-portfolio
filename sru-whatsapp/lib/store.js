@@ -95,9 +95,12 @@ export function createStore(config, cache, {wait = (ms) => new Promise((done) =>
   return store;
 }
 
-/** The student's SRU Buddy session. It opens their saved details, so it must not be guessable from their number. */
-export const sessionId = (config, waId) => 'wa_'
-  + createHmac('sha256', config.secret).update(`sru-buddy session:${config.phoneId}:${waId}`).digest('base64url');
+/**
+ * The student's SRU Buddy session. It opens their saved details, so it must not be guessable from their number.
+ * `epoch` is how often the number has changed hands.
+ */
+export const sessionId = (config, waId, epoch = 0) => 'wa_'
+  + createHmac('sha256', config.secret).update(`sru-buddy session:${config.phoneId}:${waId}${epoch ? `:${epoch}` : ''}`).digest('base64url');
 
 /** SRU Buddy answers a repeated key with the same answer, so a retry never counts as a second message. */
 export const turnKey = (messageId, part = '') => 'wa_'

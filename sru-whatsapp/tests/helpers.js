@@ -24,12 +24,28 @@ export const failed = (detail) => sse([{type: 'start', conversation_id: 'conv-1'
 
 const KNOWN = {has_resumable_conversation: true};
 
+const PROGRAMMES = [
+  {key: 'btech_cse', name: 'B.Tech Computer Science & Engineering (CSE)', level: 'ug', minimum_percent: 50},
+  {key: 'mba', name: 'MBA', level: 'pg', minimum_percent: 50},
+];
+/** SRU Buddy's calculator in small: it knows two programmes, and its scholarship starts at 60%. */
+export function calculator({program, percent, board}) {
+  const found = /\bcse\b|computer science|btech_cse|సీఎస్ఈ/i.test(program) ? PROGRAMMES[0] : /\bmba\b/i.test(program) ? PROGRAMMES[1] : null;
+  if (!found) return Response.json({status: 'unknown_program'});
+  const scholarship = percent >= 90 ? 30 : percent >= 60 ? 10 : 0;
+  return Response.json({
+    status: 'ok', program_key: found.key, program: found.name, academic_year: '2027-28',
+    semester_1: {items: [{item: 'Tuition', amount: '₹1,19,000'}], total: '₹1,41,500'}, semester_2: {items: [], total: '₹1,21,500'},
+    ...(percent !== undefined && {scholarship_percent: scholarship, scores_considered: [{note: `merit scholarship starts at 60%${board ? ` (${board})` : ''}`}]}),
+  });
+}
+
 /**
  * The bot with stand-ins for WhatsApp, SRU Buddy and Vercel's cache. `buddy` answers each request in turn.
  * The student has chatted before, unless `recovery` is {}. `saves` gives the name SRU Buddy keeps, or null to refuse it.
  * With `queued`, messages wait in `jobs` until `run` hands one to the worker.
  */
-export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(), graph, recovery = KNOWN, saves = (name) => name,
+export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(), graph, recovery = KNOWN, saves = (name) => name, known = {},
   calls = [], queued = false, enqueue, wait = async () => {}} = {}) {
   const asked = [];
   const sent = [];
@@ -37,6 +53,9 @@ export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(
   const work = [];
   const jobs = [];
   const scripts = [];
+  const kept = []; // what was saved on the student's SRU Buddy profile
+  const estimates = [];
+  const searches = [];
   const fetch = async (url, options = {}) => {
     const body = options.body ? JSON.parse(options.body) : null;
     if (url.endsWith('/agent/stream')) {
@@ -45,8 +64,24 @@ export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(
     }
     if (url.endsWith('/recovery-context')) return Response.json(recovery);
     if (url.endsWith('/agent/profile')) {
-      const name = saves(body.name);
-      return name ? Response.json({profile: {name}}) : new Response(null, {status: 422});
+      if (options.method === 'DELETE') {
+        kept.length = 0;
+        return Response.json({status: 'ok', profile: {}});
+      }
+      if (!body) return Response.json({profile: known});
+      const name = body.name === undefined ? undefined : saves(body.name);
+      if (name === null) return new Response(null, {status: 422});
+      kept.push({...body, name});
+      return Response.json({profile: {name, phone: body.phone}, ...(body.lead && {lead_saved: true})});
+    }
+    if (url.endsWith('/agent/programs')) return Response.json({programs: PROGRAMMES});
+    if (url.endsWith('/agent/calculate')) {
+      const session = options.headers['x-session-id'];
+      const mine = kept.filter((one) => one.session_id === session);
+      if (!known.name && !mine.some((one) => one.name) || !known.phone && !mine.some((one) => one.phone)) return new Response(null, {status: 403}); // as SRU Buddy does
+      if (mine.some((one) => one.name === 'Website Visitor')) searches.push(body.program);
+      else estimates.push(body);
+      return calculator(body);
     }
     if (url.endsWith('/agent/language-preferences')) {
       scripts.push(body.preferred_script);
@@ -92,7 +127,7 @@ export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(
   };
   const tap = (option, options) => say({type: 'interactive', interactive: {type: 'button_reply', button_reply: option}}, options);
   const run = (job, delivery = 1) => handlers.work(job, delivery);
-  return {handlers, deliver, scripts, jobs, run, asked, sent, other, cache, post, settle, say, tap};
+  return {handlers, deliver, scripts, kept, estimates, jobs, run, asked, sent, other, cache, post, settle, say, tap};
 }
 
 export const textOf = (message) => message.text?.body ?? message.interactive.body.text;

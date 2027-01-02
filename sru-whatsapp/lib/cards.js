@@ -14,16 +14,12 @@ const TEXT = {
   calculate_fee: ({data = {}}) => semesters([{semester: 1, ...data.semester_1}, {semester: 2, ...data.semester_2}]),
 
   fee_schedule: (card, answer) => TEXT.fee_summary(card, answer),
-  fee_summary: ({data = {}}, answer) => [
-    semesters(data.semesters),
-    !answer.includes(data.payable_confirmed) && `**First-year total: ${data.payable_confirmed}**`,
-    data.payable_after_approval && !answer.includes(data.payable_after_approval)
-      && `Estimated first-year total if your concession is approved: **${data.payable_after_approval}**`,
-  ].filter(Boolean).join('\n\n'),
+  // Fees are shown by semester on WhatsApp, so the cards' yearly totals are left out.
+  fee_summary: ({data = {}}) => semesters(data.semesters),
 
-  fee_breakdown: ({title, items, semesters: split, first_year_total: total, scholarship_note: note}) => [
+  fee_breakdown: ({title, items, semesters: split, scholarship_note: note}) => [
     `**${title}**`,
-    ...(list(split).length ? [semesters(split), total && `**First-year total: ${total}**`] : []),
+    list(split).length && semesters(split),
     !list(split).length && list(items).map((item) => `- ${item.category}: **${item.amount}**${item.frequency ? ` ${item.frequency.toLowerCase()}` : ''}`).join('\n'),
     note,
   ].filter(Boolean).join('\n\n'),

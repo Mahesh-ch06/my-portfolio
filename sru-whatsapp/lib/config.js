@@ -1,4 +1,4 @@
-export const GRAPH = 'https://graph.facebook.com/v27.0';
+const VERSION = 'v27.0';
 const BUDDY = 'https://university-ai-luwe.onrender.com';
 const SITE = 'https://srubuddy.in';
 
@@ -16,6 +16,8 @@ export function readConfig(env = process.env) {
     everyone: env.WHATSAPP_AUDIENCE?.trim().toLowerCase() === 'everyone',
     buddyUrl: (env.BUDDY_API_URL?.trim() || BUDDY).replace(/\/+$/, ''),
     siteUrl: (env.BUDDY_SITE_URL?.trim() || SITE).replace(/\/+$/, ''), // where SRU Buddy's pictures are
+    buddyKey: env.BUDDY_SERVICE_API_KEY?.trim() || '',
+    graph: `https://graph.facebook.com/${/^v\d{1,3}\.\d$/.test(env.WHATSAPP_GRAPH_API_VERSION?.trim()) ? env.WHATSAPP_GRAPH_API_VERSION.trim() : VERSION}`,
   };
   const issues = [];
   if (!config.verifyToken) issues.push('WHATSAPP_VERIFY_TOKEN is missing');

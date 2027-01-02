@@ -83,7 +83,7 @@ test('fee cards show the semester split SRU Buddy calculated', () => {
     {semester: 1, total: '₹1,41,500', items: [{item: 'Tuition', amount: '₹1,19,000'}]}, {semester: 2, total: '₹1,21,500', items: []},
   ]}};
   assert.equal(toWhatsApp(cardText(card, 'In all ₹2,63,000')), '*Semester 1 · ₹1,41,500*\n• Tuition: ₹1,19,000\n\n*Semester 2 · ₹1,21,500*');
-  assert.match(cardText(card, ''), /First-year total: ₹2,63,000/);
+  assert.ok(!cardText(card, '').includes('2,63,000')); // semester fees only, never a yearly total
 });
 
 test('syllabus, event and fee chart cards become text', () => {

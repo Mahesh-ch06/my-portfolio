@@ -69,7 +69,7 @@ function miss(check, replies) {
   if ('count' in check) return replies.filter((one) => one.type !== 'image').length === check.count ? null : `${replies.length} replies`;
   if ('picture' in check) return replies.some((one) => one.type === 'image') === check.picture ? null : `picture: ${!check.picture}`;
   if (check.link) return replies.some((one) => one.interactive?.action.parameters?.display_text === check.link) ? null : 'no link button';
-  const asks = {number: () => options.some((one) => /^y\|\d{10}$/.test(one.id)), name: () => options.some((one) => one.id.startsWith('y|')), call: () => options.some((one) => one.id.startsWith('c|'))};
+  const asks = {name: () => options.some((one) => /^[ny]\|/.test(one.id) && ['Mahesh', 'Sita'].includes(one.title)), call: () => options.some((one) => one.id.startsWith('c|'))};
   return asks[check.asks]() ? null : `does not ask for the ${check.asks}`;
 }
 
@@ -142,7 +142,7 @@ async function play(scenario, index) {
   const make = (message) => { count += 1; last = {id: `wamid.${RUN}.${index}.${count}`, ...message}; return last; };
 
   start();
-  if (scenario.student) {
+  if (scenario.student && scenario.student !== 'new') {
     await globalThis.fetch(`${BUDDY}/api/v1/agent/profile`, {
       method: 'PUT', headers: {'content-type': 'application/json'},
       body: JSON.stringify({session_id: sessionId(config, people[0]), name: 'Mahesh', ...(scenario.student === 'saved' && {phone: people[0].slice(2)})}),

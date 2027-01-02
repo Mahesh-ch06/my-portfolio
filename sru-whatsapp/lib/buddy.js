@@ -2,6 +2,7 @@ import {log} from './config.js';
 
 const ATTEMPT_MS = 100_000; // the server can need most of a minute to wake up
 const ATTRIBUTION = {placement: 'whatsapp', utm_source: 'whatsapp', utm_medium: 'chat'};
+const DESK = '8331004040'; // SR University's own published number for campus visits
 export const MAX_MESSAGE = 1000;
 
 /** SRU Buddy's events are "data: {json}" lines. Comment lines only keep the connection open. */
@@ -17,7 +18,10 @@ async function* events(body) {
   if (pending.startsWith('data:')) yield JSON.parse(pending.slice(5));
 }
 
-export function createBuddy(config, {fetch = globalThis.fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms))} = {}) {
+export function createBuddy(config, {fetch: call = globalThis.fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms))} = {}) {
+  // With a service key, SRU Buddy can tell this service from a stranger's script. It is sent nowhere else.
+  const fetch = (url, options) => call(url, config.buddyKey ? {...options, headers: {...options.headers, 'x-buddy-service-key': config.buddyKey}} : options);
+
   async function attempt(request) {
     const response = await fetch(`${config.buddyUrl}/api/v1/agent/stream`, {
       method: 'POST',
@@ -36,6 +40,17 @@ export function createBuddy(config, {fetch = globalThis.fetch, wait = (ms) => ne
       if (event.type === 'error') return {notice: event.detail, conversation}; // wording meant for the student
     }
     throw new Error('ended early');
+  }
+
+  async function profile(body) {
+    try {
+      const response = await fetch(`${config.buddyUrl}/api/v1/agent/profile`, {
+        method: 'PUT', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(ATTEMPT_MS),
+      });
+      return response.ok ? await response.json() : null;
+    } catch {
+      return null;
+    }
   }
 
   return {
@@ -71,18 +86,70 @@ export function createBuddy(config, {fetch = globalThis.fetch, wait = (ms) => ne
       }
     },
 
-    /** Saves the student's name, as the website's form does. Gives it back as saved, or null when it isn't a name. */
-    async saveName(session, name) {
+    /** The name and number SRU Buddy has for this student, so that a returning student is never asked again. */
+    async known(session) {
       try {
-        const response = await fetch(`${config.buddyUrl}/api/v1/agent/profile`, {
-          method: 'PUT',
-          headers: {'content-type': 'application/json'},
-          body: JSON.stringify({session_id: session, name}),
-          signal: AbortSignal.timeout(ATTEMPT_MS),
+        const response = await fetch(`${config.buddyUrl}/api/v1/agent/profile`, {headers: {'x-session-id': session}, signal: AbortSignal.timeout(ATTEMPT_MS)});
+        return response.ok ? (await response.json()).profile || {} : {};
+      } catch {
+        return {};
+      }
+    },
+
+    /** Saves the student's name, as the website's form does. Gives it back as saved, or null when it isn't a name. */
+    saveName: (session, name) => profile({session_id: session, name}).then((saved) => saved?.profile?.name || null),
+
+    /** The WhatsApp number goes onto the student's own profile, so they never have to type it. It asks for nothing. */
+    savePhone: (session, phone) => profile({session_id: session, phone}).then((saved) => Boolean(saved?.profile?.phone)),
+
+    /** The student agreed to hear from admissions. SRU Buddy makes them a lead in the CRM, with that consent. */
+    async share(session, {name, phone, conversation}) {
+      const saved = await profile({session_id: session, ...(name && {name}), phone, lead: {
+        reason: 'whatsapp', consent: true, conversation_id: conversation || null, attribution: ATTRIBUTION,
+      }});
+      return Boolean(saved?.lead_saved);
+    },
+
+    /** Forgets the student behind this session, when a number has changed hands. */
+    async forget(session) {
+      try {
+        const response = await fetch(`${config.buddyUrl}/api/v1/agent/profile`, {method: 'DELETE', headers: {'x-session-id': session}, signal: AbortSignal.timeout(20_000)});
+        return response.ok;
+      } catch {
+        return false;
+      }
+    },
+
+    /**
+     * SRU Buddy's own calculator. With `percent` it gives the scholarship and the semester fees. It also finds the
+     * programme in free text such as "join cse", which is how the bridge knows a course without a list of its own.
+     * Gives {status: 'ok', ...}, {status: 'unknown_program'}, or null when it could not say.
+     */
+    async estimate(session, {program, percent, board}) {
+      try {
+        const response = await fetch(`${config.buddyUrl}/api/v1/agent/calculate`, {
+          method: 'POST',
+          headers: {'content-type': 'application/json', 'x-session-id': session},
+          body: JSON.stringify({program: program.slice(0, 200), ...(percent !== undefined && {percent}), ...(board && {board})}),
+          signal: AbortSignal.timeout(20_000),
         });
-        return response.ok ? (await response.json()).profile?.name || null : null;
+        if (response.status === 403) return {status: 'details_needed'};
+        return response.ok ? await response.json() : null;
       } catch {
         return null;
+      }
+    },
+
+    /** A session of the bridge itself, for finding a programme before the student has given a name. Never for a price. */
+    introduce: (session) => profile({session_id: session, name: 'Website Visitor', phone: DESK}).then(Boolean),
+
+    /** Every programme with its level and the published minimum percentage. */
+    async programmes() {
+      try {
+        const response = await fetch(`${config.buddyUrl}/api/v1/agent/programs`, {signal: AbortSignal.timeout(20_000)});
+        return response.ok ? (await response.json()).programs || [] : [];
+      } catch {
+        return [];
       }
     },
 

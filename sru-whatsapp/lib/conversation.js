@@ -2,15 +2,24 @@ import {log} from './config.js';
 import {MAX_MESSAGE} from './buddy.js';
 import {cardLink, cardOptions, cardPicture, cardText, isUnknown} from './cards.js';
 import {toWhatsApp} from './format.js';
-import {greetedIn, indianMobile, isConsent, isGreeting, isRefusal, isStop, isTopic, isYes, nameFrom, properName, read, scriptOf} from './input.js';
+import {
+  greetedIn, indianMobile, isConsent, isGreeting, isRefusal, isSomeoneElse, isStart, isStop, isThanks, isTopic, nameFrom, properName, read, scriptOf,
+} from './input.js';
+import {createJourney, wantOf} from './journey.js';
 import {compose, openMenu} from './menu.js';
+import {isUpset, sentimentOf, topicOf, wasUnanswered} from './rules.js';
 import {sessionId, turnKey} from './store.js';
 import {fill, strings} from './strings.js';
 
 const TYPING_MS = 20_000; // WhatsApp hides "typing…" after 25 seconds
 const HOUR = 3_600_000;
+const AWAY = 12 * HOUR; // after this long, "hi" is a return and not part of the same chat
 const PER_HOUR = 60; // messages answered for one student, so that nobody uses up SRU Buddy's limit for everyone
 const NAME_SAVED = {message: 'Name saved', source: 'button', extra: {contact_action: 'name_saved'}}; // as the website's form
+const OWN_NAME = /^(?:(?:hi|hello|hey)[\s,!.]+)?(?:my name(?: is|'s|’s)?|naa? peru|mera naam|నా పేరు|मेरा नाम)\s+/iu;
+const ASKS_NAME = /\b(?:why|what for|enduku|kyu?n|kyon)\b.{0,30}\b(?:name|peru|naam)\b|\b(?:name|peru|naam)\b.{0,15}\b(?:why|enduku|kyu?n|kyon|necessary|needed|compulsory|mandatory)\b|పేరు\s+ఎందుకు|ఎందుకు.{0,20}పేరు|नाम\s+क्यों|क्यों.{0,20}नाम/iu;
+const ASKS_NUMBER = /\b(?:how|where|why|who)\b.{0,25}\b(?:get|got|have|know|find|gave|store|sav\w+)\b.{0,15}\bmy (?:phone |mobile |whatsapp )?(?:number|contact)\b|\bna number\b.{0,20}\b(?:ela|ekkada)\b|నా నంబర్.{0,20}(?:ఎలా|ఎక్కడ)|मेरा नंबर.{0,20}(?:कैसे|कहाँ|कहां)/iu;
+const SKIPS = /^(?:skip|skip (?:it|this)|i (?:do ?n[o'’]?t|don.t|won.t|will not) (?:want to |wish to )?(?:tell|say|share|give)\b.{0,20}|no name|later|cheppanu|చెప్పను|नहीं बताऊ\S*)[\s.!]*$/iu;
 const spaced = (phone) => `${phone.slice(0, 5)} ${phone.slice(5)}`;
 
 /** The turn could not be finished now. The queue brings the message back a little later. */
@@ -21,13 +30,28 @@ class Later extends Error {
 /**
  * One chat turn. SRU Buddy decides every answer. This only carries the message over, shows the answer the WhatsApp
  * way, and does what its website does in the browser: it welcomes someone new, saves the name and asks a held question
- * again, sends the home state as a choice, collects consent for a call, and says when a counsellor takes it.
+ * again, sends the home state as a choice, collects consent for a call, and says when a counsellor takes it. The steps
+ * from a course to a scholarship estimate are in journey.js.
+ *
+ * The store may also have `silent(waId)` (a person answers this chat now), `learn(waId, facts)` (what this turn showed
+ * about the student) and `forget(waId)` (the number has changed hands).
  */
-export function createConversation({config, store, buddy, whatsapp, wait = (ms) => new Promise((done) => setTimeout(done, ms))}) {
+export function createConversation({config, store, buddy, whatsapp, wait = (ms) => new Promise((done) => setTimeout(done, ms)), follow = null}) {
   const queues = new Map();
+  const silent = async (waId) => Boolean(await store.silent?.(waId));
+
+  /**
+   * WhatsApp already shows whose number this is, so it goes onto the student's SRU Buddy profile before the first
+   * question. The chat never asks for it. Saving it requests no call and agrees to nothing.
+   */
+  async function shareNumber(chat) {
+    const phone = indianMobile(chat.waId);
+    if (!chat.state.numbered && phone && await buddy.savePhone(chat.session, phone)) chat.state.numbered = true;
+  }
 
   async function turn(chat, {message, source, extra, part}) {
     const started = Date.now();
+    await shareNumber(chat);
     if (source === 'typed') await followScript(chat, message);
     const result = await buddy.ask({
       session: chat.session, conversation: chat.state.conversation, message, source, extra, key: turnKey(chat.messageId, part),
@@ -36,6 +60,7 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
     chat.unreachable = !result.done && !result.notice;
     if (result.conversation) chat.state.conversation = result.conversation;
     if (result.done?.language) chat.state.language = result.done.language;
+    if (result.done?.profile?.name) chat.state.name = result.done.profile.name;
     return result;
   }
 
@@ -49,59 +74,115 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
   const wording = (chat) => strings(chat.state.language);
   const say = (chat, text, options = []) => compose(text, options, wording(chat), chat.state);
 
-  // ---- Someone new ----
+  /** The first reply of all says who is answering, whatever the student began with. */
+  const opening = (chat, text, options) => say(chat, chat.first && !/SRU Buddy/.test(text) ? `${wording(chat).intro}\n\n${text}` : text, options);
 
-  /** The answer to a first "hi". The student can tap the name WhatsApp shares, type another, or just ask something. */
+  const journey = createJourney({config, buddy, say: opening, wording, shareNumber});
+
+  // ---- Greetings and names ----
+
+  const starters = (words) => [
+    {label: words.programmes, id: `y|${words.programmesAsk}`},
+    {label: words.fees, id: 'j|fees'},
+    {label: words.placements, id: `y|${words.placementsAsk}`},
+  ];
+
+  /** The answer to a first "hi": who this is, and where to begin. The name is asked for once it is useful. */
   function welcome(chat, text) {
-    chat.state.language = greetedIn(text);
-    chat.state.naming = true;
+    chat.state.language = greetedIn(text) || chat.state.language;
     const words = wording(chat);
-    return say(chat, `${words.welcome}\n\n${words.askName}`, chat.name ? [{label: chat.name, id: `n|${chat.name}`}] : []);
+    return say(chat, fill(words.hello, {name: chat.state.name ? ` ${chat.state.name}` : ''}), starters(words));
+  }
+
+  /** "Hi" from someone who was here before. It picks up where the chat stopped. */
+  function welcomeBack(chat, text) {
+    chat.state.language = greetedIn(text) || chat.state.language;
+    const words = wording(chat);
+    const {name, topic, programme} = chat.state;
+    const greeting = {name: name ? `, ${name}` : ''};
+    if (!topic && !programme) return say(chat, fill(words.backPlain, greeting), starters(words));
+    const own = ['scholarships', 'fees', 'placements', 'eligibility', 'application'].includes(topic);
+    const about = programme && (own || !topic || topic === 'programmes')
+      ? [programme.course, own && (topic === 'application' ? words.topics.application.replace(/^your /, '') : words.topics[topic])].filter(Boolean).join(' ')
+      : words.topics[topic] || topic;
+    return say(chat, fill(words.back, {...greeting, topic: about}), [
+      {label: words.continueIt, id: 'j|continue'},
+      {label: words.exploreCourses, id: `y|${words.programmesAsk}`},
+      {label: words.counsellor, id: 't|Talk to a counsellor'},
+    ]);
+  }
+
+  /** Goes on with what the chat was last about. */
+  async function resume(chat) {
+    const {topic, programme, estimated} = chat.state;
+    if (programme && estimated !== programme.key && (!topic || ['scholarships', 'programmes', 'eligibility'].includes(topic))) return journey.begin(chat, 'scholarship');
+    const about = [programme?.ask, topic !== 'programmes' && topic].filter(Boolean).join(' ') || 'SR University';
+    return ask(chat, {message: `Tell me more about ${about}`, source: 'button'});
   }
 
   /** Null when SRU Buddy doesn't accept it as a name, so the message is answered like any other. */
   async function meet(chat, name) {
     const saved = await buddy.saveName(chat.session, name);
     if (!saved) return null;
+    chat.state.name = saved;
+    chat.facts.name = saved;
+    const met = fill(wording(chat).met, {name: saved});
+    const {waiting} = chat.state;
+    if (!waiting) return (await journey.introduced(chat)) || opening(chat, met, starters(wording(chat)));
+    // A question was put aside for the name. It is answered now, without having to be asked again.
+    delete chat.state.waiting;
+    delete chat.state.step;
+    const {held, ...request} = waiting;
+    const result = await withNumber(chat, await turn(chat, held ? {...request, part: 'held'} : {...NAME_SAVED, part: 'named'}));
+    chat.asked = request.message;
+    return show(chat, result, saved && result.done?.answer?.includes(saved) ? '' : met.split('\n\n')[0]);
+  }
+
+  /** "Why do you need my name?" and "how do you have my number?" get a straight answer, and "skip" is respected. */
+  function aboutDetails(chat, text) {
     const words = wording(chat);
-    // SRU Buddy takes the language of typed messages only, so these count as typed
-    return say(chat, fill(words.met, {name: saved}), [
-      {label: words.programmes, id: `y|${words.programmesAsk}`},
-      {label: words.fees, id: `y|${words.feesAsk}`},
-      {label: words.placements, id: `y|${words.placementsAsk}`},
-    ]);
+    if (ASKS_NUMBER.test(text)) return say(chat, words.whyNumber);
+    if (chat.state.step !== 'name') return null;
+    if (ASKS_NAME.test(text)) return say(chat, words.whyName, nameTap(chat));
+    if (!SKIPS.test(text) && !isRefusal(text)) return null;
+    for (const open of ['step', 'then', 'waiting']) delete chat.state[open];
+    return say(chat, words.noName, starters(words).filter((one) => one.id !== 'j|fees'));
+  }
+
+  const nameTap = (chat) => (chat.name ? [{label: chat.name, id: `n|${chat.name}`}] : []);
+
+  /** SRU Buddy needs the number for this after all, for instance because it was asleep before. It gets it unasked. */
+  async function withNumber(chat, result) {
+    const phone = indianMobile(chat.waId);
+    // With a number saved, the question is for another one: "change my number"
+    return phone && contactForm(result.done)?.missing?.[0] === 'phone' && !result.done.profile?.phone ? turn(chat, {message: phone, source: 'typed', part: 'number'}) : result;
+  }
+
+  /** The phone has a new owner, or is shared. The next person starts with a clean page. */
+  async function someoneElse(chat) {
+    await buddy.forget(chat.session);
+    const {language, script} = chat.state;
+    chat.state = {language, script, step: 'name'};
+    chat.forgotten = true;
+    return say(chat, wording(chat).newPerson);
   }
 
   // ---- Questions ----
 
   async function ask(chat, request) {
-    let result = await turn(chat, request);
-    let form = contactForm(result.done);
-    const nameless = form && form !== result.done.name_invitation && form.missing?.[0] === 'name';
-    if (nameless && chat.name && !chat.state.introduced) {
-      // SRU Buddy has asked for the name in passing and now waits for it. WhatsApp knows it, so the answer comes at
-      // once. "Call me Ravi" corrects it at any time.
-      chat.state.introduced = true;
-      if (await buddy.saveName(chat.session, chat.name)) {
-        result = await turn(chat, form.held ? {...request, part: 'named'}
-          : {...NAME_SAVED, part: 'named'});
-        form = contactForm(result.done);
-      }
+    const result = await withNumber(chat, await turn(chat, request));
+    const form = contactForm(result.done);
+    chat.done = result.done || null;
+    chat.asked = request.message;
+    if (form?.missing?.[0] === 'name' && (form.held || form !== result.done.name_invitation)) {
+      // SRU Buddy answers this once it knows the name. One short question, and the answer follows by itself.
+      const {message, source, extra} = request;
+      Object.assign(chat.state, {step: 'name', waiting: {message, source, ...(extra && {extra}), held: Boolean(form.held)}});
+      const words = wording(chat);
+      return opening(chat, words.own ? words.askNameFirst : toWhatsApp([result.done.answer, form.prompt].filter(Boolean).join('\n\n')), nameTap(chat));
     }
-    const {held} = chat.state;
-    let lead = '';
-    if (form?.held) {
-      chat.state.held = {message: request.message, source: request.source, extra: request.extra};
-    } else if (result.done && !form) {
-      delete chat.state.held;
-      if (held && result.done.profile?.name) {
-        // SRU Buddy has only greeted them by name. The question it put aside still needs its answer.
-        const greeting = toWhatsApp(result.done.answer).split(/(?<=[.!।])\s|\n/)[0];
-        lead = greeting.includes('?') ? '' : greeting;
-        result = await turn(chat, {...held, part: 'held'});
-      }
-    }
-    return show(chat, result, lead);
+    if (result.done?.profile?.name) delete chat.state.waiting;
+    return show(chat, result, chat.upset ? wording(chat).sorry : '');
   }
 
   const contactForm = (done) => (done?.cards || []).find((card) => card?.type === 'contact_details_form')
@@ -123,12 +204,12 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
     for (const card of cards.filter(isUnknown)) log('card_not_shown', {type: String(card.type).replace(/\W/g, '').slice(0, 40)});
     let answer = done.answer || '';
     if (chat.first && !/SRU Buddy/.test(answer)) {
-      lead = words.intro;
+      lead = [words.intro, lead].filter(Boolean).join('\n\n');
       answer = answer.replace(/^(?:hello|hi|hey)\b[^\n.?]{0,20}!?\s*(?:\n|$)/i, '');
     }
 
     const form = contactForm(done);
-    const compulsory = cards.includes(form); // the name and number come before anything else
+    const compulsory = cards.includes(form); // SRU Buddy needs this detail before anything else
     let options = compulsory ? [] : cards.flatMap((card) => cardOptions(card, words));
     if (!options.length && !compulsory) options = chips(done);
     const update = cards.find((card) => card.type === 'counsellor_update');
@@ -155,24 +236,19 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
 
     if (form) {
       if (form.prompt && !answer.includes(form.prompt)) parts.push(toWhatsApp(form.prompt));
-      const [missing] = form.missing || [];
-      const phone = indianMobile(chat.waId);
       // Beside the question "may I know your name?", the name comes first and only a couple of topics follow.
-      if (missing === 'name') chat.state.nameAsked = true;
-      if (missing === 'name' && chat.name) options = [{label: chat.name, id: `y|${chat.name}`}, ...options.slice(0, 2)];
-      if (missing === 'phone' && phone) {
-        parts.push(words.privacy);
-        options.unshift({label: fill(words.useNumber, {number: spaced(phone)}), id: `y|${phone}`});
-        chat.state.numberOffered = true;
-      }
+      if (form.missing?.[0] === 'name') chat.state.nameAsked = true;
+      if (form.missing?.[0] === 'name' && chat.name) options = [{label: chat.name, id: `y|${chat.name}`}, ...options.slice(0, 2)];
     }
+    if (chat.upset && !form && !live && options.length < 3) options = [...options, {label: words.counsellor, id: 't|Talk to a counsellor'}];
     const text = parts.filter(Boolean).join('\n\n');
     if (!text && !options.length) return say(chat, words.unavailable);
     const preview = cards.some((card) => card.type === 'video_recommendations');
     return [...pictures, ...compose(text, options, words, chat.state, {preview, link})];
   }
 
-  const chips = (done) => (done.suggestions || []).map((send) => ({label: done.suggestion_labels?.[send] || send, id: `t|${send}`}));
+  // "Continue my fee estimate" is the website's own way back into its form
+  const chips = (done) => (done.suggestions || []).filter((send) => !/^↩/.test(send)).map((send) => ({label: done.suggestion_labels?.[send] || send, id: `t|${send}`}));
 
   // ---- A call from a counsellor. Nothing is requested until the student has seen the name, number and question. ----
 
@@ -236,9 +312,12 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
     const rest = id.slice(2);
     const words = wording(chat);
     switch (id[1] === '|' ? kind : '') {
-      case 't': return ask(chat, {message: rest, source: 'button'});
+      case 't': return (/^(?:calculate|check)\b/i.test(rest) && wantOf(rest) === 'scholarship' && await journey.typed(chat, rest)) || ask(chat, {message: rest, source: 'button'});
       case 'y': return ask(chat, {message: rest, source: 'typed'});
       case 'n': return (await meet(chat, rest)) || ask(chat, {message: rest, source: 'typed'});
+      case 'j': return first === 'continue' ? resume(chat)
+        : (await journey.tap(chat, first)) || ask(chat, {message: first === 'fees' ? 'Fees and scholarships' : 'Check my scholarship', source: 'button'});
+      case 'o': return journey.agree(chat, first === 'yes');
       case 'm': {
         const menu = chat.state.menus?.[first];
         return menu ? openMenu(menu, words, chat.state) : ask(chat, {message: second || title, source: 'typed'});
@@ -248,6 +327,7 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
         : {message: words.later, source: 'button', extra: {home_state: {choice: 'later'}}});
       case 'c': {
         delete chat.state.offer;
+        chat.facts.call = true;
         return ask(chat, {
           message: 'Request a counsellor update', source: 'button',
           extra: {counsellor_update: {
@@ -272,21 +352,41 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
   async function answer(chat, input) {
     const words = wording(chat);
     if (input.unsupported) return say(chat, words[input.unsupported]);
-    const {naming, numberOffered, confirming, nameAsked} = chat.state;
-    for (const question of ['naming', 'numberOffered', 'confirming', 'nameAsked']) delete chat.state[question];
+    const {step, confirming, nameAsked} = chat.state;
+    for (const question of ['confirming', 'nameAsked']) delete chat.state[question];
     if (input.tap) return tap(chat, input.tap, input.title);
-    if (isStop(input.text)) return say(chat, words.stopped);
-    if (chat.first && isGreeting(input.text)) return welcome(chat, input.text);
-    const name = naming && nameFrom(input.text);
+    const {text} = input;
+    if (isStop(text)) {
+      chat.state.consent = 'withdrawn';
+      chat.facts.consent = 'withdrawn';
+      delete chat.state.step;
+      return say(chat, words.stopped);
+    }
+    if (isStart(text) && (['refused', 'withdrawn'].includes(chat.state.consent) || !isGreeting(text))) return journey.agree(chat, true);
+    if (isSomeoneElse(text, chat.state.name)) return someoneElse(chat);
+    if (isGreeting(text)) {
+      if (chat.first) return welcome(chat, text);
+      if (chat.away) return welcomeBack(chat, text);
+    }
+    const told = aboutDetails(chat, text);
+    if (told) return told;
+    const name = (step === 'name' || OWN_NAME.test(text)) && nameFrom(text);
+    if (name && OWN_NAME.test(text)) chat.state.language = greetedIn(text) || chat.state.language;
     const met = name && await meet(chat, name);
     if (met) return met;
+    if (step === 'name') delete chat.state.step;
+    delete chat.state.waiting;
+    if (isThanks(text) && !step && !confirming && !chat.state.asked && chat.state.name && (chat.state.consent || 'unknown') === 'unknown') {
+      return journey.updates(chat, fill(words.youAreWelcome, {name: chat.state.name}));
+    }
     if (confirming && isConsent(input.text)) return tap(chat, confirming);
     if (confirming && isRefusal(input.text)) return tap(chat, `d|${chat.state.offer.id}`);
-    if (nameAsked && chat.name && isTopic(input.text) && await buddy.saveName(chat.session, chat.name)) {
-      // SRU Buddy waits for a name and would greet "Events". The WhatsApp name settles that, and then it can answer.
-      await turn(chat, {...NAME_SAVED, part: 'settled'});
-    }
-    if (numberOffered && isYes(input.text)) return ask(chat, {message: indianMobile(chat.waId), source: 'typed'});
+    // SRU Buddy waits for a name and would greet "Events". As a sentence it is a question again.
+    if (nameAsked && isTopic(text)) return ask(chat, {message: `Tell me about ${text}`, source: 'typed'});
+    const stepped = confirming || nameAsked || chat.state.awaiting ? null : await journey.typed(chat, text);
+    if (stepped) return stepped;
+    chat.upset = isUpset(text) && Date.now() - (chat.state.sorryAt || 0) > 6 * HOUR;
+    if (chat.upset) chat.state.sorryAt = Date.now();
     return callDetail(chat, input.text) || ask(chat, {message: input.text.slice(0, MAX_MESSAGE), source: 'typed'});
   }
 
@@ -308,14 +408,30 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
   // ---- One message, from start to finish ----
 
   async function open(waId, profileName, messageId) {
-    const session = sessionId(config, waId);
-    const chat = {waId, session, messageId, name: properName(profileName), state: await store.load(waId), buddyMs: 0};
-    if (!chat.state) {
-      const known = await buddy.recover(session);
-      chat.state = {conversation: known.conversation || null};
+    const state = await store.load(waId);
+    const session = sessionId(config, waId, state?.epoch);
+    const chat = {waId, session, messageId, name: properName(profileName), state, buddyMs: 0, facts: {}, tells: [], topic: null};
+    if (!state || (!state.conversation && !state.lastAt)) {
+      // Nothing is kept about this chat. SRU Buddy may still know the student, for instance from before this service.
+      const [known, {name, phone}] = await Promise.all([buddy.recover(session), buddy.known(session)]);
+      chat.state = {...state, conversation: known.conversation || null, ...(name && {name}), ...(phone && {numbered: true})};
       chat.first = !known.returning;
     }
+    chat.away = !chat.first && Date.now() - (chat.state.lastAt || 0) > AWAY;
     return chat;
+  }
+
+  /** What this turn showed about the student, for the CRM and the reports. Nothing here changes the answer. */
+  function lesson(chat, input) {
+    const said = input.text || input.title || '';
+    const profile = chat.done?.profile || {};
+    const topic = chat.topic || topicOf(chat.asked || said, chat.done?.cards);
+    if (topic && !isGreeting(said)) chat.state.topic = topic;
+    return {
+      ...chat.facts, topic, profile, language: chat.state.language || null, sentiment: input.tap ? null : sentimentOf(said),
+      asked: Boolean(chat.asked), unanswered: Boolean(chat.asked) && wasUnanswered(chat.done), forgotten: Boolean(chat.forgotten),
+      person: topic === 'counsellor' && Boolean(chat.asked) && (/counsell?or|call me|talk to/i.test(chat.asked) || Boolean(chat.call)),
+    };
   }
 
   /** `last` and `lastSend` are false while the queue can bring the message back, so a passing fault is waited out. */
@@ -324,6 +440,10 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
     if (!input) return null;
     const ref = store.ref(message.id);
     if (!(await store.claim(message.id, delivery > 1))) return log('duplicate', {ref});
+    if (await silent(waId)) {
+      await store.finish(message.id);
+      return log('left_to_staff', {ref});
+    }
     const started = Date.now();
     whatsapp.typing(message.id);
     const typing = setInterval(() => whatsapp.typing(message.id), TYPING_MS);
@@ -335,23 +455,34 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
       const kind = input.tap ? 'tap' : input.unsupported || 'text';
       log('reply_ready', {ref, kind, delivery, buddy_ms: chat.buddyMs, ms: Date.now() - started});
       clearInterval(typing);
+      if (await silent(waId)) { // someone took the chat over while the answer was being written
+        await store.finish(message.id);
+        return log('left_to_staff', {ref});
+      }
 
       const wanted = replies.filter((one) => !one.extra).length;
       let sent = 0;
-      for (const {extra, ...reply} of replies) {
-        const outcome = await whatsapp.send(waId, reply, ref);
+      for (const [part, {extra, ...reply}] of replies.entries()) {
+        const outcome = await whatsapp.send(waId, reply, ref, {messageId: message.id, part});
         if (outcome === 'busy' && !extra && !sent && !lastSend) throw new Later('WhatsApp');
         if (outcome === 'sent' && !extra) sent += 1;
       }
+      const facts = lesson(chat, input);
+      chat.state.lastAt = Date.now();
       await store.save(waId, chat.state);
+      await store.learn?.(waId, facts, message.id);
       await store.finish(message.id);
       log(sent === wanted ? 'submitted' : 'not_submitted', {ref, messages: `${sent}/${wanted}`, ms: Date.now() - started});
-      return chat.call?.status === 'waiting' ? () => followCall(chat, ref) : null;
+      for (const [index, one] of chat.tells.entries()) await tell(chat, one, index);
+      if (chat.call?.status !== 'waiting') return null;
+      const call = {waId, session: chat.session, language: chat.state.language || null, call: chat.call, ref};
+      return follow ? follow(call) : () => followCall(call);
     } catch (error) {
       const again = !last || (error instanceof Later && !lastSend);
       log(again ? 'will_retry' : 'turn_failed', {ref, delivery, reason: error instanceof Later ? error.message.replace(' ', '_') : error.name});
       if (again) throw error;
-      await whatsapp.send(waId, {type: 'text', text: {body: strings().error}}, ref);
+      await whatsapp.send(waId, {type: 'text', text: {body: strings().error}}, ref, {messageId: message.id, part: 'error'});
+      await store.finish(message.id);
       return null;
     } finally {
       clearInterval(typing);
@@ -359,30 +490,47 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
     }
   }
 
-  /** "Talk to a counsellor" rings in SRU Buddy's staff console. Says whether someone took it, as the website does. */
-  async function followCall(chat, ref) {
-    const words = wording(chat);
-    for (let tries = Math.ceil(((chat.call.wait_seconds || 30) + 15) / 4); tries > 0; tries -= 1) {
+  /** Tells SRU Buddy what the student gave in a step of ours. Its answer is not shown: the student has had theirs. */
+  async function tell(chat, {message, source}, index) {
+    const {done, conversation} = await buddy.ask({
+      session: chat.session, conversation: chat.state.conversation, message, source, key: turnKey(chat.messageId, `told${index}`),
+    });
+    if (!done && !conversation) return;
+    chat.state.conversation = conversation || chat.state.conversation;
+    await store.save(chat.waId, chat.state);
+  }
+
+  /** "Talk to a counsellor" rings in SRU Buddy's staff console. The words for how it went, or null while it rings. */
+  async function callUpdate({session, language, call: {request_id: request, phone_last4: last = ''}}) {
+    const call = await buddy.call(session, request);
+    if (!call || call.status === 'waiting') return null;
+    const words = strings(language);
+    const last4 = call.phone_last4 || last;
+    return {status: String(call.status).replace(/\W/g, '').slice(0, 20), text: call.status === 'accepted'
+      ? fill(call.counsellor ? words.callingNamed : words.calling, {last4, counsellor: call.counsellor})
+      : fill(words.allBusy, {last4})};
+  }
+
+  /** Says whether someone took the call, as the website does. */
+  async function followCall(job) {
+    for (let tries = Math.ceil(((job.call.wait_seconds || 30) + 15) / 4); tries > 0; tries -= 1) {
       await wait(4000);
-      const call = await buddy.call(chat.session, chat.call.request_id);
-      if (!call || call.status === 'waiting') continue;
-      const last4 = call.phone_last4 || chat.call.phone_last4 || '';
-      const text = call.status === 'accepted'
-        ? fill(call.counsellor ? words.callingNamed : words.calling, {last4, counsellor: call.counsellor})
-        : fill(words.allBusy, {last4});
-      await whatsapp.send(chat.waId, {type: 'text', text: {body: text}}, ref);
-      return log('call_update', {ref, status: String(call.status).replace(/\W/g, '').slice(0, 20)});
+      const update = await callUpdate(job);
+      if (!update) continue;
+      await whatsapp.send(job.waId, {type: 'text', text: {body: update.text}}, job.ref, {messageId: job.ref, part: 'call'});
+      return log('call_update', {ref: job.ref, status: update.status});
     }
     return null;
   }
 
   /** Answers one student's messages in the order they arrived. Two at once would start two conversations. */
-  return function receive(job, options) {
+  function receive(job, options) {
     const before = queues.get(job.waId) || Promise.resolve();
     const next = before.catch(() => {}).then(() => handle(job, options));
     queues.set(job.waId, next);
     const clear = () => { if (queues.get(job.waId) === next) queues.delete(job.waId); };
     next.then(clear, clear);
-    return next.then((after) => after?.());
-  };
+    return next.then((after) => (typeof after === 'function' ? after() : undefined));
+  }
+  return Object.assign(receive, {callUpdate});
 }

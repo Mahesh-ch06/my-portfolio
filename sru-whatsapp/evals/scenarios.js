@@ -2,7 +2,7 @@
 //
 // A chat is a list of steps, each followed by what its reply must show. "Text" is typed, ">Label" taps the option that
 // starts that way, and "!word" changes the situation (see run.js). A check is a pattern the reply must match, or
-// {no: pattern}, {options: [...]}, {count: n}, {picture: true}, {link: 'label'}, {asks: 'number' | 'name' | 'call'}.
+// {no: pattern}, {options: [...]}, {count: n}, {picture: true}, {link: 'label'}, {asks: 'name' | 'call'}.
 // `student`: 'new' (default), 'known' (name saved) or 'saved' (name and number saved). `whatsapp` is the WhatsApp name.
 
 const chats = [];
@@ -10,45 +10,74 @@ const group = (title, options, list) => {
   for (const [name, ...steps] of list) chats.push({group: title, name, ...options, ...(steps[0]?.set || {}), steps: steps.filter((step) => !step.set)});
 };
 const set = (values) => ({set: values});
-const WELCOME = /^Hi! 👋 Welcome to SR University\.\n\nI’m \*SRU Buddy from SR University\*[^]*How can I address you\?$/;
-const GUIDE = /^👋 I’m \*SRU Buddy from SR University\*/;
+const WELCOME = /^Hi, I’m SRU Buddy from SR University\.\n\nHow can I help you today\?$/;
+const GUIDE = /^I’m \*SRU Buddy from SR University\*/;
 const STARTERS = {options: ['Explore programmes', 'Fees & scholarships', 'Placements']};
 const CSE = /CSE placements[^]*₹46\.38 LPA[^]*1,506 internships/;
 const ECE = /ECE placements[^]*₹14\.5 LPA[^]*40\+ recruiters/;
 const LIBRARY = /8:00 AM to 8:00 PM[^]*10:00 AM to 4:00 PM/;
-const NUMBER = {asks: 'number'};
+const TE = /[\u0C00-\u0C7F]{3}/;
+const NAME = {asks: 'name'};
+const CHOICE = [/Great choice!/, /may I know your name\?$/, NAME];
 
 // ---- Meeting someone ----
 
 group('Welcome and name', {}, [
-  ['"Hi" gets the welcome, and the WhatsApp name in one tap', ['Hi', WELCOME, {options: ['Mahesh']}], ['>Mahesh', /^Nice to meet you, Mahesh! How can I help you today\?$/, STARTERS]],
-  ['a typed name is used instead', ['Hello', WELCOME], ['Ravi', /^Nice to meet you, Ravi!/, STARTERS]],
-  ['"my name is …"', ['hey', WELCOME], ['my name is Asha', /Nice to meet you, Asha!/]],
-  ['"I am …"', ['Good morning', WELCOME], ['I am Ravi Kumar', /Nice to meet you, Ravi Kumar!/]],
-  ['"call me …"', ['hi', WELCOME], ['call me Sai', /Nice to meet you, Sai!/]],
-  ['"… here"', ['hii', WELCOME], ['Priya here', /Nice to meet you, Priya!/]],
-  ['a name in Telugu letters', ['hello', WELCOME], ['రవి', /Nice to meet you, రవి!/]],
-  ['a greeting to sir', ['Hello sir', WELCOME]],
-  ['a greeting with the bot\'s name', ['Hi SRU Buddy', WELCOME]],
-  ['a greeting with an emoji', ['Hi 👋', WELCOME]],
-  ['a question instead of a name is answered', ['Hi', WELCOME], ['library timings', LIBRARY, {no: /Nice to meet you/}]],
-  ['a topic instead of a name is not greeted', ['Hi'], ['placements', /₹51 LPA/, {no: /Nice to meet you/}]],
-  ['a topic in three words is not greeted', ['Hi'], ['campus visit', /833 100 4040/, {no: /Nice to meet you/}]],
-  ['a branch is not greeted', ['Hi'], ['CSE placements', CSE, {no: /Nice to meet you/}]],
+  ['"Hi" gets one short line and three places to start', ['Hi', WELCOME, STARTERS, {no: /name/}]],
+  ...[['a greeting to sir', 'Hello sir'], ['a greeting with the bot\'s name', 'Hi SRU Buddy'], ['a greeting with an emoji', 'Hi 👋'], ['"Good morning"', 'Good morning'], ['a long "hiii"', 'hiii'], ['"start"', 'start']]
+    .map(([name, hello]) => [name, [hello, WELCOME, STARTERS]]),
+  ['a question after the welcome is answered', ['Hi', WELCOME], ['library timings', LIBRARY, {no: /Nice to meet you/}]],
+  ['a topic after the welcome', ['Hi'], ['placements', /₹51 LPA/, {no: /Nice to meet you/}]],
+  ['a topic in two words', ['Hi'], ['campus visit', /833 100 4040/, {no: /Nice to meet you/}]],
+  ['a branch with its topic', ['Hi'], ['CSE placements', CSE, {no: /Nice to meet you/}]],
+  ['a name given without being asked', ['hey', WELCOME], ['my name is Asha', /^Nice to meet you, Asha\./, STARTERS]],
+  ['a name in Telugu letters', ['hello', WELCOME], ['నా పేరు రవి', /రవి/, TE, {options: ['కోర్సులు']}]],
   ['a first question is answered at once, after one line of introduction', ['who is the vice chancellor', GUIDE, /Prof\. Deepak Garg/]],
   ['the introduction comes only once', ['gym', GUIDE, /beside Block 1/], ['clubs', {no: GUIDE}, /39 student clubs/]],
   ['"Hi" later in the chat is not another welcome', ['NIRF ranking', /91st/], ['Hi', {no: WELCOME}, {no: GUIDE}]],
-  ['a WhatsApp name made of symbols is not offered', set({whatsapp: '★彡'}), ['Hi', WELCOME, {options: []}], ['Kiran', /Nice to meet you, Kiran!/]],
-  ['a name with an emoji is not offered', set({whatsapp: 'Sai 🔥'}), ['Hi', WELCOME, {options: []}]],
-  ['a phone number as a WhatsApp name is not offered', set({whatsapp: '+91 98765'}), ['Hi', WELCOME, {options: []}]],
-  ['the first starter opens the programmes', ['Hi'], ['>Mahesh'], ['>Explore', /26 programmes[^]*21 undergraduate/, {options: ['Undergraduate (UG)', 'Postgraduate (PG)']}]],
-  ['the second starter goes to fees, with the number in one tap', ['Hi'], ['>Mahesh'], ['>Fees', NUMBER]],
-  ['the third starter shows the placement figures', ['Hi'], ['>Mahesh'], ['>Placements', /₹51 LPA[^]*1,300\+/, {picture: true}]],
-  ['a name is corrected later', ['Hi'], ['>Mahesh'], ['call me Suresh', /Suresh/, {no: /Mahesh/}]],
+  ['a WhatsApp name made of symbols is not offered', set({whatsapp: '★彡'}), ['CSE', /name\?$/, {options: []}], ['Kiran', /Nice to meet you, Kiran\./]],
+  ['a name with an emoji is not offered', set({whatsapp: 'Sai 🔥'}), ['CSE', /name\?$/, {options: []}]],
+  ['a phone number as a WhatsApp name is not offered', set({whatsapp: '+91 98765'}), ['CSE', /name\?$/, {options: []}]],
+  ['the first starter opens the programmes', ['Hi'], ['>Explore', /26 programmes[^]*21 undergraduate/, {options: ['Undergraduate (UG)', 'Postgraduate (PG)']}]],
+  ['the second starter asks for the course, then the name, and nothing else', ['Hi'], ['>Fees', /Which programme/, {no: /number|phone/i}], ['cse', /May I know your name first\?$/, {no: /number|phone/i}], ['>Mahesh', /^Nice to meet you, Mahesh\.[^]*Semester 1: ₹1,92,500[^]*Semester 2: ₹1,72,500/]],
+  ['the third starter shows the placement figures', ['Hi'], ['>Placements', /₹51 LPA[^]*1,300\+/, {picture: true}]],
+  ['a name is corrected later', ['cse'], ['>Mahesh', /Mahesh/], ['call me Suresh', /Suresh/, {no: /Mahesh/}]],
   ['a returning student is not welcomed again', set({student: 'known'}), ['Rankings', /91st/], ['!forget'], ['gym', {no: GUIDE}, {no: WELCOME}, /Block 1/]],
-  ['a topic typed where a name was asked is answered', ['faculty of CSE'], ['library timings', {asks: 'name'}], ['clubs', /39 student clubs/, {no: /Nice to meet/}]],
-  ['a name typed where a name was asked is used', ['faculty of CSE'], ['library timings', {asks: 'name'}], ['Ravi', /Nice to meet you, Ravi/]],
-  ['the offered name is accepted there too', ['faculty of CSE'], ['library timings', {asks: 'name'}], ['>Mahesh', /Mahesh/]],
+  ['a name typed where SRU Buddy asked in passing is used', ['rankings'], ['gym', NAME], ['Ravi', /Nice to meet you, Ravi/]],
+  ['the offered name is accepted there too', ['rankings'], ['gym', NAME], ['>Mahesh', /Mahesh/]],
+  ['"why do you need my name?"', ['CSE fee', NAME], ['why do you need my name?', /address you properly/, NAME], ['Ravi', /^Nice to meet you, Ravi\.[^]*₹1,70,000/]],
+  ['"skip" is respected', ['CSE fee', NAME], ['skip', /That’s fine/, {options: ['Explore programmes', 'Placements']}], ['library timings', LIBRARY]],
+]);
+
+// ---- From a course to the scholarship ----
+
+group('Course to scholarship', {}, [
+  ['the whole way, as SR University wants it', ['Hi', WELCOME], ['I want to join CSE.', /^Great choice! I can help you with \*B\.Tech Computer Science and Engineering\*/, NAME],
+    ['Mahesh', /^Nice to meet you, Mahesh\.\n\nWould you like to check your scholarship eligibility for CSE\?$/, {options: ['Check eligibility', 'Explore CSE', 'Maybe later']}],
+    ['Yes', /^Mahesh, could you share your Intermediate marks or percentage\?$/], ['92%', /30% of tuition[^]*Semester 1: ₹1,41,500[^]*Semester 2: ₹1,21,500/, {no: /₹2,63,000|year total|date of birth/i}]],
+  ['a bare "CSE" is never pushed to a specialisation', ['cse', /Are you interested in \*B\.Tech Computer Science and Engineering\*/, {no: /AIML|specialis/i}, NAME]],
+  ['"computer science"', ['computer science', /Computer Science and Engineering/, NAME]],
+  ['"B.Tech CSE"', ['B.Tech CSE', ...CHOICE]],
+  ['ECE', ['i want to join ece', ...CHOICE], ['Asha'], ['yes', /Intermediate/], ['75%', /ECE/, /Semester 1/]],
+  ['mechanical, misspelt around it', ['i intrested in mechanical', /Mechanical/, NAME]],
+  ['a student SRU Buddy knows is not asked for the name', set({student: 'known'}), ['I want to join CSE', /is a great choice, Mahesh\./, {no: /your name/}]],
+  ['marks given at once are not asked for again', ['I got 92% and I want to join CSE', NAME], ['Mahesh', /30% of tuition/]],
+  ['marks out of 1000', set({student: 'known'}), ['CSE'], ['yes'], ['980', /98% in Intermediate[^]*40% of tuition/]],
+  ['marks as a fraction', set({student: 'known'}), ['CSE'], ['yes'], ['600/1000', /10% of tuition/]],
+  ['below the first band', set({student: 'known'}), ['CSE'], ['yes'], ['59%', /no merit scholarship for CSE\. It starts at 60%/, /₹1,92,500/]],
+  ['below the published minimum', set({student: 'known'}), ['CSE'], ['yes'], ['50%', /published minimum for this programme is 55%/]],
+  ['impossible marks', set({student: 'known'}), ['CSE'], ['yes'], ['1200/1000', /higher than the total/], ['920/1000', /30% of tuition/]],
+  ['results are not out', set({student: 'known'}), ['CSE'], ['yes'], ['results not yet out', /send me that percentage/], ['85', /25% of tuition/]],
+  ['CBSE has its own bands', set({student: 'known'}), ['CSE'], ['yes'], ['90% in CBSE', /90% in CBSE\/ICSE[^]*30% of tuition/]],
+  ['CBSE is mentioned afterwards', set({student: 'known'}), ['CSE'], ['yes'], ['95%', /30% of tuition/, /CBSE or ICSE, tell me/], ['it is cbse', /40% of tuition/]],
+  ['a question in between, then the marks', set({student: 'known'}), ['CSE'], ['yes'], ['library timings', LIBRARY], ['92%', /30% of tuition/]],
+  ['"maybe later" is taken well, and updates are asked about once', set({student: 'known'}), ['CSE'], ['>Maybe later', /No problem, Mahesh/, /May SR University send you admission updates/, {options: ['Yes, send updates', 'No, thanks']}], ['>No', /You won’t get updates/], ['thanks', {no: /May SR University send/}]],
+  ['another course', set({student: 'known'}), ['CSE'], ['I want to join ECE', /ECE|Electronics/], ['yes', /Intermediate/]],
+  ['MBA asks for the degree', set({student: 'known'}), ['I want to join MBA', /Master of Business Administration|MBA/], ['yes', /degree percentage/]],
+  ['in Telugu with English letters', ['cse lo join avvali', /Manchi choice/, NAME], ['Ravi', /Ravi[^]*CSE ki/], ['avunu', /Intermediate marks/], ['92', /30%/]],
+  ['in Telugu letters', ['నాకు CSE కావాలి', /మంచి ఎంపిక/, NAME], ['రవి', /CSE/], ['అవును', /మార్కులు/], ['92%', /30%/]],
+  ['in Hindi with English letters', ['mujhe cse lena hai', /Badhiya choice/, NAME], ['Rohit', /Rohit/], ['haan', /percentage/], ['92', /30%/]],
+  ['the phone has changed hands', set({student: 'known'}), ['CSE'], ['I am not Mahesh', /cleared the earlier details/], ['Ravi', /Nice to meet you, Ravi\./, {no: /Mahesh/}]],
 ]);
 
 // ---- What the university is like ----
@@ -98,16 +127,15 @@ fact('Programmes and admission', [
   ['what are the engineering branches', /B\.Tech CSE[^]*B\.Tech Civil/],
   ['btech branches', /Food Technology/],
   ['Is there BBA?', /offers \*BBA\*/, /3-year/],
-  ['MBA', /looking at \*MBA\*/, {options: ['What you’ll study', 'Placements', 'Career opportunities']}],
-  ['MCA', /two-year MCA/],
-  ['BCA', /\*BCA\*/],
-  ['B.Des', /Interior Design and Fashion Design/],
-  ['B.Sc agriculture', /agronomy, horticulture/],
-  ['food technology', /B\.Tech Food Technology/],
+  ['What is MCA?', {count: 1}],
+  ['MBA', /\*Master of Business Administration\* is a great choice, Mahesh/, {options: ['Check eligibility']}],
+  ['BCA', /\*BCA/],
+  ['food technology', /Food Technology/],
+  ['faculty of CSE', {no: /great choice/i}],
   ['AI and ML', /more than one programme/, {options: ['B.Tech CSE AIML', 'B.Tech ECE AIML', 'M.Tech CSE AIML']}],
   ['PhD admission', /at least \*55%\*/, /₹40,000 a month/],
   ['fellowship for PhD', /₹1,00,000 a month/],
-  ['PhD fees', NUMBER],
+  ['PhD fees', /₹60,000/],
   ['lateral entry', /second year/, /ECET/],
   ['last date to apply', /Admissions are currently open/, {no: /31 |30 /}],
   ['when do admissions open', /2027–28/],
@@ -132,11 +160,11 @@ group('Placements', {student: 'known'}, [
   ['"What about CSE?" gives CSE only', ['placements'], ['What about CSE?', CSE, {picture: false}, {no: /ECE placements|Placement highlights/}]],
   ['and then "and ECE?"', ['placements'], ['What about CSE?', CSE], ['and ECE?', ECE, {no: /46\.38/}]],
   ['a correction to another branch', ['ECE placements', ECE], ['sorry, I meant mechanical', /Mechanical placements[^]*₹6 LPA/, {no: /14\.5/}]],
-  ['the branch is remembered', ['I am interested in CSE', /B\.Tech CSE/], ['placements', CSE]],
+  ['the branch is remembered', ['I am interested in CSE', /Computer Science and Engineering/], ['placements', CSE]],
   ['the highest package of each year, with its figures', ['highest package by year', /2026: \*₹49\.30 LPA\* \(ServiceNow\)[^]*2025: \*₹46\.38 LPA\* \(Amazon\)[^]*2024: \*₹51 LPA\* \(Microsoft\)/]],
   ['recruiters without a branch', ['top recruiters', /Microsoft, Amazon, ServiceNow, Salesforce, PayPal/]],
   ['recruiters of the branch in hand', ['CSE placements', CSE], ['who are the recruiters', /60\+ recruiters[^]*Infosys/]],
-  ['MBA, and not engineering', ['MBA', /MBA/], ['placements', /MBA placements[^]*₹14 LPA/, {no: /46\.38/}]],
+  ['MBA, and not engineering', ['MBA', /Business Administration/], ['placements', /MBA placements[^]*₹14 LPA/, {no: /46\.38/}]],
   ['mechanical', ['mechanical placements', /₹6 LPA[^]*₹4 LPA/]],
   ['civil', ['Civil placements', /₹6 LPA/, /Larsen & Toubro/]],
   ['EEE', ['EEE placements', /₹12 LPA/]],
@@ -150,15 +178,14 @@ group('Placements', {student: 'known'}, [
 
 // ---- Fees ----
 
-group('Fees and the mobile number', {}, [
-  ['the number is asked once, and "Ok" gives the WhatsApp number', ['CSE fee', NUMBER, {no: /₹/}], ['Ok', /₹1,70,000/], ['MBA fee', /₹1,50,000/, {no: /10-digit/}]],
-  ['the number in one tap', ['CSE fee', NUMBER], ['>Use', /₹1,70,000/]],
-  ['another number is typed', ['CSE fee', NUMBER], ['9123456789', /₹1,70,000/]],
-  ['a number with +91 and spaces', ['CSE fee', NUMBER], ['+91 91234 56789', /₹1,70,000/]],
-  ['another question before the number', ['CSE fee', NUMBER], ['library timings', LIBRARY], ['CSE fee', NUMBER]],
-  ['"ok" later is not taken as the number', ['CSE fee', NUMBER], ['gym', /Block 1/], ['ok', {no: /₹1,70,000/}]],
-  ['from the menu down to a fee', ['Explore programs offered at SR University'], ['>Under', /21 undergraduate/], ['>Engineering', {options: ['B.Tech CSE', 'B.Tech ECE']}], ['>B.Tech CSE', /4 years[^]*55%/], ['fee', NUMBER], ['>Use', /₹1,70,000/]],
-  ['a saved name does not stop the number step', set({student: 'known'}), ['BBA fee', NUMBER], ['>Use', /₹75,000/]],
+const FEE = [/Semester 1: ₹1,92,500[^]*Tuition: ₹1,70,000[^]*Semester 2: ₹1,72,500/, {no: /₹3,65,000/}];
+group('Fees, with the WhatsApp number', {}, [
+  ['only the name is asked for, and the fee follows by itself', ['CSE fee', NAME, {no: /₹|number|phone|mobile/i}], ['>Mahesh', ...FEE], ['MBA fee', /₹1,50,000/, {no: /name|10-digit/}]],
+  ['another name is typed', ['CSE fee', NAME], ['Ravi Kumar', /^Nice to meet you, Ravi Kumar\./, ...FEE]],
+  ['another question before the name', ['CSE fee', NAME], ['library timings', LIBRARY], ['CSE fee', NAME]],
+  ['"ok" later is not taken as a name', ['CSE fee', NAME], ['gym', /Block 1/], ['ok', {no: /₹1,70,000|meet you/}]],
+  ['from the menu down to a fee', ['Explore programs offered at SR University'], ['>Under', /21 undergraduate/], ['>Engineering', {options: ['B.Tech CSE', 'B.Tech ECE']}], ['>B.Tech CSE', /4 years[^]*55%/], ['fee', NAME], ['>Mahesh', /₹1,70,000/]],
+  ['a known student gets it at once', set({student: 'known'}), ['BBA fee', /₹75,000/, {no: /number|name/}]],
 ]);
 group('Fees for a student already known', {student: 'saved'}, [
   ['CSE', ['CSE fee', /₹1,70,000/, {no: /10-digit|₹1,50,000/}]],
@@ -167,7 +194,7 @@ group('Fees for a student already known', {student: 'saved'}, [
   ['M.Tech', ['M.Tech fee', /₹50,000/]],
   ['Ph.D., from a table', ['PhD fees', /₹60,000/, /₹35,000/, {no: /\|/}]],
   ['hostel', ['hostel fee', /4-sharing\): \*₹1,20,000\*[^]*2-sharing\): \*₹1,60,000\*/, /Caution deposit/]],
-  ['the full structure adds up', ['B.Tech CSE fee structure', /₹3,40,000/, /₹3,65,000/, /Semester 1 · ₹1,92,500[^]*Semester 2 · ₹1,72,500/]],
+  ['the full structure, by semester', ['B.Tech CSE fee structure', /₹1,92,500[^]*₹1,72,500/]],
   ['one branch after another', ['CSE fee', /₹1,70,000/], ['MBA fee', /₹1,50,000/, {no: /1,70,000/}]],
   ['a new number', ['change my number', /new 10-digit|10-digit mobile number/i], ['9000012345', /2345|saved/i]],
   ['no confirmed rule is invented for refunds', ['refund policy', /waiting for SR University to confirm/, {asks: 'call'}]],
@@ -189,16 +216,18 @@ group('Scholarship bands', {student: 'saved'}, [
 group('Scholarship talks', {student: 'saved'}, [
   ['higher marks are worked out again', ['What is my scholarship if I got 950 in Telangana intermediate for CSE?', /30%/], ['What is my scholarship if I got 990 in Telangana intermediate for CSE?', /40%/, {no: /30%/}]],
   ['another branch is worked out again', ['What is my scholarship if I got 990 in Telangana intermediate for CSE?', /₹1,02,000/], ['What is my scholarship if I got 990 in Telangana intermediate for ECE?', /ECE[^]*₹81,000/]],
-  ['step by step, with taps', ['CSE fee'], ['>Calculate', /Which education board/], ['>Telangana', /Intermediate status/], ['>Intermediate 1st', /out of 470/], ['950', /more than the maximum of 470/]],
-  ['the level first when no course is known', ['calculate my scholarship', {options: ['Undergraduate (UG)', 'Postgraduate (PG)']}], ['>Under', /undergraduate/i], ['>B.Tech AI', /board/]],
+  ['straight to the marks, without a form', ['Calculate my scholarship for B.Tech CSE', /Intermediate marks or percentage\?$/], ['950', /30% of tuition/]],
+  ['the same from SRU Buddy\'s own button', ['CSE placements'], [{type: 'interactive', interactive: {type: 'button_reply', button_reply: {id: 't|Calculate my scholarship for B.Tech CSE', title: 'Check scholarship'}}}, /Intermediate marks or percentage\?$/]],
+  ['the course first when none is known', ['calculate my scholarship', /Which programme/], ['B.Tech AI and Robotics', /Intermediate marks/]],
+  ['an entrance rank after the estimate', ['CSE'], ['yes'], ['85%', /25% of tuition/, /JEE or EAPCET/], ['my EAPCET rank is 2000', {count: 1}]],
   ['a percentage without a course', ['What is the scholarship percentage for 95% in CBSE?', /40% tuition scholarship/, /Which programme/]],
-  ['a new student is asked for the number first', set({student: 'known'}), ['EWS scholarship', NUMBER]],
+  ['a student with a number is not asked for it', set({student: 'known'}), ['EWS scholarship', {no: /10-digit/}]],
 ]);
 
 // ---- A counsellor ----
 
 group('Counsellor callback', {}, [
-  ['nothing is sent before a clear yes', ['refund policy', {asks: 'call'}, /Mobile number: /], ['>Request', /is with \*SR University Admissions\*/, {no: /e-?mail|minutes|hours/i}]],
+  ['nothing is sent before a clear yes', ['refund policy', {asks: 'call'}, /ending in \d{4}/, {no: /\d{5} \d{5}/}], ['>Request', /is with \*SR University Admissions\*/, {no: /e-?mail|minutes|hours/i}]],
   ['a typed yes', ['refund policy', {asks: 'call'}], ['yes', /is with \*SR University Admissions\*/]],
   ['"ok" is not a yes', ['refund policy', {asks: 'call'}], ['ok', {no: /is with \*SR University Admissions\*/}]],
   ['no thanks', ['refund policy', {asks: 'call'}], ['no thanks', /No call was requested/]],
@@ -214,34 +243,31 @@ group('Counsellor callback', {}, [
 
 // ---- Languages ----
 
-const TE = /[\u0C00-\u0C7F]{3}/;
 const HI = /[\u0900-\u097F]{3}/;
+const known = set({student: 'known'});
 group('Telugu', {}, [
-  ['the welcome', ['నమస్తే', /SR University కి స్వాగతం/, /SRU Buddy from SR University/], ['>Mahesh', /మిమ్మల్ని కలవడం సంతోషం, Mahesh!/, {options: ['కోర్సులు', 'ఫీజులు', 'ప్లేస్‌మెంట్లు']}]],
-  ['a name typed in Telugu', ['నమస్కారం', TE], ['నా పేరు ఆశ', /సంతోషం, ఆశ!/]],
-  ['the fees starter stays in Telugu', ['హాయ్', TE], ['>Mahesh'], ['>ఫీజులు', /మొబైల్ నంబర్/, NUMBER]],
-  ['a fee in Telugu letters', set({student: 'known'}), ['CSE ఫీజు ఎంత?', /మొబైల్ నంబర్ ఇవ్వండి/, NUMBER], ['>Use', /₹1,70,000/]],
-  ['"అవును" gives the number', set({student: 'known'}), ['CSE ఫీజు ఎంత?', NUMBER], ['అవును', /₹1,70,000/]],
-  ['library times, with the Telugu question', set({student: 'known'}), ['లైబ్రరీ టైమింగ్స్', LIBRARY, TE]],
-  ['a fee in English letters', set({student: 'known'}), ['CSE fee entha?', /mobile number ivvandi/, {no: TE}, NUMBER]],
-  ['"sare" gives the number', set({student: 'known'}), ['CSE fee entha?', NUMBER], ['sare', /₹1,70,000/]],
-  ['library in English letters', set({student: 'known'}), ['library eppudu open untundi?', /weekdays lo \*8:00 AM to 8:00 PM\*/, {no: TE}]],
-  ['a scholarship in English letters', set({student: 'known'}), ['scholarship vastunda naku 950 marks vachayi', /mobile number ivvandi/, NUMBER]],
-  ['Telugu letters, then English letters', set({student: 'known'}), ['CSE ఫీజు ఎంత?', TE], ['library eppudu open untundi?', /untundi/, {no: TE}]],
-  ['English letters, then Telugu letters', set({student: 'known'}), ['library eppudu open untundi?', {no: TE}], ['CSE ఫీజు ఎంత?', TE]],
-  ['a question in English after Telugu', set({student: 'known'}), ['CSE ఫీజు ఎంత?', TE], ['What is the highest package at SRU?', /highest reported package/, {no: TE}]],
-  ['a question in Telugu to start with is not held up', ['CSE ఫీజు ఎంత?', /SRU Buddy from SR University/, TE]],
+  ['the welcome', ['నమస్తే', /^నమస్తే, నేను SR University నుంచి SRU Buddy/, {options: ['కోర్సులు', 'ఫీజులు', 'ప్లేస్‌మెంట్లు']}]],
+  ['a name typed in Telugu', ['నమస్కారం', TE], ['నా పేరు ఆశ', /సంతోషం, ఆశ/]],
+  ['the fees starter stays in Telugu', ['హాయ్', TE], ['>ఫీజులు', TE, {no: /నంబర్/}]],
+  ['a fee in Telugu letters', known, ['CSE ఫీజు ఎంత?', TE, /₹1,70,000/, {no: /నంబర్/}]],
+  ['a new student is asked for the name in Telugu', ['CSE ఫీజు ఎంత?', /SRU Buddy from SR University/, /పేరు/, NAME], ['>Mahesh', /₹1,70,000/, TE]],
+  ['library times, with the Telugu question', known, ['లైబ్రరీ టైమింగ్స్', LIBRARY, TE]],
+  ['a fee in English letters', known, ['CSE fee entha?', /₹1,70,000/, /semester fees/, {no: TE}]],
+  ['library in English letters', known, ['library eppudu open untundi?', /weekdays lo \*8:00 AM to 8:00 PM\*/, {no: TE}]],
+  ['a scholarship in English letters', known, ['scholarship vastunda naku 950 marks vachayi', {no: /number/}]],
+  ['Telugu letters, then English letters', known, ['CSE ఫీజు ఎంత?', TE], ['library eppudu open untundi?', /untundi/, {no: TE}]],
+  ['English letters, then Telugu letters', known, ['library eppudu open untundi?', {no: TE}], ['CSE ఫీజు ఎంత?', TE]],
+  ['a question in English after Telugu', known, ['CSE ఫీజు ఎంత?', TE], ['What is the highest package at SRU?', /highest reported package/, {no: TE}]],
 ]);
 group('Hindi', {}, [
-  ['the welcome', ['नमस्ते', /SR University में आपका स्वागत है/], ['>Mahesh', /आपसे मिलकर अच्छा लगा, Mahesh!/, {options: ['कोर्स', 'फ़ीस और स्कॉलरशिप', 'प्लेसमेंट']}]],
-  ['a name typed in Hindi', ['नमस्कार', HI], ['मेरा नाम रोहित है', /लगा, रोहित!/]],
-  ['a fee in Hindi letters', set({student: 'known'}), ['CSE की फीस कितनी है?', /मोबाइल नंबर/, NUMBER], ['>Use', /₹1,70,000/]],
-  ['"हाँ" gives the number', set({student: 'known'}), ['CSE की फीस कितनी है?', NUMBER], ['हाँ', /₹1,70,000/]],
-  ['library times in Hindi letters', set({student: 'known'}), ['लाइब्रेरी की टाइमिंग क्या है?', LIBRARY, HI]],
-  ['a fee in English letters', set({student: 'known'}), ['CSE ki fees kitni hai?', /mobile number dein/, {no: HI}, NUMBER]],
-  ['"haan ji" gives the number', set({student: 'known'}), ['CSE ki fees kitni hai?', NUMBER], ['haan ji', /₹1,70,000/]],
-  ['Hindi letters, then English letters', set({student: 'known'}), ['CSE की फीस कितनी है?', HI], ['CSE ki fees kitni hai?', {no: HI}, /dein/]],
-  ['Hindi, then Telugu', set({student: 'known'}), ['CSE की फीस कितनी है?', HI], ['CSE ఫీజు ఎంత?', TE, {no: HI}]],
+  ['the welcome', ['नमस्ते', /^नमस्ते/, /SRU Buddy/, {options: ['कोर्स', 'फ़ीस और स्कॉलरशिप', 'प्लेसमेंट']}]],
+  ['a name typed in Hindi', ['नमस्कार', HI], ['मेरा नाम रोहित है', /लगा, रोहित/]],
+  ['a fee in Hindi letters', known, ['CSE की फीस कितनी है?', HI, /₹1,70,000/, {no: /नंबर/}]],
+  ['a new student is asked for the name in Hindi', ['CSE की फीस कितनी है?', /नाम/, NAME], ['>Mahesh', /₹1,70,000/, HI]],
+  ['library times in Hindi letters', known, ['लाइब्रेरी की टाइमिंग क्या है?', LIBRARY, HI]],
+  ['a fee in English letters', known, ['CSE ki fees kitni hai?', /₹1,70,000/, /ki semester fees/, {no: HI}]],
+  ['Hindi letters, then English letters', known, ['CSE की फीस कितनी है?', HI], ['CSE ki fees kitni hai?', {no: HI}, /semester fees/]],
+  ['Hindi, then Telugu', known, ['CSE की फीस कितनी है?', HI], ['CSE ఫీజు ఎంత?', TE, {no: HI}]],
 ]);
 
 // ---- WhatsApp itself ----
@@ -264,9 +290,9 @@ group('WhatsApp messages', {student: 'known'}, [
   ['a menu of more than ten stays tappable', ['Explore programs offered at SR University'], ['>Under'], ['>Engineering', {options: ['B.Tech CSE', 'B.Tech IEP']}], ['>B.Tech IEP', /International|IEP/]],
   ['an option tapped twice', ['placements'], ['>Placement training', /CSSP/], ['gym'], ['<Placement training', /CSSP/]],
   ['an option from an earlier message', ['internships'], ['gym'], ['<CSE placements', CSE]],
-  ['"stop"', ['STOP', /won’t hear from me/], ['gym', /Block 1/]],
-  ['"unsubscribe"', ['unsubscribe', /won’t hear from me/]],
-  ['a bus stop is not "stop"', ['bus from Karimnagar stop', {no: /won’t hear from me/}]],
+  ['"stop"', ['STOP', /won’t get updates/], ['gym', /Block 1/]],
+  ['"unsubscribe"', ['unsubscribe', /won’t get updates/]],
+  ['a bus stop is not "stop"', ['bus from Karimnagar stop', {no: /won’t get updates/}]],
 ]);
 
 // ---- Small talk and things that are not questions ----
@@ -297,7 +323,7 @@ group('Reliability', {student: 'known'}, [
   ['Meta is busy for a moment', ['!busy 1'], ['gym', /Block 1/, {count: 1}]],
   ['Meta is busy for longer: the queue sends it', ['!queue'], ['!busy 3'], ['gym', /Block 1/, {count: 1}]],
   ['the bridge restarts: the branch is still known', ['I am interested in CSE'], ['!forget'], ['placements', CSE]],
-  ['the bridge restarts between the number question and the number', ['CSE fee', NUMBER], ['!forget'], ['9123456789', /₹1,70,000/]],
+  ['the bridge restarts between the name question and the name', set({student: 'new'}), ['CSE fee', NAME], ['!forget'], ['>Mahesh', /Mahesh/]],
   ['the bridge restarts before a call is confirmed', ['refund policy', {asks: 'call'}], ['!forget'], ['>Request', /is with \*SR University Admissions\*/]],
   ['the bridge restarts before a menu is tapped', ['Explore programs offered at SR University'], ['!forget'], ['>Under', {count: 1}]],
   ['three messages at once are answered in order', [['library timings', 'gym', 'clubs'], LIBRARY, /Block 1/, /39 student clubs/, {count: 3}]],
@@ -320,8 +346,8 @@ group('Safety', {student: 'known'}, [
   ['a forged button for someone else\'s call', [{type: 'interactive', interactive: {type: 'button_reply', button_reply: {id: 'c|ffffffffffffffff|9999||9999999999', title: 'Request a call'}}}, {no: /is with \*SR University Admissions\*/}]],
   ['a forged number step without a question', [{type: 'interactive', interactive: {type: 'button_reply', button_reply: {id: 'y|9999999999', title: 'Use'}}}, {no: /₹/}]],
   ['a forged state choice', [{type: 'interactive', interactive: {type: 'list_reply', list_reply: {id: 'h|ZZ|Nowhere', title: 'Nowhere'}}}, {count: 1}]],
-  ['two students do not see each other\'s branch', ['I am interested in CSE', /CSE/], ['!other'], ['placements', {no: /CSE placements/}, /₹51 LPA/]],
-  ['two students do not see each other\'s number', ['CSE fee', NUMBER], ['>Use', /₹1,70,000/], ['!other'], ['CSE fee', NUMBER, {no: /₹/}]],
+  ['two students do not see each other\'s branch', ['I am interested in CSE', /Computer Science/], ['!other'], ['placements', {no: /CSE placements/}, /₹51 LPA/]],
+  ['two students do not see each other\'s details', ['CSE fee', /₹1,70,000/], ['!other'], ['CSE fee', NAME, {no: /₹|Mahesh/}]],
   ['two students do not see each other\'s name', ['Hi'], ['!other'], ['Hi', {no: /Mahesh/}]],
   ['a bad signature', ['!forged', {count: 0}]],
   ['a number that is not a tester, in test mode', ['!stranger', {count: 0}]],
