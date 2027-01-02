@@ -28,11 +28,15 @@ async function outside(buddy, got) {
   return {url: `http://127.0.0.1:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); }};
 }
 
+const freePort = () => new Promise((done) => {
+  const server = createServer().listen(0, '127.0.0.1', () => { const {port} = server.address(); server.close(() => done(port)); });
+});
+
 test('a server that is killed in the middle of answering loses nothing and repeats nothing', {skip, timeout: 50_000}, async () => {
   const database = await freshDatabase();
   const got = [];
   const world = await outside(standIn({delay: 300}), got);
-  const port = 20_000 + Math.floor(Math.random() * 20_000);
+  const port = await freePort();
   const secret = 'crash-secret';
   const env = {
     ...process.env, NODE_TEST_CONTEXT: '', DATABASE_URL: database.url, GRAPH: `${world.url}/graph`, PORT: String(port), BUDDY_API_URL: world.url, APP_ENV: 'production', WHATSAPP_AUDIENCE: 'everyone',

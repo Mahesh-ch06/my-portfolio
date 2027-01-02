@@ -78,6 +78,11 @@ export function createMeta(config, {fetch = globalThis.fetch} = {}) {
     /** What Meta says about the number: its name, quality, and how many people it may write to in a day. */
     number: () => call(`${config.phoneId}?fields=display_phone_number,verified_name,name_status,quality_rating,status,throughput,whatsapp_business_manager_messaging_limit,health_status`),
     subscribed: () => call(`${config.accountId}/subscribed_apps`),
+    /** What students see of the number before they write: its description, and the questions above the keyboard. */
+    profile: () => call(`${config.phoneId}/whatsapp_business_profile?fields=description,vertical,websites`),
+    starters: () => call(`${config.phoneId}?fields=conversational_automation`),
+    saveProfile: (profile) => call(`${config.phoneId}/whatsapp_business_profile`, {method: 'POST', body: {messaging_product: 'whatsapp', ...profile}}),
+    saveStarters: (prompts) => call(`${config.phoneId}/conversational_automation`, {method: 'POST', body: {prompts}}),
 
     charges: (start, end) => call(`${config.accountId}?fields=currency,pricing_analytics.start(${start}).end(${end}).granularity(DAILY).dimensions(["PRICING_CATEGORY","PRICING_TYPE","COUNTRY"])`),
 
@@ -101,6 +106,7 @@ export function createMockMeta(config, {report = () => {}, pace = 400} = {}) {
   const failedOnce = new Set();
   const id = (text) => createHash('sha256').update(text).digest('hex').slice(0, 20);
   const templates = new Map();
+  const front = {profile: {}, prompts: []};
   const fine = (body) => ({ok: true, code: null, reason: null, body});
   const mock = {
     mock: true,
@@ -143,6 +149,10 @@ export function createMockMeta(config, {report = () => {}, pace = 400} = {}) {
     },
     number: async () => fine({display_phone_number: 'Stand-in number', verified_name: 'SR University (stand-in)', quality_rating: 'GREEN', status: 'CONNECTED', throughput: {level: 'STANDARD'}, whatsapp_business_manager_messaging_limit: 'TIER_250'}),
     subscribed: async () => fine({data: []}),
+    profile: async () => fine({data: [front.profile]}),
+    starters: async () => fine({conversational_automation: {prompts: front.prompts}}),
+    saveProfile: async (profile) => { front.profile = profile; return fine({success: true}); },
+    saveStarters: async (prompts) => { front.prompts = prompts; return fine({success: true}); },
     charges: async () => fine({}),
     incoming: async () => null,
   };

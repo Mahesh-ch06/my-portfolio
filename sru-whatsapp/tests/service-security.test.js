@@ -9,10 +9,10 @@ after(() => s?.close());
 
 const READS = ['/access', '/options', '/pulse', '/overview', '/reports/series', '/reports/students', '/reports/questions', '/reports/answers', '/reports/funnel', '/reports/campaigns', '/reports/billing', '/reports/failures', '/deliveries', '/deliveries/export',
   '/reports/series/export', '/reports/campaigns/export', '/chats/1/messages', '/messages/1/file', '/follow-ups', '/scheduled', '/contacts/1', '/contacts/1/crm', '/imports', '/segments', '/templates', '/templates/1', '/templates/1/versions', '/media', '/media/1/file',
-  '/campaigns', '/campaigns/1', '/campaigns/1/estimate', '/campaigns/1/preview', '/campaigns/1/recipients', '/campaigns/1/export', '/automations', '/automations/1', '/settings', '/system', '/audit', '/audit/export'];
+  '/campaigns', '/campaigns/1', '/campaigns/1/estimate', '/campaigns/1/preview', '/campaigns/1/recipients', '/campaigns/1/export', '/automations', '/automations/1', '/settings', '/system', '/system/profile', '/audit', '/audit/export'];
 const WRITES = ['/inbox', '/chats/1/seen', '/chats/1/messages', '/chats/1/suggest', '/chats/1/control', '/chats/1/notes', '/chats/1/follow-ups', '/follow-ups/1', '/contacts/search', '/contacts', '/contacts/bulk', '/contacts/from-crm', '/contacts/export', '/contacts/1/crm', '/imports',
   '/imports/1/check', '/imports/1/finish', '/segments/size', '/segments', '/templates', '/templates/sync', '/templates/1/duplicate', '/templates/1/submit', '/media', '/campaigns', '/campaigns/1/test', '/campaigns/1/confirm', '/campaigns/1/pause', '/campaigns/1/resume',
-  '/campaigns/1/cancel', '/campaigns/1/duplicate', '/automations', '/automations/1/enable', '/automations/1/duplicate', '/system/retry'];
+  '/campaigns/1/cancel', '/campaigns/1/duplicate', '/automations', '/automations/1/enable', '/automations/1/duplicate', '/system/profile', '/system/retry'];
 
 test('every address of the CRM refuses strangers and other roles, and tells them nothing', {skip}, async () => {
   const registered = s.service.app.routes.filter((route) => route.path.startsWith('/manage/v1/') && !route.path.endsWith('/*') && route.method !== 'ALL');
@@ -93,6 +93,23 @@ test('staff changes and downloads are in the audit log, without students’ deta
   assert.ok(!JSON.stringify(body).includes('9876511115'));
 });
 
+test('the audit log can be read for some days only', {skip}, async () => {
+  await s.db.q(`INSERT INTO audit (at, actor, action) VALUES ('2026-11-10T06:00:00Z', 'Mahesh', 'settings.changed')`);
+  const on = async (from, to) => (await s.api('GET', `/audit?from=${from}&to=${to}`)).body.items;
+  assert.equal((await on('2026-11-10', '2026-11-10')).length, 1);
+  assert.equal((await on('2026-11-11', '2026-11-12')).length, 0);
+});
+
+test('the profile and the starters are put on the number, and what was there is noted', {skip}, async () => {
+  const before = await s.api('GET', '/system/profile');
+  assert.equal(before.body.same, false);
+  const after = await s.api('POST', '/system/profile', {});
+  assert.equal(after.body.same, true);
+  assert.equal(after.body.now.starters.length, 4);
+  const log = await s.api('GET', '/audit?action=system.profile');
+  assert.deepEqual(log.body.items[0].detail.before.starters, []);
+});
+
 test('a formula in a name can’t run in Excel', {skip}, async () => {
   await s.api('POST', '/contacts', {phone: '9876511116', name: '=HYPERLINK("http://x")'});
   const file = await s.api('POST', '/contacts/export?format=csv', {});
@@ -124,6 +141,7 @@ test('without Meta’s credentials the service starts, says what is missing, and
     for (const name of ['WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_BUSINESS_ACCOUNT_ID']) assert.ok(system.body.missing.some((line) => line.includes(name)), name);
     const draft = await bare.api('POST', '/templates/1/submit', {confirm: true});
     assert.equal(draft.status, 409);
+    assert.equal((await bare.api('GET', '/system/profile')).status, 409);
   } finally {
     await bare.close();
   }

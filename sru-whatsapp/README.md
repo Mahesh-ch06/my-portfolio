@@ -1,117 +1,91 @@
 # SRU Buddy on WhatsApp
 
-Students message the WhatsApp number and *SRU Buddy from SR University* answers. This project holds no facts and no AI
-key. It passes each message to SRU Buddy and shows the reply the WhatsApp way, so the website and WhatsApp always give
-the same facts, fees and scholarships, and an improvement to SRU Buddy reaches WhatsApp by itself.
+Students message the university's WhatsApp number and *SRU Buddy from SR University* answers. Staff work with the chats, contacts, templates and campaigns in the SRU Buddy CRM, under **WhatsApp Business**.
 
-## How a message travels
+This service holds no facts about the university and no AI key. Every answer comes from SRU Buddy, and every scholarship and fee from its calculator. Here the answers get their WhatsApp form: most are 4 to 7 lines and none is longer than 9, with the rest behind **More details**.
 
 ```
-WhatsApp ─► api/whatsapp.js ─► queue ─► api/answer.js ─► SRU Buddy
-             checks Meta's      keeps    one student at       │
-             signature, says    it until a time, in order     ▼
-             "got it" at once   answered            text, buttons, lists, pictures ─► WhatsApp
+student ─► WhatsApp ─► Meta ─► POST /webhook ─► database ─► worker ─► SRU Buddy
+                                 checks the       keeps it    one student at a time,
+                                 signature        until done  in the order they wrote
+student ◄─ WhatsApp ◄─ Meta ◄──────────────────────────────── text, buttons, lists, pictures
+
+staff ─► CRM (SRU Buddy, University-AI repository) ─► /manage/v1 ─► database
+                                                       asks SRU Buddy who this is: Super Admin only
 ```
 
-1. `api/whatsapp.js` checks that Meta sent the message, encrypts it, puts it in Vercel's queue and answers Meta at once.
-2. `api/answer.js` takes it from the queue. Only the queue can call it. When SRU Buddy or Meta is down for a moment, or
-   the server stops halfway, the queue hands the message back after 10 seconds, then 20, 30 and so on. After the fourth
-   try without an answer, the student is told that something went wrong. An answer that Meta refuses is sent up to eight
-   times, over about five minutes: Meta sometimes refuses a valid token for a while (code 10 or 131005).
-3. Every message is answered once: repeats from WhatsApp are dropped by their ID, and SRU Buddy gets the same `turn_key`
-   for a retry, so it gives the same answer instead of counting a second message.
-4. If the queue itself is down, the message is answered directly, as a fallback.
+One Node server does the web requests and the work in the background. PostgreSQL holds everything, the queue too, so a restart or a crash loses nothing: what was not finished is picked up again.
 
-| File | Does |
+* **[From the code to live students](docs/go-live.md)**: Render, Meta, the webhook, the test list, opening it, going back.
+* The CRM pages are in the SRU Buddy repository, `frontend/src/components/admin/whatsapp/`, described in its `docs/139-whatsapp-business.md`.
+
+## Files
+
+| Where | What |
 | --- | --- |
-| `lib/webhook.js` | Meta's signature, who may chat, the queue, delivery reports |
-| `lib/conversation.js` | One chat turn: welcome, name, held questions, taps, call requests |
-| `lib/input.js` | The few things recognised here: a first "hi", a name that was asked for, "ok" to a button, "stop" |
-| `lib/buddy.js`, `lib/whatsapp.js` | Talk to SRU Buddy and to WhatsApp |
-| `lib/format.js`, `lib/cards.js`, `lib/menu.js` | Turn answers and cards into WhatsApp text, buttons, lists, links and pictures |
-| `lib/store.js` | Encrypted one-day memory of which conversation a chat is in, and the locks |
-| `lib/strings.js` | The words the bridge adds itself, in each language |
-| `lib/templates.js` | The message templates, and what Meta's review form needs |
-| `lib/setup.js` | The WhatsApp profile and the starters above the keyboard |
+| `service/server.js`, `service.js`, `env.js` | Start, stop, and the settings |
+| `service/inbound.js`, `jobs.js`, `replies.js`, `outbox.js` | A message comes in, waits in the queue, is answered, and is sent and followed until it is read |
+| `service/app.js` | Every address the CRM calls. `access.js` lets in Super Admins and writes the audit log |
+| `service/inbox.js`, `contacts.js`, `audience.js`, `sheets.js` | Live inbox, students, segments, Excel and CSV |
+| `service/templates.js`, `campaigns.js`, `money.js`, `automations.js` | Templates and their rules, campaigns, budget and estimates, automations |
+| `service/reports.js`, `system.js`, `clock.js` | Figures, connections, and the work that is due at a time |
+| `service/migrations/` | The tables |
+| `lib/conversation.js`, `journey.js`, `input.js` | One turn of a chat: greeting, name, course, marks, scholarship, fees |
+| `lib/voice.js`, `brief.js`, `format.js`, `cards.js`, `menu.js`, `strings.js` | How it is said on WhatsApp |
+| `lib/buddy.js` | Talks to SRU Buddy |
 
-## Settings
+## Run it on your computer
 
-See `.env.example`. They belong in the Vercel project's environment variables, for Production. Never commit them.
-
-## Meta
-
-1. In the Meta app, add WhatsApp and the phone number. Copy the phone number ID and the app secret into Vercel.
-2. Create a **permanent** token: Business settings → System users → Generate token, expiry *Never*, with
-   `whatsapp_business_messaging` and `whatsapp_business_management`. The token on the API setup page expires within a day.
-3. Deploy. Then set the webhook to `https://<project address>/api/whatsapp` with the same verify token, and subscribe
-   to `messages`.
-4. The display name and the picture are set in WhatsApp Manager. Meta reviews the name.
-
-A production deployment writes the description, category, website and starters from `lib/setup.js` to the number when
-they differ, and logs what they were. Change them there, not in WhatsApp Manager.
-
-## Templates
-
-A reply needs no template. One is needed to write to a student first, or more than 24 hours after their last message.
-Nothing sends them yet: that needs a record of who agreed to be written to. `lib/templates.js` holds all ten, and the
-tests check them against Meta's rules. Each production deployment logs their state at Meta. To send the ones Meta has
-not seen for review, set `WHATSAPP_TEMPLATES` to `submit` for one deployment. An approved text is changed by raising its
-`version`, which makes a new template and leaves the old one working.
-
-## Test
+Node 24 and PostgreSQL 16.
 
 ```bash
-npm test
+npm ci
 ```
-
-The conversation scenarios in `evals/` run the real bridge against a local copy of SRU Buddy, with a stand-in for
-WhatsApp. They refuse the live SRU Buddy, where they would create students and pay for model answers.
 
 ```bash
-BUDDY_API_URL=http://127.0.0.1:8099 npm run scenarios
+APP_ENV=development DATABASE_URL=postgres://localhost/sru_whatsapp npm start
 ```
 
-Add `-- --show` to read the chats, or a few words of a name to run only those.
+Without an access token it uses a stand-in for WhatsApp: messages are "sent" and "read", and nothing leaves the computer. In production the stand-in can't be used. All settings are in `.env.example`.
 
-## Deploy
+## Tests
 
 ```bash
-npx vercel --prod
+TEST_DATABASE_URL=postgres://localhost/postgres npm test
 ```
 
-Deploy from this folder, or from the whole repository with the Vercel project's Root Directory set to `sru-whatsapp`.
-The build runs the tests, then checks the settings, the token and the webhook, and stops when the bot could not answer.
-The version that is live stays live when a build fails. After changing a setting in Vercel, redeploy.
+The tests make databases of their own, named `wa_test_…`, and remove them. Without `TEST_DATABASE_URL`, those that need one are skipped.
 
-## Go back to an earlier version
+`evals/` holds longer checks with made-up students. They refuse the live SRU Buddy.
 
-Vercel → project → Deployments → the earlier deployment → ⋯ → Instant Rollback. It takes effect at once. Messages that are
-already in the queue finish on the version that took them.
+| | |
+| --- | --- |
+| `BUDDY_API_URL=http://127.0.0.1:8099 npm run scenarios` | 270 chats against a local SRU Buddy: facts, languages, length, order |
+| `node evals/load.js chats` | 1,000 students write at once |
+| `node evals/load.js campaign` | A campaign at full speed while students chat |
+| `node evals/load.js size` | 100,000 students and 600,000 messages in the database |
 
-## Moving to the university's number
+## Rules that are in the code
 
-1. Replace the four `WHATSAPP_` values from Meta in Vercel, redeploy, and set the webhook as above.
-2. Put a few staff numbers in `WHATSAPP_TEST_RECIPIENT` and try it.
-3. Raise SRU Buddy's message limits per address. To it, all WhatsApp students together look like one visitor, so they
-   share those limits.
-4. Set `WHATSAPP_AUDIENCE` to `everyone` and redeploy.
+* A campaign, an automation or a reminder goes only to students who agreed, and never to one who wrote STOP.
+* A paid campaign needs the number of students and the cost to be confirmed by a person, and stays within the month's budget. The budget starts at 0.
+* More than 24 hours after a student's last message, only an approved template can be sent. Meta's daily and per-second limits are kept.
+* While a person has a chat, SRU Buddy says nothing in it.
+* A message is sent once. When Meta gives no answer, it is marked as unclear and not repeated.
+* The log has no message, name or phone number in it.
 
-Changing the app secret or the number starts every student on a fresh SRU Buddy chat.
+## Log
 
-## Logs
-
-`ref` is the same for every line of one message. Messages, names and numbers are never logged.
+`[whatsapp] event key=value`. The ones that need a look:
 
 | Line | Means |
 | --- | --- |
-| `received` | Meta delivered a student's message; `queued=true` when the queue has it |
-| `reply_ready` | The reply is written; `buddy_ms` is the time SRU Buddy took |
-| `submitted`, `not_submitted` | Meta accepted the reply, or not all of it |
-| `sent`, `delivered`, `read` | Meta's own reports on the reply |
-| `not_delivered` | Meta could not deliver it; `code` is Meta's error code |
-| `will_retry`, `gave_up`, `turn_failed` | The queue will bring the message back, or has stopped trying |
-| `buddy_failed`, `send_failed`, `queue_failed` | SRU Buddy, Meta or the queue refused or did not answer |
-| `duplicate`, `too_old`, `not_a_tester`, `bad_signature` | Left unanswered on purpose |
-| `card_not_shown` | SRU Buddy sent a kind of card that `lib/cards.js` doesn't know yet |
+| `not_set_up` | A setting is missing. The line names it. |
+| `start_failed`, `health_database` | The database can't be reached. The service keeps trying. |
+| `send_refused code=190` | The access token has ended. Make a permanent one (docs/go-live.md, step 3). |
+| `campaign_not_started` | It was due, but the budget, the template or the audience no longer fits. The campaign page gives the reason. |
+| `jobs_recovered` | A server stopped in the middle of its work, and another one goes on with it. |
 
-`send_failed status=401 code=190` means the access token has expired.
+## The earlier version on Vercel
+
+It is still in this folder and stays until the service on Render has been tried: `api/`, `scripts/`, `public/`, `vercel.json`, `lib/webhook.js`, `lib/whatsapp.js`, `lib/setup.js` and `lib/templates.js`. Both versions share the conversation code in `lib/`. Meta's callback URL decides which one gets the messages. The service on Render needs none of these files, and no Vercel package.

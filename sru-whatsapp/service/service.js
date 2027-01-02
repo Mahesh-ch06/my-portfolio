@@ -76,8 +76,7 @@ export async function createService(env, {fetch = globalThis.fetch, log = toCons
     /** Finishes what is being sent, gives the rest back to the queue, and closes the database. */
     async stop(patience) {
       clearInterval(beat);
-      await clock?.stop();
-      await stopWork?.(patience);
+      await Promise.all([clock?.stop(patience), stopWork?.(patience)]);
       await db.q('DELETE FROM workers WHERE id = $1', [jobs.worker]).catch(() => {});
       await db.close();
     },

@@ -103,6 +103,6 @@ export function summarise(contact, {questions = [], unanswered = [], messages = 
   if (contact.handover === 'requested') lines.push(`Asked for a counsellor${contact.handover_reason ? ` (${contact.handover_reason})` : ''}.`);
   if (unanswered.length) lines.push(`Still open: “${unanswered[0]}”`);
   if (questions.length) lines.push(`Last asked: “${questions[0]}”`);
-  lines.push(`${messages} message${messages === 1 ? '' : 's'} from the student, mostly in ${languageName(contact.language)}.`);
+  lines.push(`${messages} message${messages === 1 ? '' : 's'} from the student${contact.language ? `, mostly in ${languageName(contact.language)}` : ''}.`);
   return lines;
 }

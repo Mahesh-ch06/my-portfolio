@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {isStop} from '../lib/input.js';
-import {PROFILE, STARTERS, setup} from '../lib/setup.js';
+import {PROFILE, STARTERS} from '../lib/profile.js';
+import {setup} from '../lib/setup.js';
 import {TEMPLATES, definitions, metaName, templateMessage} from '../lib/templates.js';
 
 test('every template keeps to Meta\'s rules', () => {

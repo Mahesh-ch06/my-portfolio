@@ -1,3 +1,6 @@
+import {PROFILE, STARTERS, profileOf, same} from '../lib/profile.js';
+import {Refused} from './check.js';
+
 const DOWN = 120_000; // the database may be away this long, for example while Render updates it, before the service counts as down
 
 /** How the service is doing: for Render's health check, and for the CRM's Integrations page. */
@@ -20,6 +23,16 @@ export function createSystem({db, config, canReceive, canSend, missing, meta, jo
     return number.value;
   }
 
+  /** What students see of the number before they write, next to what it should be. */
+  async function front() {
+    const [profile, starters] = await Promise.all([meta.profile(), meta.starters()]);
+    const failed = [profile, starters].find((one) => !one.ok);
+    if (failed) throw new Refused(502, `Meta did not show the number’s profile: ${failed.words}`);
+    const now = {...profileOf(profile.body?.data?.[0]), starters: starters.body?.conversational_automation?.prompts || []};
+    return {now, ours: {...PROFILE, starters: STARTERS}, same: same(now, {...PROFILE, starters: STARTERS})};
+  }
+  const connected = () => { if (!canSend) throw new Refused(409, 'WhatsApp is not connected yet.'); };
+
   async function buddy() {
     const begun = Date.now();
     try {
@@ -41,6 +54,19 @@ export function createSystem({db, config, canReceive, canSend, missing, meta, jo
         log('health_database', {reason: error.code || error.name});
         return {status: Date.now() - lastGood > DOWN ? 'down' : 'degraded', database: false, version: config.version};
       }
+    },
+
+    async front() {
+      connected();
+      return front();
+    },
+    /** Puts our profile and starters on the number. Gives what was there before, so that it can be put back. */
+    async dress() {
+      connected();
+      const before = await front();
+      if (before.same) return {...before, before: null};
+      for (const done of [await meta.saveProfile(PROFILE), await meta.saveStarters(STARTERS)]) if (!done.ok) throw new Refused(502, `Meta did not take it: ${done.words}`);
+      return {...await front(), before: before.now};
     },
 
     async state(host) {

@@ -291,11 +291,15 @@ export function createApp(parts) {
     return prefs.save(body, actor).then((saved) => { c.set('changed', Object.keys(body)); return saved; });
   }, {about: (row, c) => ({changed: c.get('changed')})});
   read('/system', async (c) => ({...await system.state(new URL(c.req.url).host), missing, room: await money.room()}));
+  read('/system/profile', () => system.front());
+  act('POST', '/system/profile', 'system.profile_changed', () => system.dress(), {about: (row) => ({before: row.before})});
   act('POST', '/system/retry', 'system.jobs_retried', () => jobs.retry(), {about: (row) => row});
   const logged = ({query, all = false}) => {
     const {page, size} = pageOf(query);
-    return db.q(`SELECT id, at, actor, action, target, outcome, detail FROM audit WHERE ($1::text IS NULL OR actor ILIKE '%' || $1 || '%') AND ($2::text IS NULL OR action LIKE $2 || '%') AND ($3::text IS NULL OR outcome = $3) ORDER BY id DESC LIMIT $4 OFFSET $5`,
-      [query.actor?.replace(/[\\%_]/g, '\\$&') || null, query.action?.replace(/[\\%_]/g, '\\$&') || null, query.outcome || null, all ? 50_000 : size + 1, all ? 0 : (page - 1) * size]);
+    const {from, until} = query.from || query.to ? period(query) : {from: null, until: null};
+    return db.q(`SELECT id, at, actor, action, target, outcome, detail FROM audit WHERE ($1::text IS NULL OR actor ILIKE '%' || $1 || '%') AND ($2::text IS NULL OR action LIKE $2 || '%') AND ($3::text IS NULL OR outcome = $3)
+        AND ($6::timestamptz IS NULL OR at >= $6) AND ($7::timestamptz IS NULL OR at < $7) ORDER BY id DESC LIMIT $4 OFFSET $5`,
+      [query.actor?.replace(/[\\%_]/g, '\\$&') || null, query.action?.replace(/[\\%_]/g, '\\$&') || null, query.outcome || null, all ? 50_000 : size + 1, all ? 0 : (page - 1) * size, from, until]);
   };
   read('/audit', async (c) => {
     const {page, size} = pageOf(c.req.query());

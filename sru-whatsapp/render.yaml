@@ -1,0 +1,58 @@
+# Render Blueprint of the SRU Buddy WhatsApp service: one project, one server, one database.
+#
+# Both plans below are "free", so applying this file costs nothing. That is enough to try everything, and not enough for
+# students: a free server sleeps after 15 quiet minutes (campaigns and follow-ups stop, the first answer is slow), and a
+# free database is deleted after 30 days. Before going live, change them to `starter` and `basic-256mb`. Those are paid;
+# see https://render.com/pricing and docs/go-live.md.
+#
+# Secrets are typed into Render (sync: false) and are never written here.
+projects:
+  - name: sru-whatsapp
+    environments:
+      - name: production
+        services:
+          - type: web
+            name: sru-whatsapp
+            runtime: node
+            plan: free
+            # Use the region of SRU Buddy's own server. It can't be changed later.
+            region: singapore
+            branch: main
+            buildCommand: npm ci --omit=optional
+            startCommand: npm start
+            healthCheckPath: /health
+            envVars:
+              - key: APP_ENV
+                value: production
+              - key: DATABASE_URL
+                fromDatabase:
+                  name: sru-whatsapp-db
+                  property: connectionString
+              # Meta. Without them the service runs, the CRM works, and nothing is sent or received.
+              - key: WHATSAPP_ACCESS_TOKEN
+                sync: false
+              - key: WHATSAPP_PHONE_NUMBER_ID
+                sync: false
+              - key: WHATSAPP_BUSINESS_ACCOUNT_ID
+                sync: false
+              - key: WHATSAPP_APP_SECRET
+                sync: false
+              - key: WHATSAPP_VERIFY_TOKEN
+                sync: false
+              # Test phase: only these numbers get answers and campaigns. WHATSAPP_AUDIENCE = everyone opens it to all.
+              - key: WHATSAPP_TEST_RECIPIENT
+                sync: false
+              - key: WHATSAPP_AUDIENCE
+                sync: false
+              - key: WHATSAPP_GRAPH_API_VERSION
+                value: v27.0
+              - key: BUDDY_API_URL
+                value: https://university-ai-luwe.onrender.com
+              - key: CRM_ORIGINS
+                value: https://crm.srubuddy.in,https://srubuddy.in
+        databases:
+          - name: sru-whatsapp-db
+            plan: free
+            region: singapore
+            postgresMajorVersion: "16"
+            ipAllowList: [] # only the server above can connect

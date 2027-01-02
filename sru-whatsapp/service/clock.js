@@ -12,8 +12,11 @@ export function createClock({db, config, canSend, prefs, campaigns, automations,
   let mine = false;
   let stopped = false;
   const timers = new Set();
+  const busy = new Set(); // what is being done at this moment
+  const noted = (work) => { busy.add(work); return work.finally(() => busy.delete(work)); };
 
   const lease = async () => {
+    if (stopped) return;
     const row = await db.one(`INSERT INTO leases (name, holder, until) VALUES ('clock', $1, now() + interval '20 seconds') ON CONFLICT (name) DO UPDATE SET holder = excluded.holder, until = excluded.until
       WHERE leases.holder = excluded.holder OR leases.until < now() RETURNING holder`, [holder]).catch(() => null);
     mine = Boolean(row);
@@ -33,7 +36,7 @@ export function createClock({db, config, canSend, prefs, campaigns, automations,
     const task = safely(name, work);
     const turn = async () => {
       if (stopped) return;
-      if (mine) await task();
+      if (mine) await noted(task());
       if (stopped) return;
       const timer = setTimeout(() => { timers.delete(timer); turn(); }, seconds * pace);
       timers.add(timer);
@@ -80,7 +83,7 @@ export function createClock({db, config, canSend, prefs, campaigns, automations,
     tasks,
     async start() {
       await lease();
-      const beat = setInterval(lease, 5 * pace);
+      const beat = setInterval(() => noted(lease()), 5 * pace);
       timers.add(beat);
       every('campaigns', 1, tasks.send);
       every('begin', 3, () => (canSend ? campaigns.begin() : null));
@@ -94,11 +97,16 @@ export function createClock({db, config, canSend, prefs, campaigns, automations,
       every('charges', 6 * 3600, tasks.charges);
       every('clean', 24 * 3600, tasks.clean);
     },
-    async stop() {
+    /** Lets what is on its way finish, so that every message sent is noted, and only then makes room for another server. */
+    async stop(patience = 10_000) {
       stopped = true;
       for (const timer of timers) clearTimeout(timer);
+      let timer;
+      await Promise.race([Promise.allSettled([...busy]), new Promise((done) => { timer = setTimeout(done, patience); })]);
+      clearTimeout(timer);
       await db.q(`DELETE FROM leases WHERE name = 'clock' AND holder = $1`, [holder]).catch(() => {});
     },
+    id: holder,
     holds: () => mine,
   };
 }

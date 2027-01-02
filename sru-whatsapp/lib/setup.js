@@ -1,17 +1,5 @@
-import {SITE, definitions} from './templates.js';
-
-/** The profile students see when they open the chat's details. The name and picture are set in WhatsApp Manager. */
-export const PROFILE = {
-  description: 'Your AI-powered guide to SR University. Explore programmes, admissions, scholarships, placements and campus life.',
-  vertical: 'EDU',
-  websites: [SITE],
-};
-
-/** Shown above the keyboard to someone who has not written yet. Meta allows four, without emoji. */
-export const STARTERS = ['Explore programmes at SR University', 'Fees and scholarships', 'Placements at SR University', 'Campus and hostel life'];
-
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const sites = (list) => (Array.isArray(list) ? list : []).map((url) => String(url).replace(/\/*$/, '/'));
+import {PROFILE, STARTERS, profileOf, same} from './profile.js';
+import {definitions} from './templates.js';
 
 /**
  * Brings the number's profile and starters up to date, and reports the templates. Only `submit` sends templates to
@@ -29,8 +17,7 @@ export async function setup({graph, phoneId, submit = false, say = console.log, 
 
   const profile = await graph(`${phoneId}/whatsapp_business_profile?fields=about,description,vertical,websites`);
   if (check(profile, 'the business profile could not be read')) {
-    const now = profile.body?.data?.[0] || {};
-    const current = {description: now.description || '', vertical: now.vertical || '', websites: sites(now.websites)};
+    const current = profileOf(profile.body?.data?.[0]);
     if (same(current, PROFILE)) say('Business profile: up to date.');
     else if (check(await graph(`${phoneId}/whatsapp_business_profile`, {messaging_product: 'whatsapp', ...PROFILE}), 'the business profile could not be changed')) {
       say(`Business profile: updated. It was ${JSON.stringify(current)}.`);

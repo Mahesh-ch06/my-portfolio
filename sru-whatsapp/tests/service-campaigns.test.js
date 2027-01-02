@@ -195,7 +195,7 @@ test('two servers share one campaign without sending anything twice, also when o
   try {
     s = one;
     for (const each of [one, two]) each.service.money.tier = async () => null;
-    await one.service.prefs.save({monthlyBudget: 1000, sendRate: 20, dailyLimit: 100_000}, 'test');
+    await one.service.prefs.save({monthlyBudget: 1000, sendRate: 40, dailyLimit: 100_000}, 'test');
     await upload('two', Array.from({length: 300}, (_, index) => `98766${String(index + 10000)}`));
     const {id} = await launch({name: 'Two', template_id: await approved('two_servers'), audience: {filters: {tags: ['two']}}});
     const count = async () => (await two.db.one('SELECT count(*) AS count, count(DISTINCT contact_id) AS people FROM messages WHERE campaign_id = $1', [id]));
@@ -204,6 +204,8 @@ test('two servers share one campaign without sending anything twice, also when o
     const sender = one.service.clock.holds() ? one : two;
     const other = sender === one ? two : one;
     await sender.service.stop(3000);
+    assert.equal(await other.db.one(`SELECT 1 AS yes FROM campaign_recipients WHERE campaign_id = $1 AND status = 'sending'`, [id]), null, 'what was on its way is noted before the server ends');
+    assert.equal(await other.db.one(`SELECT 1 AS yes FROM leases WHERE holder = $1`, [sender.service.clock.id]), null, 'its place is free at once');
     s = other;
     await finished(id, 'the other server to finish');
     const row = await other.db.one('SELECT count(*) AS count, count(DISTINCT contact_id) AS people FROM messages WHERE campaign_id = $1', [id]);
