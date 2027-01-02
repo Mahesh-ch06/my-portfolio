@@ -318,8 +318,8 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
     return chat;
   }
 
-  /** `last` is false when the queue can bring the message back, so a passing fault is not the student's problem. */
-  async function handle({waId, name, message}, {delivery = 1, last = true} = {}) {
+  /** `last` and `lastSend` are false while the queue can bring the message back, so a passing fault is waited out. */
+  async function handle({waId, name, message}, {delivery = 1, last = true, lastSend = last} = {}) {
     const input = read(message);
     if (!input) return null;
     const ref = store.ref(message.id);
@@ -340,7 +340,7 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
       let sent = 0;
       for (const {extra, ...reply} of replies) {
         const outcome = await whatsapp.send(waId, reply, ref);
-        if (outcome === 'busy' && !extra && !sent && !last) throw new Later('WhatsApp');
+        if (outcome === 'busy' && !extra && !sent && !lastSend) throw new Later('WhatsApp');
         if (outcome === 'sent' && !extra) sent += 1;
       }
       await store.save(waId, chat.state);
@@ -348,8 +348,9 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
       log(sent === wanted ? 'submitted' : 'not_submitted', {ref, messages: `${sent}/${wanted}`, ms: Date.now() - started});
       return chat.call?.status === 'waiting' ? () => followCall(chat, ref) : null;
     } catch (error) {
-      log(last ? 'turn_failed' : 'will_retry', {ref, delivery, reason: error instanceof Later ? error.message.replace(' ', '_') : error.name});
-      if (!last) throw error;
+      const again = !last || (error instanceof Later && !lastSend);
+      log(again ? 'will_retry' : 'turn_failed', {ref, delivery, reason: error instanceof Later ? error.message.replace(' ', '_') : error.name});
+      if (again) throw error;
       await whatsapp.send(waId, {type: 'text', text: {body: strings().error}}, ref);
       return null;
     } finally {

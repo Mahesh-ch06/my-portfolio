@@ -38,8 +38,8 @@ test('after the last try the student is told', async () => {
   const chat = await posted({buddy: () => new Response('', {status: 502})});
   await chat.run(chat.jobs[0], 4);
   assert.match(textOf(chat.sent[0]), /couldn’t get that answer/);
-  assert.deepEqual([1, 2, 3].map((deliveryCount) => retry(new Error(), {deliveryCount})), [{afterSeconds: 10}, {afterSeconds: 20}, {afterSeconds: 30}]);
-  assert.deepEqual(retry(new Error(), {deliveryCount: 4}), {acknowledge: true});
+  assert.deepEqual([1, 2, 7].map((deliveryCount) => retry(new Error(), {deliveryCount})), [{afterSeconds: 10}, {afterSeconds: 20}, {afterSeconds: 70}]);
+  assert.deepEqual(retry(new Error(), {deliveryCount: 8}), {acknowledge: true});
 });
 
 test('a reply Meta cannot take is sent again later, and only once', async () => {
@@ -51,6 +51,25 @@ test('a reply Meta cannot take is sent again later, and only once', async () => 
   await chat.run(chat.jobs[0], 2);
   await chat.run(chat.jobs[0], 3); // handed back although it was done
   assert.equal(chat.sent.length, before + 1);
+});
+
+test('a refusal that Meta takes back after some minutes does not lose the reply', async () => {
+  const no = () => Response.json({error: {code: 131005, message: 'Access denied'}}, {status: 403});
+  let refused = true;
+  const chat = await posted({graph: () => (refused ? no() : null)});
+  for (const delivery of [1, 4, 7]) await assert.rejects(chat.run(chat.jobs[0], delivery), /WhatsApp/);
+  assert.deepEqual([...new Set(chat.sent.map(textOf))], ['Fine.']); // never an apology for an answer that exists
+  refused = false;
+  const before = chat.sent.length;
+  await chat.run(chat.jobs[0], 8);
+  assert.equal(chat.sent.length, before + 1);
+  assert.equal(new Set(chat.asked.map((one) => one.turn_key)).size, 1); // SRU Buddy counts one message
+
+  const never = await posted({graph: no});
+  await never.run(never.jobs[0], 8); // the last try ends quietly
+  const expired = await posted({graph: () => Response.json({error: {code: 190}}, {status: 401})});
+  await expired.run(expired.jobs[0], 1); // an expired token does not come back
+  assert.equal(expired.sent.length, 1);
 });
 
 test('a server that stops in the middle does not lose the message', async () => {

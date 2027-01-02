@@ -6,7 +6,8 @@ import {createStore} from './store.js';
 import {createWhatsApp} from './whatsapp.js';
 
 export const TOPIC = 'whatsapp-messages';
-const DELIVERIES = 4;
+const ANSWERS = 4; // tries to get an answer, about a minute, before the student hears that something went wrong
+const DELIVERIES = 8; // tries to send it, about five minutes: Meta has refused replies for minutes and then taken them
 const MAX_BODY = 262_144;
 const TOO_OLD_MS = 23 * 3_600_000; // WhatsApp takes replies for 24 hours after the student's message
 
@@ -17,7 +18,7 @@ function same(given, expected) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** When the queue tries a failed message again: after 10, 20 and 30 seconds, and then not any more. */
+/** When the queue tries a failed message again: after 10 seconds, then 20, 30 and so on, and in the end not any more. */
 export const retry = (error, {deliveryCount}) => (deliveryCount >= DELIVERIES
   ? (log('gave_up', {reason: error?.name}), {acknowledge: true})
   : {afterSeconds: 10 * deliveryCount});
@@ -104,7 +105,7 @@ export function createHandlers({config, issues, cache, fetch, wait, later, enque
     } catch {
       return log('unreadable_job'); // sealed with an app secret that has since been changed
     }
-    await receive(job, {delivery, last: delivery >= DELIVERIES});
+    await receive(job, {delivery, last: delivery >= ANSWERS, lastSend: delivery >= DELIVERIES});
   }
 
   return {GET, POST, work};

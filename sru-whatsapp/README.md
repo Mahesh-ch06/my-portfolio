@@ -15,8 +15,9 @@ WhatsApp ─► api/whatsapp.js ─► queue ─► api/answer.js ─► SRU Bud
 
 1. `api/whatsapp.js` checks that Meta sent the message, encrypts it, puts it in Vercel's queue and answers Meta at once.
 2. `api/answer.js` takes it from the queue. Only the queue can call it. When SRU Buddy or Meta is down for a moment, or
-   the server stops halfway, the queue hands the message back after 10, 20 and 30 seconds. Only after the fourth try is
-   the student told that something went wrong.
+   the server stops halfway, the queue hands the message back after 10 seconds, then 20, 30 and so on. After the fourth
+   try without an answer, the student is told that something went wrong. An answer that Meta refuses is sent up to eight
+   times, over about five minutes: Meta sometimes refuses a valid token for a while (code 10 or 131005).
 3. Every message is answered once: repeats from WhatsApp are dropped by their ID, and SRU Buddy gets the same `turn_key`
    for a retry, so it gives the same answer instead of counting a second message.
 4. If the queue itself is down, the message is answered directly, as a fallback.

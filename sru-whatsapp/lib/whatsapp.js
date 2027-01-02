@@ -1,6 +1,10 @@
 import {GRAPH, log} from './config.js';
 import {why} from './graph.js';
 
+// Refusals that pass: too many messages at once (130429, 131056), and "no permission" (10, 131005), which Meta has given
+// and taken back within minutes for the same token. Meta did not take the message, so sending it again can't double it.
+const PASSING = new Set([10, 130429, 131005, 131056]);
+
 export function createWhatsApp(config, {fetch = globalThis.fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms))} = {}) {
   async function post(body) {
     const response = await fetch(`${GRAPH}/${config.phoneId}/messages`, {
@@ -11,7 +15,7 @@ export function createWhatsApp(config, {fetch = globalThis.fetch, wait = (ms) =>
     });
     const result = await response.json().catch(() => null);
     const code = Number.isInteger(result?.error?.code) ? result.error.code : 'unknown';
-    return {ok: response.ok, status: response.status, code, reason: why(result), busy: response.status === 429 || response.status >= 500};
+    return {ok: response.ok, status: response.status, code, reason: why(result), busy: response.status === 429 || response.status >= 500 || PASSING.has(code)};
   }
 
   return {
