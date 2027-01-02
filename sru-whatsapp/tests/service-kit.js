@@ -2,6 +2,7 @@ import {createHmac, randomBytes} from 'node:crypto';
 import pg from 'pg';
 import {readEnv} from '../service/env.js';
 import {createService} from '../service/service.js';
+import {calculator, PROGRAMMES} from './helpers.js';
 
 /** The tests of the service need a real PostgreSQL. Without TEST_DATABASE_URL they are skipped. */
 export const DATABASE = process.env.TEST_DATABASE_URL || '';
@@ -28,7 +29,8 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {status,
 /** SRU Buddy and its CRM, as far as the service talks to them. */
 export function standIn({answer = (message) => `Answer to: ${message}`, delay = 0} = {}) {
   const calls = [];
-  const leads = [{id: 'lead-1', phone: '9876500001', name: 'Ravi Kumar', status: 'interested', program_interest: 'B.Tech CSE', home_state: 'Telangana', consent: true}];
+  const profiles = new Map();
+  const leads = [{id: '11111111-1111-4111-8111-111111111111', phone: '9876500001', name: 'Ravi Kumar', status: 'interested', program_interest: 'B.Tech CSE', home_state: 'Telangana', consent: true}];
   const roles = {[ADMIN]: {role: 'Super Admin', actor: 'Mahesh'}, 'counsellor-session': {role: 'Counsellor', actor: 'Anitha'}};
   async function fetch(url, options = {}) {
     const {pathname, searchParams} = new URL(url);
@@ -52,9 +54,15 @@ export function standIn({answer = (message) => `Answer to: ${message}`, delay = 
       const said = answer(body.message, body);
       return new Response(`data: ${JSON.stringify({type: 'done', conversation_id: 'conv-1', answer: said, suggestions: [], cards: [], profile: {}, language: {language: 'en', script: 'Latn'}, telemetry: {}})}\n\n`);
     }
-    if (pathname.endsWith('/agent/profile')) return json({profile: {name: options.method === 'PUT' ? body.name : null, phone: null}});
+    if (pathname.endsWith('/agent/profile')) {
+      const session = body?.session_id || options.headers['x-session-id'];
+      if (options.method === 'DELETE') profiles.delete(session);
+      else if (body) profiles.set(session, {...profiles.get(session), ...(body.name && {name: body.name}), ...(body.phone && {phone: body.phone})});
+      return json({profile: profiles.get(session) || {}, ...(body?.lead && {lead_saved: true})});
+    }
+    if (pathname.endsWith('/agent/calculate')) return profiles.get(options.headers['x-session-id'])?.phone ? calculator(body) : json({}, 403);
     if (pathname.endsWith('/agent/recovery-context')) return json({has_resumable_conversation: false});
-    if (pathname.endsWith('/agent/programs')) return json([{key: 'btech_cse', name: 'B.Tech Computer Science and Engineering (CSE)'}]);
+    if (pathname.endsWith('/agent/programs')) return json({programs: PROGRAMMES});
     return json({});
   }
   return {fetch, calls, leads, roles};

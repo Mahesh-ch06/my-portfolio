@@ -48,8 +48,9 @@ export function createPreferences(db) {
   let kept = null;
   let until = 0;
   const prefs = {
-    async get() {
-      if (kept && Date.now() < until) return kept;
+    /** `fresh` reads them anew: another server may have changed them a moment ago. Money is always decided that way. */
+    async get({fresh = false} = {}) {
+      if (!fresh && kept && Date.now() < until) return kept;
       const rows = await db.q('SELECT name, value FROM settings');
       kept = {...DEFAULTS, ...Object.fromEntries(rows.filter((row) => row.name in FIELDS).map((row) => [row.name, row.value]))};
       until = Date.now() + 5000;

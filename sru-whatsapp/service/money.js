@@ -19,7 +19,7 @@ export function createMoney({db, prefs, meta}) {
 
     /** The month's budget, what of it is used, and whether staff should be warned. */
     async budget() {
-      const [{today, month}, settings] = await Promise.all([money.spent(), prefs.get()]);
+      const [{today, month}, settings] = await Promise.all([money.spent(), prefs.get({fresh: true})]);
       const {monthlyBudget, alertAt, campaignLimit} = settings;
       return {today, month, monthlyBudget, campaignLimit, alertAt, left: Math.max(0, monthlyBudget - month), alert: monthlyBudget > 0 && month * 100 >= monthlyBudget * alertAt};
     },

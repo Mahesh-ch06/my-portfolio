@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 
-const LEASE = 90; // seconds a claimed job is ours. It is renewed while the job runs.
+const LEASE = 30; // seconds a claimed job is ours. It is renewed while the job runs, so this is the longest wait after a crash.
 
 /** Lanes, most urgent first. A student who is waiting comes before staff, and both before background work. */
 export const LANE = {student: 0, staff: 1, background: 2};
@@ -19,7 +19,7 @@ export class Again extends Error {
  * A queue in the database, so an accepted message survives a crash or a restart. Jobs of one chat run one at a time
  * and in order, on any number of servers.
  */
-export function createJobs(db, {log = () => {}, worker = randomUUID(), now = Date.now} = {}) {
+export function createJobs(db, {log = () => {}, worker = randomUUID(), now = Date.now, lease = LEASE} = {}) {
   const running = new Map();
   let wake = () => {};
 
@@ -39,10 +39,10 @@ export function createJobs(db, {log = () => {}, worker = randomUUID(), now = Dat
           AND (j.chat IS NULL OR NOT EXISTS (SELECT FROM jobs b WHERE b.chat = j.chat
             AND (b.status = 'running' OR (b.status = 'queued' AND b.id < j.id))))
         ORDER BY j.lane, j.id LIMIT $1 FOR UPDATE SKIP LOCKED)
-      UPDATE jobs SET status = 'running', attempts = attempts + 1, worker = $2, lease_until = now() + make_interval(secs => ${LEASE})
+      UPDATE jobs SET status = 'running', attempts = attempts + 1, worker = $2, lease_until = now() + make_interval(secs => ${Number(lease)})
       FROM next WHERE jobs.id = next.id RETURNING jobs.*`, [limit, worker, lanes]),
 
-    renew: () => running.size && db.q(`UPDATE jobs SET lease_until = now() + make_interval(secs => ${LEASE})
+    renew: () => running.size && db.q(`UPDATE jobs SET lease_until = now() + make_interval(secs => ${Number(lease)})
       WHERE id = ANY($1) AND worker = $2 AND status = 'running'`, [[...running.keys()], worker]),
 
     /** Jobs whose server stopped in the middle go back into the queue. */
@@ -109,8 +109,8 @@ export function createJobs(db, {log = () => {}, worker = randomUUID(), now = Dat
         }
       };
       wake = look;
-      const heart = setInterval(() => Promise.resolve(jobs.renew()).catch(() => {}), LEASE * 1000 / 3);
-      const sweep = setInterval(() => jobs.recover().catch(() => {}), 15_000);
+      const heart = setInterval(() => Promise.resolve(jobs.renew()).catch(() => {}), lease * 1000 / 3);
+      const sweep = setInterval(() => jobs.recover().catch(() => {}), lease * 1000 / 3);
       jobs.recover().catch(() => {}).finally(look);
       return async function stop(patience = 20_000) {
         stopped = true;

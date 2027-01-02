@@ -20,7 +20,7 @@ export function readEnv(env = process.env) {
     port: whole(env.PORT, 10000, 1, 65535),
     role: ['web', 'worker'].includes(env.SERVICE_ROLE) ? env.SERVICE_ROLE : 'all',
     origins: list(env.CRM_ORIGINS || CRM),
-    size: whole(env.REPLY_CONCURRENCY, 60, 1, 1000),
+    size: whole(env.REPLY_CONCURRENCY, 120, 1, 1000),
     pool: whole(env.DATABASE_POOL_SIZE, 15, 2, 100),
     version: (env.RENDER_GIT_COMMIT || '').slice(0, 7) || 'local',
   };

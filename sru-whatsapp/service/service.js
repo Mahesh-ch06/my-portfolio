@@ -29,13 +29,13 @@ import {createTemplates} from './templates.js';
  * Puts the service together. `env` is what readEnv gives. Tests pass their own `fetch`, `meta` and `pace` (how long a
  * second of the clock takes).
  */
-export async function createService(env, {fetch = globalThis.fetch, log = toConsole, meta: ownMeta = null, pace = 1000, role = env.config.role} = {}) {
+export async function createService(env, {fetch = globalThis.fetch, log = toConsole, meta: ownMeta = null, pace = 1000, lease, role = env.config.role} = {}) {
   const {config, missing, canReceive, canSend} = env;
   const db = connect(config.databaseUrl, {size: config.pool, log});
   await migrate(db, {log});
   const audit = createAudit(db);
   const prefs = createPreferences(db);
-  const jobs = createJobs(db, {log});
+  const jobs = createJobs(db, {log, lease});
   let outbox = null;
   const meta = ownMeta || (config.mock ? createMockMeta(config, {report: (status) => outbox.report(status).catch((error) => log('mock_report', {reason: error.code || error.name})), pace: Math.min(400, pace)}) : createMeta(config, {fetch}));
   outbox = createOutbox({db, meta, config, canSend, prefs, log});

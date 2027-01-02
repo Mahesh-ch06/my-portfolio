@@ -24,7 +24,7 @@ export const failed = (detail) => sse([{type: 'start', conversation_id: 'conv-1'
 
 const KNOWN = {has_resumable_conversation: true};
 
-const PROGRAMMES = [
+export const PROGRAMMES = [
   {key: 'btech_cse', name: 'B.Tech Computer Science & Engineering (CSE)', level: 'ug', minimum_percent: 50},
   {key: 'mba', name: 'MBA', level: 'pg', minimum_percent: 50},
 ];
