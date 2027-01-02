@@ -1,4 +1,5 @@
 import {GRAPH, log} from './config.js';
+import {why} from './graph.js';
 
 export function createWhatsApp(config, {fetch = globalThis.fetch, wait = (ms) => new Promise((done) => setTimeout(done, ms))} = {}) {
   async function post(body) {
@@ -9,9 +10,8 @@ export function createWhatsApp(config, {fetch = globalThis.fetch, wait = (ms) =>
       signal: AbortSignal.timeout(20_000),
     });
     const result = await response.json().catch(() => null);
-    // Graph's own text can repeat a phone number, so only the numeric code is ever kept.
     const code = Number.isInteger(result?.error?.code) ? result.error.code : 'unknown';
-    return {ok: response.ok, status: response.status, code, busy: response.status === 429 || response.status >= 500};
+    return {ok: response.ok, status: response.status, code, reason: why(result), busy: response.status === 429 || response.status >= 500};
   }
 
   return {
@@ -19,7 +19,7 @@ export function createWhatsApp(config, {fetch = globalThis.fetch, wait = (ms) =>
     async typing(messageId) {
       try {
         const sent = await post({status: 'read', message_id: messageId, typing_indicator: {type: 'text'}});
-        if (!sent.ok) log('typing_failed', {code: sent.code});
+        if (!sent.ok) log('typing_failed', {code: sent.code, reason: sent.reason});
       } catch { /* only a courtesy */ }
     },
 
@@ -37,10 +37,10 @@ export function createWhatsApp(config, {fetch = globalThis.fetch, wait = (ms) =>
           sent = await post({...envelope, ...body});
         }
         if (!sent.ok && !sent.busy && plain) {
-          log('menu_refused', {ref, code: sent.code});
+          log('menu_refused', {ref, code: sent.code, reason: sent.reason});
           sent = await post({...envelope, type: 'text', text: {body: plain, preview_url: false}});
         }
-        if (!sent.ok) log('send_failed', {ref, status: sent.status, code: sent.code});
+        if (!sent.ok) log('send_failed', {ref, status: sent.status, code: sent.code, reason: sent.reason});
         return sent.ok ? 'sent' : sent.busy ? 'busy' : 'refused';
       } catch (error) {
         log('send_failed', {ref, reason: error.name}); // it may have arrived, so it isn't repeated

@@ -1,6 +1,6 @@
 // Runs before each deployment. It messages nobody. A production deployment stops here when the bot could not answer.
 import {readConfig} from '../lib/config.js';
-import {createGraph} from '../lib/graph.js';
+import {createGraph, why} from '../lib/graph.js';
 
 const production = process.env.VERCEL_ENV === 'production';
 const {config, issues} = readConfig();
@@ -29,19 +29,21 @@ if (!issues.length) {
         graph(`debug_token?input_token=${encodeURIComponent(config.token)}`),
         graph(`${config.phoneId}?fields=health_status`),
         graph(`${config.phoneId}?fields=account_mode,status`),
-        // "Seen" for a message that doesn't exist. WhatsApp checks the right to send before it looks for the message.
-        graph(`${config.phoneId}/messages`, {messaging_product: 'whatsapp', status: 'read', message_id: 'wamid.deploy-check'}),
+        // A message from the number to itself. Meta always refuses it, so nobody gets one, and the refusal says why.
+        graph(`${config.phoneId}/messages`, {
+          messaging_product: 'whatsapp', to: String(sender.body?.display_phone_number).replace(/\D/g, ''), type: 'text', text: {body: 'Check'},
+        }),
       ]);
       const word = (value) => /^[A-Z_]{1,40}$/.test(value) ? value : 'unknown';
       console.log(`Number: ${number.body?.account_mode === 'SANDBOX' ? 'Meta test number' : word(number.body?.account_mode)}, ${word(number.body?.status)}.`);
       const refusal = Number(sending.body?.error?.code) || 0;
       if ([3, 10, 190, 200, 131005].includes(refusal)) {
         // Only a warning: this is usually put right in Meta, and then the deployed bot answers without a new deployment.
-        console.warn(`Warning: Meta does not let this access token send from this number (code ${refusal}), so replies will not arrive.`);
+        console.warn(`Warning: Meta does not let this access token send from this number (code ${refusal}, ${why(sending.body)}), so replies will not arrive.`);
       } else if (sending.status >= 500) {
         console.warn(`Warning: Meta could not say whether this access token may send (answer ${sending.status}).`);
       } else {
-        console.log(`Meta lets this access token send from this number (answer ${sending.status}, code ${refusal}).`);
+        console.log(`Meta lets this access token send from this number (answer ${sending.status}, code ${refusal}, ${why(sending.body)}).`);
       }
 
       const entities = health.body?.health_status?.entities;

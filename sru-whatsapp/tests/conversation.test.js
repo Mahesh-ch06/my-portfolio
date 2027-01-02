@@ -232,8 +232,9 @@ test('a menu WhatsApp refuses is sent as text', async () => {
 test('the log says so when WhatsApp refuses a reply', async (context) => {
   const lines = [];
   context.mock.method(console, 'info', (line) => lines.push(line));
-  await bot({graph: () => Response.json({error: {code: 131005}}, {status: 403})}).say('hi');
-  assert.ok(lines.some((line) => /send_failed ref=\w+ status=403 code=131005/.test(line)));
+  const refusal = {code: 131005, message: '(#131005) Access denied', error_data: {details: `No access to +91 98765 43210 or ${STUDENT}`}};
+  await bot({graph: () => Response.json({error: refusal}, {status: 403})}).say('hi');
+  assert.ok(lines.some((line) => /send_failed ref=\w+ status=403 code=131005 reason=No_access_to_…or_…$/.test(line)));
   assert.ok(lines.some((line) => /not_submitted ref=\w+ messages=0\/1/.test(line)));
   assert.ok(!lines.some((line) => line.includes('] submitted')));
 });
