@@ -68,13 +68,18 @@ export function createStore(config, cache, {wait = (ms) => new Promise((done) =>
       const place = name('lock', waId);
       const mine = randomBytes(6).toString('base64url');
       try {
-        for (let waited = 0; waited < LOCK; waited += 1) {
-          if (!await cache.get(place)) {
+        for (let waited = 0, tries = 0; waited < LOCK;) {
+          const holder = await cache.get(place);
+          if (holder === mine) break;
+          if (holder) {
+            await wait(1000);
+            waited += 1;
+          } else if (tries < 4) {
+            // Read it back: the cache can take a moment to show it, and if two servers write at once, the last one wins.
             await cache.set(place, mine, {ttl: LOCK});
-            await wait(50); // another server may have done the same in this moment: the last one written wins
-            if (await cache.get(place) === mine) break;
-          }
-          await wait(1000);
+            await wait(50 * 2 ** tries);
+            tries += 1;
+          } else break;
         }
       } catch { /* without the cache, each server still keeps its own order */ }
       return async () => {

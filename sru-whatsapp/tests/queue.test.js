@@ -66,6 +66,23 @@ test('a server that stops in the middle does not lose the message', async () => 
   await stuck;
 });
 
+test('a cache that shows a change late does not hold up the answer', async () => {
+  for (const late of [0, 40, 120, 300, 5000]) {
+    let now = 0;
+    const writes = new Map();
+    const write = (key, value) => void writes.set(key, [...(writes.get(key) || []), {value, from: now + late}]);
+    const cache = {
+      get: async (key) => (writes.get(key) || []).filter((one) => one.from <= now).at(-1)?.value ?? null,
+      set: async (key, value) => write(key, value),
+      delete: async (key) => write(key, null),
+    };
+    const chat = bot({cache, wait: async (ms) => void (now += ms)});
+    await chat.say(text);
+    assert.equal(chat.sent.length, 1);
+    assert.ok(now < 1000, `${late} ms late: waited ${now} ms`);
+  }
+});
+
 test('two servers answer one student in turn', async () => {
   const cache = memoryCache();
   let open = 0;
