@@ -1,0 +1,124 @@
+/**
+ * SRU Buddy's website draws some facts and choices as cards. Here they become text (Markdown, like the answers) and
+ * menu options. A card the answer already puts into words is left out, as it is in the website's chat bubble.
+ */
+
+const list = (value) => (Array.isArray(value) ? value.filter(Boolean) : []);
+const tap = (send, label = send, detail) => ({label, detail, id: `t|${send}`});
+
+const semesters = (items) => list(items).filter((one) => one.total).map((one) => [
+  `**Semester ${one.semester} · ${one.total}**`, ...list(one.items).map((item) => `- ${item.item}: ${item.amount}`),
+].join('\n')).join('\n\n');
+
+const TEXT = {
+  calculate_fee: ({data = {}}) => semesters([{semester: 1, ...data.semester_1}, {semester: 2, ...data.semester_2}]),
+
+  fee_schedule: (card, answer) => TEXT.fee_summary(card, answer),
+  fee_summary: ({data = {}}, answer) => [
+    semesters(data.semesters),
+    !answer.includes(data.payable_confirmed) && `**First-year total: ${data.payable_confirmed}**`,
+    data.payable_after_approval && !answer.includes(data.payable_after_approval)
+      && `Estimated first-year total if your concession is approved: **${data.payable_after_approval}**`,
+  ].filter(Boolean).join('\n\n'),
+
+  fee_breakdown: ({title, items, scholarship_note: note}) => [
+    `**${title}**`,
+    list(items).map((item) => `- ${item.category}: **${item.amount}**${item.frequency ? ` ${item.frequency.toLowerCase()}` : ''}`).join('\n'),
+    note,
+  ].filter(Boolean).join('\n\n'),
+
+  comparison: ({columns}) => list(columns).map((one) => [
+    `**${one.name}**`,
+    one.focus && `- Focus: ${one.focus}`,
+    one.careers && `- Careers: ${one.careers}`,
+    one.labs && `- Labs: ${one.labs}`,
+    one.eligibility && `- Eligibility: ${one.eligibility}`,
+    one.key_advantage && `- Key edge: ${one.key_advantage}`,
+  ].filter(Boolean).join('\n')).join('\n\n'),
+
+  library_showcase: ({hours, stats}) => {
+    const times = list(hours).filter((one) => one.label && one.value);
+    // "Reading Hall open till 10 PM" among the figures repeats the Reading Hall's hours
+    const figures = list(stats).filter((one) => one.label && one.value
+      && !times.some((time) => String(one.label).toLowerCase().startsWith(String(time.label).toLowerCase())));
+    return [...times, ...figures].map((one) => `- **${one.label}:** ${one.value}`).join('\n');
+  },
+
+  placement_highlights: ({top_mnc_offers: offers}, answer) => {
+    const top = list(offers).filter((one) => one.company && Number(one.offers) > 0)
+      .sort((a, b) => b.offers - a.offers).slice(0, 5);
+    if (!top.length || top.every((one) => answer.includes(one.company))) return '';
+    return `**Most offers by company** (as reported by SRU)\n${top.map((one) => `- ${one.company}: ${Number(one.offers).toLocaleString('en-IN')}`).join('\n')}`;
+  },
+
+  video_recommendations: ({videos}, answer) => list(videos).filter((one) => one.url && !answer.includes(one.url)).slice(0, 2)
+    .map((one) => `▶️ ${one.title}\n${one.url}`).join('\n\n'),
+
+  find_faculty: ({data = {}}, answer) => list(data.faculty).filter((one) => !answer.includes(one.name)).slice(0, 6)
+    .map((one) => `**${one.name}**\n${[one.position || one.designation, one.profile_url].filter(Boolean).join('\n')}`).join('\n\n'),
+
+  get_contact_and_apply_links: ({data = {}}, answer) => [
+    data.apply_online && !answer.includes(data.apply_online) && `Apply: ${data.apply_online}`,
+    data.phone && !answer.includes(data.phone) && `Admissions: ${data.phone}`,
+  ].filter(Boolean).join('\n'),
+
+  home_state_form: ({description}, answer) => (answer.includes(description) ? '' : description),
+  home_away_card: ({message}) => message,
+
+  campus_visit_contact: ({phone, visit_page: page, address}, answer) => [
+    phone && !answer.includes(phone) && `Campus visits: ${phone}`,
+    page && !answer.includes(page) && page,
+    address && !answer.includes(address) && address,
+  ].filter(Boolean).join('\n'),
+};
+
+// Most students come from these states. Any other can simply be typed.
+const NEARBY = ['TG', 'AP', 'MH', 'KA', 'TN', 'OD', 'CG', 'KL', 'BR'];
+const choices = ({options}) => list(options).map((one) => tap(one.value || one.label, one.label, one.desc));
+const concession = ({category, per_year: amount}) => tap(`Apply the "${category}" concession to my fee`, category, amount && `${amount} a year`);
+
+const OPTIONS = {
+  counsellor_board_selection: choices,
+  counsellor_stage_selection: choices,
+  counsellor_route_selection: choices,
+  counsellor_choice: choices,
+  counsellor_program_selection: ({programs}) => list(programs).map((one) => tap(one.value || one.name, one.name)),
+  school_selection: ({schools}) => list(schools).map((one) => tap(one.name)),
+  course_selection: ({programs_ug: ug, programs_pg: pg}) => [...list(ug), ...list(pg)].map((one) => tap(one.name)),
+
+  programme_catalogue: ({groups, switch: other}) => [
+    ...list(groups).map(({label, programs}) => {
+      const options = list(programs).map((one) => tap(one.message || one.label || one.name, one.label || one.name));
+      return options.length === 1 ? options[0] : {label, options};
+    }),
+    other?.message && tap(other.message),
+  ].filter(Boolean),
+
+  get_special_concessions: ({data = {}}) => [
+    ...(list(data.groups).length
+      ? data.groups.map((group) => ({label: group.title, detail: group.hint, options: list(group.items).map(concession)}))
+      : list(data.all_categories).map(concession)),
+    tap('None of these apply'),
+  ],
+
+  home_state_form: ({options}, words) => [
+    ...list(options).filter((one) => NEARBY.includes(one.code)).sort((a, b) => NEARBY.indexOf(a.code) - NEARBY.indexOf(b.code))
+      .map((one) => ({label: one.name, id: `h|${one.code}|${one.name}`})),
+    {label: words.later, id: 'h||'},
+  ],
+
+  home_away_card: ({actions}) => list(actions).filter((one) => one.prompt || one.message)
+    .map((one) => tap(one.prompt || one.message, one.title, one.description)),
+};
+
+// The answer already says what these show, or they only decorate it.
+const COVERED = new Set([
+  'fee_tuition', 'fee_structure_detailed', 'concession_fee', 'counsellor_marks_input', 'contact_details_form',
+  'counsellor_update', 'counsellor_connect', 'hostel_facilities', 'campus_tour', 'campus_guide', 'campus_links',
+  'agent_plan', 'programs_offered', 'application_ad', 'welcome_actions', 'profile',
+]);
+
+/** A card type this file doesn't know yet, worth a line in the log. */
+export const isUnknown = (card) => !TEXT[card.type] && !OPTIONS[card.type] && !COVERED.has(card.type);
+export const cardText = (card, answer) => TEXT[card.type]?.(card, answer) || '';
+export const cardOptions = (card, words) => OPTIONS[card.type]?.(card, words) || [];

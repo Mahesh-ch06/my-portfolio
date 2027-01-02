@@ -1,0 +1,17 @@
+{
+  "name": "sru-whatsapp",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SRU Buddy on WhatsApp: a bridge between the WhatsApp Cloud API and SRU Buddy.",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check-whatsapp.js"
+  },
+  "dependencies": {
+    "@vercel/functions": "4.0.10"
+  }
+}
