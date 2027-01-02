@@ -14,6 +14,8 @@ const SECURE = {
   'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex, nofollow', 'cache-control': 'no-store',
   'content-security-policy': `default-src 'none'; frame-ancestors 'none'; sandbox`, 'strict-transport-security': 'max-age=31536000',
 };
+// What a browser may show from a student. Anything else, such as a web page or an SVG with a script, is only a download.
+const SHOWN = /^(?:image\/(?:jpeg|png|webp|gif)|application\/pdf|(?:audio|video)\/[\w.+-]+)(?:;.*)?$/;
 const READS = 900; // requests a minute for one person. An open inbox asks about every four seconds.
 const WRITES = 240;
 const EXPORTS = 10;
@@ -180,7 +182,7 @@ export function createApp(parts) {
   act('POST', '/follow-ups/:id', 'follow_up.finished', (c, {id: plan, body}) => inbox.finishFollowUp(plan, pick(body, {status: is.oneOf('done', 'cancelled')}, ['status']).status), {about: (row) => ({status: row.status})});
   manage.get('/messages/:id/file', async (c) => {
     const file = await inbox.media(id(c));
-    return c.body(file.body, 200, {'content-type': /^[\w.+-]+\/[\w.+-]+$/.test(file.mime || '') ? file.mime : 'application/octet-stream', ...(file.size && {'content-length': String(file.size)})});
+    return c.body(file.body, 200, {'content-type': SHOWN.test(file.mime || '') ? file.mime : 'application/octet-stream', ...(file.size && {'content-length': String(file.size)})});
   });
   read('/scheduled', async () => ({
     campaigns: (await campaigns.list({status: ['scheduled'], size: 100})).items, follow_ups: await inbox.followUps({status: ['pending']}), automations: await automations.waiting(),

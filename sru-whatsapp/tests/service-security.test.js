@@ -110,6 +110,17 @@ test('the profile and the starters are put on the number, and what was there is 
   assert.deepEqual(log.body.items[0].detail.before.starters, []);
 });
 
+test('a file from a student can’t run as a web page in the CRM', {skip}, async () => {
+  const from = '919876511118';
+  await s.says(from, '', {more: {type: 'image', text: undefined, image: {id: '555', mime_type: 'image/svg+xml'}}});
+  const message = await s.until(() => s.db.one(`SELECT m.id FROM messages m JOIN contacts c ON c.id = m.contact_id WHERE c.wa_id = $1 AND m.direction = 'in'`, [from]), {what: 'the picture'});
+  for (const [mime, shown] of [['image/svg+xml', 'application/octet-stream'], ['text/html', 'application/octet-stream'], ['image/jpeg', 'image/jpeg']]) {
+    s.service.meta.incoming = async () => ({mime, body: '<svg/>', size: 6});
+    const file = await s.api('GET', `/messages/${message.id}/file`);
+    assert.deepEqual([file.status, file.headers.get('content-type')], [200, shown]);
+  }
+});
+
 test('a formula in a name can’t run in Excel', {skip}, async () => {
   await s.api('POST', '/contacts', {phone: '9876511116', name: '=HYPERLINK("http://x")'});
   const file = await s.api('POST', '/contacts/export?format=csv', {});
