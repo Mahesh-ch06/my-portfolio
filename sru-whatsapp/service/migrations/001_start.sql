@@ -171,6 +171,8 @@ CREATE TABLE messages (
 CREATE INDEX messages_chat ON messages (contact_id, id DESC);
 CREATE INDEX messages_time ON messages (created_at);
 CREATE INDEX messages_campaign ON messages (campaign_id) WHERE campaign_id IS NOT NULL;
+CREATE INDEX messages_priced ON messages (sent_at) WHERE cost > 0;
+CREATE INDEX messages_templates ON messages (sent_at) WHERE kind = 'template';
 CREATE INDEX messages_sending ON messages (created_at) WHERE status IN ('queued', 'sending');
 
 CREATE TABLE campaign_recipients (
@@ -214,7 +216,7 @@ CREATE TABLE automations (
   id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name        text NOT NULL,
   description text,
-  trigger     jsonb NOT NULL,
+  trigger     jsonb NOT NULL,                             -- {event, match, filters, hours}
   steps       jsonb NOT NULL DEFAULT '[]',
   stops       text[] NOT NULL DEFAULT '{}',               -- events that cancel what is still waiting
   enabled     boolean NOT NULL DEFAULT false,
@@ -316,6 +318,13 @@ CREATE TABLE audit (
 );
 CREATE INDEX audit_recent ON audit (id DESC);
 CREATE INDEX audit_actor ON audit (actor, id DESC);
+
+-- One server at a time sends campaigns and looks at the clock. If it stops, another takes over when this runs out.
+CREATE TABLE leases (
+  name   text PRIMARY KEY,
+  holder text NOT NULL,
+  until  timestamptz NOT NULL
+);
 
 CREATE TABLE workers (
   id         text PRIMARY KEY,

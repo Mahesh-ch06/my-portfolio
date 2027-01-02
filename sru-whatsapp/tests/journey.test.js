@@ -18,9 +18,9 @@ test('from "I want to join CSE" to the scholarship, one question at a time', asy
   const [marks] = await chat.say('Yes');
   assert.equal(textOf(marks), 'Mahesh, could you share your Intermediate marks or percentage?');
   const [result] = await chat.say('940 out of 1000');
-  assert.match(textOf(result), /^With 94% in Intermediate, the merit scholarship for CSE is \*30% of tuition\*\.\n\n\*Semester 1: ₹1,41,500\*\n• Tuition: ₹1,19,000\n\n\*Semester 2: ₹1,21,500\*/);
+  assert.match(textOf(result), /^With 94% in Intermediate, the merit scholarship for CSE is \*30% of tuition\*\.\n\n\*Semester 1: ₹1,41,500\*\n\*Semester 2: ₹1,21,500\*/);
   assert.doesNotMatch(textOf(result), /annual|year total|per year|date of birth/i);
-  assert.deepEqual(titles(result), ['How to apply', 'Other concessions', 'Talk to counsellor']);
+  assert.deepEqual(titles(result), ['Fee breakup', 'How to apply', 'Other concessions']);
   assert.deepEqual(chat.estimates, [{program: 'btech_cse', percent: 94}]); // SRU Buddy's calculator, not one of ours
   // SRU Buddy hears of the marks afterwards, so that it never asks for them again. The student sees nothing of it.
   assert.deepEqual(chat.asked.map((one) => one.message), ['I am interested in B.Tech CSE', 'I got 94% in Intermediate and I am interested in B.Tech CSE.']);
@@ -67,7 +67,7 @@ test('fees come by semester, after the name, and lead to the scholarship', async
   assert.match(textOf((await chat.say('CSE fee'))[0]), /Happy to help with that\. May I know your name first\?$/);
   const [fees] = await chat.say('Kiran');
   assert.match(textOf(fees), /^Nice to meet you, Kiran\.\n\nSemester fees for \*B\.Tech Computer Science and Engineering\*, 2027-28:\n\n\*Semester 1: ₹1,41,500\*/);
-  assert.equal(titles(fees)[0], 'Check eligibility');
+  assert.deepEqual(titles(fees), ['Fee breakup', 'Check eligibility', 'Explore CSE']);
 });
 
 test('a postgraduate programme asks for the degree, and CBSE marks go to the calculator as such', async () => {

@@ -17,7 +17,7 @@ test('every message goes to SRU Buddy exactly as it was typed', async () => {
 
 const named = (answer, more) => done(answer, {profile: {name: 'Mahesh'}, ...more});
 
-const GUIDE = /^I’m \*SRU Buddy from SR University\*, your AI-powered university guide\.\n\n/;
+const GUIDE = /^I’m \*SRU Buddy from SR University\*\.\n\n/;
 const titles = (message) => optionsOf(message).map((one) => one.title);
 const STARTERS = ['Explore programmes', 'Fees & scholarships', 'Placements'];
 
@@ -279,15 +279,19 @@ test('placements show the website\'s figures and poster, above the next question
   const chat = bot({buddy: () => done('SRU has 150+ recruiters.\n\nShall I show the training?', {cards: [card], suggestions: ['Training']})});
   const [poster, answer] = await chat.say('placements');
   assert.equal(poster.image.link, 'https://srubuddy.in/placements.png');
-  assert.equal(textOf(answer), 'SRU has 150+ recruiters.\n\n*Placement highlights*\n• Highest recorded package: *₹51 LPA* (Microsoft, 2024)\n'
-    + '• Average engineering package: *₹8–10 LPA*\n• Job offers: *1,300+*\n\n*Top packages:* Microsoft, Amazon\n\nShall I show the training?');
+  assert.equal(textOf(answer), 'SRU has 150+ recruiters.\n\n*Placement highlights*\n• Top package: *₹51 LPA* (Microsoft, 2024)\n'
+    + '• Engineering average: *₹8–10 LPA*\n• Job offers: *1,300+*\n\n*Top packages:* Microsoft, Amazon\n\nShall I show the training?');
   assert.equal((await chat.say('placements')).length, 1); // the same poster is not sent twice
   const more = bot({buddy: () => done('They recruit here.\n\nWhich branch? I can show it.', {cards: [card]})});
   assert.match(textOf((await more.say('placements'))[1]), /They recruit here\.\n\n\*Placement highlights\*[^]*\n\nWhich branch\? I can show it\.$/);
 });
 
 test('figures that SRU Buddy only draws as a card are written out', async () => {
-  const say = async (answer, card) => textOf((await bot({buddy: () => done(answer, {cards: [card]})}).say('question')).at(-1));
+  const ask = async (answer, card) => {
+    const chat = bot({buddy: () => done(answer, {cards: [card]})});
+    return {chat, reply: (await chat.say('question')).at(-1)};
+  };
+  const say = async (answer, card) => textOf((await ask(answer, card)).reply);
   const years = [{year: '2026', company: 'ServiceNow', package: '₹49.30 LPA'}, {year: '2025', company: 'Amazon', package: '₹46.38 LPA'}];
   assert.equal(await say('It changed each year.\n\nCompare it?', {type: 'campus_guide', topic: 'placements', highlights: {years}, groups: []}),
     'It changed each year.\n\n*Placement highlights*\n• 2026: *₹49.30 LPA* (ServiceNow)\n• 2025: *₹46.38 LPA* (Amazon)\n\nCompare it?');
@@ -300,8 +304,13 @@ test('figures that SRU Buddy only draws as a card are written out', async () => 
     semesters: [{semester: 1, total: '₹1,92,500', items: [{item: 'Tuition', amount: '₹1,70,000'}]}],
     items: [{category: 'Semester 1: Tuition', amount: '₹1,70,000', frequency: 'Semester 1'}],
   };
-  assert.equal(await say('Here it is.', fee),
-    'Here it is.\n\n*CSE, Year 1*\n\n*Semester 1 · ₹1,92,500*\n• Tuition: ₹1,70,000\n\nStandard fee.');
+  const {chat, reply} = await ask('Here it is.', fee);
+  assert.equal(textOf(reply), 'Here it is.\n\n*CSE, Year 1*\n\n*Semester 1: ₹1,92,500*\n\nStandard fee.');
+  // What the fee is made of is one tap away
+  const [button] = reply.interactive.action.buttons;
+  assert.equal(button.reply.title, 'Fee breakup');
+  assert.equal(textOf((await chat.tap(button.reply))[0]), '*Semester 1: ₹1,92,500*\n• Tuition: ₹1,70,000');
+  assert.equal(chat.asked.length, 1);
 });
 
 test('a page opens from a link button, or from the text when there are other buttons', async () => {

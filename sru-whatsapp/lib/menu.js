@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+import {linesOf, MOST_LINES} from './brief.js';
 import {shorten, split} from './format.js';
 
 // WhatsApp's own limits
@@ -55,6 +56,13 @@ function remember(state, label, options) {
   return `m|${key}|${label}`.slice(0, ID);
 }
 
+/** Keeps the rest of a long answer, with the buttons it had, and gives back the ID that shows it. */
+export function rememberPage(state, text, options, asked) {
+  const key = randomBytes(6).toString('base64url');
+  state.pages = Object.fromEntries([...Object.entries(state.pages || {}).slice(-2), [key, {text, options}]]);
+  return `v|${key}|${asked || ''}`.slice(0, ID);
+}
+
 /** Text with its options, as the messages to send: buttons for a few short options, a list, or one link button. */
 export function compose(text, options, words, state, {preview = false, link = null} = {}) {
   const usable = (options || []).filter((option) => option.label && (option.options?.length || (option.id && option.id.length <= ID)));
@@ -95,8 +103,9 @@ export function compose(text, options, words, state, {preview = false, link = nu
   return [...before, {type: 'interactive', interactive, plain: shorten(`${body}\n\n${listed(usable)}`, 4096)}];
 }
 
-/** An inner menu. Long names are written out in full above it, because a row can only show their start. */
+/** An inner menu. Long names are written out in full above it when there are few, because a row can only show their start. */
 export function openMenu(menu, words, state) {
   const long = menu.options.some((option) => `${option.label} · ${option.detail || ''}`.length > DETAIL);
-  return compose(`*${menu.label}*${long ? `\n\n${listed(menu.options)}` : ''}\n\n${words.pick}`, menu.options, words, state);
+  const full = `*${menu.label}*\n\n${listed(menu.options)}\n\n${words.pick}`;
+  return compose(long && linesOf(full) <= MOST_LINES ? full : `*${menu.label}*\n\n${words.pick}`, menu.options, words, state);
 }

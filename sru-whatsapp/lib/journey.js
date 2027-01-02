@@ -1,3 +1,4 @@
+import {details} from './brief.js';
 import {indianMobile, isConsent, isRefusal, isYes, languageOf} from './input.js';
 import {topicOf} from './rules.js';
 import {sessionId} from './store.js';
@@ -120,8 +121,11 @@ export function createJourney({config, buddy, say, wording, shareNumber}) {
   }
 
   const row = ({item, amount}) => `• ${item}: ${amount}`;
-  const semesters = (chat, found) => [found.semester_1, found.semester_2].map((one, index) => [
-    `*${fill(wording(chat).semester, {number: index + 1, total: one.total})}*`, ...(one.items || []).map(row)].join('\n')).join('\n\n');
+  /** Both totals. What they are made of is behind the "Fee breakup" button. */
+  const semesters = (chat, found) => {
+    const both = [found.semester_1, found.semester_2].map((one, index) => [`*${fill(wording(chat).semester, {number: index + 1, total: one.total})}*`, ...(one.items || []).map(row)]);
+    return `${both.map(([total]) => total).join('\n')}\n\n${details(both.map((one) => one.join('\n')).join('\n\n'), 'feeBreakup')}`;
+  };
 
   /** The published fees for each semester, and the offer to check the scholarship. */
   async function fees(chat, met) {
@@ -168,7 +172,8 @@ export function createJourney({config, buddy, say, wording, shareNumber}) {
         : fill(from ? words.noAward : words.noAwardPlain, {score, course: programme.course, from})),
       programme.minimum && percent < programme.minimum && fill(words.minimum, {minimum: programme.minimum}),
       semesters(chat, found),
-      [fill(words.estimated, {year: found.academic_year}), programme.level === 'ug' && !board && words.cbse, programme.key.startsWith('btech') && words.entrance].filter(Boolean).join(' '),
+      fill(words.estimated, {year: found.academic_year}),
+      programme.key.startsWith('btech') ? (board ? words.entrance : words.refine) : programme.level === 'ug' && !board && words.cbse,
     ];
     delete chat.state.step;
     delete chat.state.marks;

@@ -54,7 +54,7 @@ group('Welcome and name', {}, [
 group('Course to scholarship', {}, [
   ['the whole way, as SR University wants it', ['Hi', WELCOME], ['I want to join CSE.', /^Great choice! I can help you with \*B\.Tech Computer Science and Engineering\*/, NAME],
     ['Mahesh', /^Nice to meet you, Mahesh\.\n\nWould you like to check your scholarship eligibility for CSE\?$/, {options: ['Check eligibility', 'Explore CSE', 'Maybe later']}],
-    ['Yes', /^Mahesh, could you share your Intermediate marks or percentage\?$/], ['92%', /30% of tuition[^]*Semester 1: ₹1,41,500[^]*Semester 2: ₹1,21,500/, {no: /₹2,63,000|year total|date of birth/i}]],
+    ['Yes', /^Mahesh, could you share your Intermediate marks or percentage\?$/], ['92%', {first: /30% of tuition[^]*Semester 1: ₹1,41,500\*\n\*Semester 2: ₹1,21,500/}, /Tuition: ₹1,19,000/, {no: /₹2,63,000|year total|date of birth/i}]],
   ['a bare "CSE" is never pushed to a specialisation', ['cse', /Are you interested in \*B\.Tech Computer Science and Engineering\*/, {no: /AIML|specialis/i}, NAME]],
   ['"computer science"', ['computer science', /Computer Science and Engineering/, NAME]],
   ['"B.Tech CSE"', ['B.Tech CSE', ...CHOICE]],
@@ -69,7 +69,7 @@ group('Course to scholarship', {}, [
   ['impossible marks', set({student: 'known'}), ['CSE'], ['yes'], ['1200/1000', /higher than the total/], ['920/1000', /30% of tuition/]],
   ['results are not out', set({student: 'known'}), ['CSE'], ['yes'], ['results not yet out', /send me that percentage/], ['85', /25% of tuition/]],
   ['CBSE has its own bands', set({student: 'known'}), ['CSE'], ['yes'], ['90% in CBSE', /90% in CBSE\/ICSE[^]*30% of tuition/]],
-  ['CBSE is mentioned afterwards', set({student: 'known'}), ['CSE'], ['yes'], ['95%', /30% of tuition/, /CBSE or ICSE, tell me/], ['it is cbse', /40% of tuition/]],
+  ['CBSE is mentioned afterwards', set({student: 'known'}), ['CSE'], ['yes'], ['95%', /30% of tuition/, /CBSE\/ICSE board/], ['it is cbse', /40% of tuition/]],
   ['a question in between, then the marks', set({student: 'known'}), ['CSE'], ['yes'], ['library timings', LIBRARY], ['92%', /30% of tuition/]],
   ['"maybe later" is taken well, and updates are asked about once', set({student: 'known'}), ['CSE'], ['>Maybe later', /No problem, Mahesh/, /May SR University send you admission updates/, {options: ['Yes, send updates', 'No, thanks']}], ['>No', /You won’t get updates/], ['thanks', {no: /May SR University send/}]],
   ['another course', set({student: 'known'}), ['CSE'], ['I want to join ECE', /ECE|Electronics/], ['yes', /Intermediate/]],
@@ -148,11 +148,11 @@ fact('Programmes and admission', [
 
 // ---- Placements ----
 
-const HIGHLIGHTS = [/\*Placement highlights\*/, /Highest recorded package: \*₹51 LPA\* \(Microsoft, 2024\)/, /Average engineering package: \*₹8–10 LPA\*/, /Job offers: \*1,300\+\*/, /Recruiters: \*150\+\*/, /Paid internships: \*3,500\+\*/, /Microsoft, Amazon, ServiceNow, Salesforce, PayPal/, /include internships/];
+const HIGHLIGHTS = [/\*Placement highlights\*/, /Top package: \*₹51 LPA\* \(Microsoft, 2024\)/, /Engineering average: \*₹8–10 LPA\*/, /Job offers: \*1,300\+\*/, /Recruiters: \*150\+\*/, /Paid internships: \*3,500\+\*/, /Microsoft, Amazon, ServiceNow, Salesforce, PayPal/, /internships included/];
 group('Placements', {student: 'known'}, [
   ['the overview has every figure, and the poster', ['placements', ...HIGHLIGHTS, {picture: true}]],
   ['the poster is sent once in a chat', ['placements', {picture: true}], ['placements', {picture: false}]],
-  ['the figures come before the closing question', ['placements'], ['placements', /Placement highlights[^]*\?[^?]*$/, {no: /\?[^]*Placement highlights/}]],
+  ['the figures come before the closing question', ['placements'], ['placements', {first: /Placement highlights[^]*\?[^?]*$/}, {first: /^(?![^]*\?[^]*Placement highlights)/}]],
   ['misspelt', ['placments at sru', ...HIGHLIGHTS.slice(0, 2)]],
   ['in a full question', ['How are placements at SR University?', /₹51 LPA/]],
   ['the highest package, with the later high', ['highest package', /₹51 LPA \(Microsoft, 2024\)/, /₹49\.30 LPA/, {no: /Recruiters:/}]],
@@ -219,7 +219,7 @@ group('Scholarship talks', {student: 'saved'}, [
   ['straight to the marks, without a form', ['Calculate my scholarship for B.Tech CSE', /Intermediate marks or percentage\?$/], ['950', /30% of tuition/]],
   ['the same from SRU Buddy\'s own button', ['CSE placements'], [{type: 'interactive', interactive: {type: 'button_reply', button_reply: {id: 't|Calculate my scholarship for B.Tech CSE', title: 'Check scholarship'}}}, /Intermediate marks or percentage\?$/]],
   ['the course first when none is known', ['calculate my scholarship', /Which programme/], ['B.Tech AI and Robotics', /Intermediate marks/]],
-  ['an entrance rank after the estimate', ['CSE'], ['yes'], ['85%', /25% of tuition/, /JEE or EAPCET/], ['my EAPCET rank is 2000', {count: 1}]],
+  ['an entrance rank after the estimate', ['CSE'], ['yes'], ['85%', /25% of tuition/, /JEE\/EAPCET/], ['my EAPCET rank is 2000', {count: 1}]],
   ['a percentage without a course', ['What is the scholarship percentage for 95% in CBSE?', /40% tuition scholarship/, /Which programme/]],
   ['a student with a number is not asked for it', set({student: 'known'}), ['EWS scholarship', {no: /10-digit/}]],
 ]);

@@ -2,20 +2,27 @@
  * SRU Buddy's website draws some facts and choices as cards. Here they become text (Markdown, like the answers) and
  * menu options. A card the answer already puts into words is left out, as it is in the website's chat bubble.
  */
+import {details} from './brief.js';
+import {saysNothing} from './voice.js';
 
 const list = (value) => (Array.isArray(value) ? value.filter(Boolean) : []);
 const tap = (send, label = send, detail) => ({label, detail, id: `t|${send}`});
 
-const semesters = (items) => list(items).filter((one) => one.total).map((one) => [
-  `**Semester ${one.semester} · ${one.total}**`, ...list(one.items).map((item) => `- ${item.item}: ${item.amount}`),
-].join('\n')).join('\n\n');
+/** The two totals, unless the answer gives them, with what they are made of one tap away. */
+const semesters = (items, answer = '') => {
+  const found = list(items).filter((one) => one.total);
+  const totals = found.every((one) => answer.includes(one.total)) ? '' : found.map((one) => `**Semester ${one.semester}: ${one.total}**`).join('\n');
+  const parts = found.filter((one) => list(one.items).length)
+    .map((one) => [`**Semester ${one.semester}: ${one.total}**`, ...one.items.map((item) => `- ${item.item}: ${item.amount}`)].join('\n')).join('\n\n');
+  return [totals, details(parts, 'feeBreakup')].filter(Boolean).join('\n\n');
+};
 
 const TEXT = {
-  calculate_fee: ({data = {}}) => semesters([{semester: 1, ...data.semester_1}, {semester: 2, ...data.semester_2}]),
+  calculate_fee: ({data = {}}, answer) => semesters([{semester: 1, ...data.semester_1}, {semester: 2, ...data.semester_2}], answer),
 
   fee_schedule: (card, answer) => TEXT.fee_summary(card, answer),
   // Fees are shown by semester on WhatsApp, so the cards' yearly totals are left out.
-  fee_summary: ({data = {}}) => semesters(data.semesters),
+  fee_summary: ({data = {}}, answer) => semesters(data.semesters, answer),
 
   fee_breakdown: ({title, items, semesters: split, scholarship_note: note}) => [
     `**${title}**`,
@@ -24,14 +31,20 @@ const TEXT = {
     note,
   ].filter(Boolean).join('\n\n'),
 
-  comparison: ({columns}) => list(columns).map((one) => [
-    `**${one.name}**`,
-    one.focus && `- Focus: ${one.focus}`,
-    one.careers && `- Careers: ${one.careers}`,
-    one.labs && `- Labs: ${one.labs}`,
-    one.eligibility && `- Eligibility: ${one.eligibility}`,
-    one.key_advantage && `- Key edge: ${one.key_advantage}`,
-  ].filter(Boolean).join('\n')).join('\n\n'),
+  /** The website's table, cut down to what helps a student choose on a phone. What is the same for all is said once. */
+  comparison: ({columns}) => {
+    const all = list(columns);
+    const same = all.length > 1 && all.every((one) => one.eligibility === all[0].eligibility) && all[0].eligibility;
+    const about = (title, read) => (all.some(read) ? [`**${title}**`, ...all.filter(read).map((one) => `- ${one.name}: ${read(one)}`)].join('\n') : '');
+    return [
+      ...all.map((one) => [`**${one.name}**`, one.careers && `- You can become: ${one.careers.split(', ').slice(0, 2).join(', ')}`, one.eligibility && !same && `- Eligibility: ${one.eligibility}`].filter(Boolean).join('\n')),
+      same && `**Eligibility for ${all.length === 2 ? 'both' : 'all'}:** ${same}`,
+      details([
+        about('Career options', (one) => (one.careers?.split(', ').length > 2 ? one.careers.replace(/\.$/, '') : '')),
+        about('What you study', (one) => one.focus?.replace(/\.$/, '')), about('Strengths', (one) => one.key_advantage?.replace(/\.$/, '')),
+      ].filter(Boolean).join('\n\n')),
+    ].filter(Boolean).join('\n\n');
+  },
 
   library_showcase: ({hours, stats}) => {
     const times = list(hours).filter((one) => one.label && one.value);
@@ -50,7 +63,11 @@ const TEXT = {
 
   /** The figures on the website's placement card. Hostel cards only repeat what the answer describes. */
   campus_guide: ({topic, highlights: found = {}, groups}, answer, {words}) => {
-    if (topic !== 'placements') return '';
+    if (topic !== 'placements') {
+      // The answer normally describes these. When it says nothing, the card's own list does.
+      if (!saysNothing(answer)) return '';
+      return list(groups).map((group) => [`**${group.label}**`, ...list(group.items).slice(0, 5).map((one) => `- ${one.title || one}`)].join('\n')).join('\n\n');
+    }
     const best = list(found.years).find((one) => one.package === found.highest);
     const years = found.highest ? [] : list(found.years).map((one) => [one.year, one.package, one.company && ` (${one.company})`]);
     const figures = [

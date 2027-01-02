@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {brief} from '../lib/brief.js';
 import {cardOptions, cardText, isUnknown} from '../lib/cards.js';
 import {split, toWhatsApp} from '../lib/format.js';
 import {compose, openMenu} from '../lib/menu.js';
@@ -82,7 +83,7 @@ test('fee cards show the semester split SRU Buddy calculated', () => {
   const card = {type: 'fee_summary', data: {payable_confirmed: '₹2,63,000', semesters: [
     {semester: 1, total: '₹1,41,500', items: [{item: 'Tuition', amount: '₹1,19,000'}]}, {semester: 2, total: '₹1,21,500', items: []},
   ]}};
-  assert.equal(toWhatsApp(cardText(card, 'In all ₹2,63,000')), '*Semester 1 · ₹1,41,500*\n• Tuition: ₹1,19,000\n\n*Semester 2 · ₹1,21,500*');
+  assert.deepEqual(brief(toWhatsApp(cardText(card, 'In all ₹2,63,000'))), {now: '*Semester 1: ₹1,41,500*\n*Semester 2: ₹1,21,500*', rest: '*Semester 1: ₹1,41,500*\n• Tuition: ₹1,19,000', label: 'feeBreakup'});
   assert.ok(!cardText(card, '').includes('2,63,000')); // semester fees only, never a yearly total
 });
 

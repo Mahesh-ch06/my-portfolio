@@ -2,11 +2,13 @@ import {log} from './config.js';
 import {MAX_MESSAGE} from './buddy.js';
 import {cardLink, cardOptions, cardPicture, cardText, isUnknown} from './cards.js';
 import {toWhatsApp} from './format.js';
+import {speak, titleFor} from './voice.js';
 import {
   greetedIn, indianMobile, isConsent, isGreeting, isRefusal, isSomeoneElse, isStart, isStop, isThanks, isTopic, nameFrom, properName, read, scriptOf,
 } from './input.js';
 import {createJourney, wantOf} from './journey.js';
-import {compose, openMenu} from './menu.js';
+import {compose, openMenu, rememberPage} from './menu.js';
+import {brief, linesOf, MOST_LINES} from './brief.js';
 import {isUpset, sentimentOf, topicOf, wasUnanswered} from './rules.js';
 import {sessionId, turnKey} from './store.js';
 import {fill, strings} from './strings.js';
@@ -16,6 +18,7 @@ const HOUR = 3_600_000;
 const AWAY = 12 * HOUR; // after this long, "hi" is a return and not part of the same chat
 const PER_HOUR = 60; // messages answered for one student, so that nobody uses up SRU Buddy's limit for everyone
 const NAME_SAVED = {message: 'Name saved', source: 'button', extra: {contact_action: 'name_saved'}}; // as the website's form
+const WANTS_MORE = /^(?:(?:show|tell|give|send)(?: me)? )?(?:more|full)(?: details| info(?:rmation)?)?[.!]*$|^(?:read more|inka(?: details)?|aur(?: details)?|ఇంకా|और)$/iu;
 const OWN_NAME = /^(?:(?:hi|hello|hey)[\s,!.]+)?(?:my name(?: is|'s|’s)?|naa? peru|mera naam|నా పేరు|मेरा नाम)\s+/iu;
 const ASKS_NAME = /\b(?:why|what for|enduku|kyu?n|kyon)\b.{0,30}\b(?:name|peru|naam)\b|\b(?:name|peru|naam)\b.{0,15}\b(?:why|enduku|kyu?n|kyon|necessary|needed|compulsory|mandatory)\b|పేరు\s+ఎందుకు|ఎందుకు.{0,20}పేరు|नाम\s+क्यों|क्यों.{0,20}नाम/iu;
 const ASKS_NUMBER = /\b(?:how|where|why|who)\b.{0,25}\b(?:get|got|have|know|find|gave|store|sav\w+)\b.{0,15}\bmy (?:phone |mobile |whatsapp )?(?:number|contact)\b|\bna number\b.{0,20}\b(?:ela|ekkada)\b|నా నంబర్.{0,20}(?:ఎలా|ఎక్కడ)|मेरा नंबर.{0,20}(?:कैसे|कहाँ|कहां)/iu;
@@ -72,7 +75,23 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
   }
 
   const wording = (chat) => strings(chat.state.language);
-  const say = (chat, text, options = []) => compose(text, options, wording(chat), chat.state);
+  const say = (chat, text, options = []) => reply(chat, text, options);
+
+  /** Every reply goes through here, so that none is too long for a phone. The rest of a long one is a tap away. */
+  function reply(chat, text, options, {link = null, preview = false, keep = ''} = {}) {
+    const words = wording(chat);
+    const {now, rest, label} = brief(text, MOST_LINES - linesOf(keep) - (link ? 2 : 0));
+    if (!rest) return compose([now, keep].filter(Boolean).join('\n\n'), options, words, chat.state, {link, preview});
+    const few = options.length <= 3 && options.every((one) => one.id && !one.detail);
+    const more = {label: words[label], id: rememberPage(chat.state, rest, options, chat.asked)};
+    return compose([now, link && `${link.label}: ${link.url}`, keep].filter(Boolean).join('\n\n'), [more, ...(few ? options.slice(0, 2) : options)], words, chat.state, {preview});
+  }
+
+  /** The next part of a long answer, for its button or for a typed "more". */
+  function nextPage(chat, key = Object.keys(chat.state.pages || {}).at(-1)) {
+    const page = chat.state.pages?.[key];
+    return page ? reply(chat, page.text, page.options) : null;
+  }
 
   /** The first reply of all says who is answering, whatever the student began with. */
   const opening = (chat, text, options) => say(chat, chat.first && !/SRU Buddy/.test(text) ? `${wording(chat).intro}\n\n${text}` : text, options);
@@ -174,6 +193,7 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
     const form = contactForm(result.done);
     chat.done = result.done || null;
     chat.asked = request.message;
+    chat.source = request.source;
     if (form?.missing?.[0] === 'name' && (form.held || form !== result.done.name_invitation)) {
       // SRU Buddy answers this once it knows the name. One short question, and the answer follows by itself.
       const {message, source, extra} = request;
@@ -188,10 +208,19 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
   const contactForm = (done) => (done?.cards || []).find((card) => card?.type === 'contact_details_form')
     || done?.name_invitation;
 
+  /** An answer without the opening sentences whose facts the card below it shows anyway. */
+  function untold(answer, shown) {
+    const [first, ...rest] = answer.split(/\n{2,}/);
+    const facts = [...first.matchAll(/\*\*([^*]+)\*\*/g)].map((one) => one[1]);
+    const covered = facts.length > 0 && !/[\d₹]/.test(first) && facts.every((one) => shown.toLowerCase().includes(one.toLowerCase().replace(/^paid /, '')));
+    return covered && rest.length ? rest.join('\n\n') : answer;
+  }
+
   /** Facts go above the question an answer ends with, so that the question and its buttons stay together. */
   function weave(answer, facts) {
     const at = answer.lastIndexOf('\n\n');
     const asks = at > 0 && /\?(?:\s|$)/.test(answer.slice(at)) && !answer.slice(at + 2).includes('\n');
+    if (at < 0 && /\?$/.test(answer) && !answer.includes('\n')) return [...facts, answer];
     return asks ? [answer.slice(0, at), ...facts, answer.slice(at + 2)] : [answer, ...facts];
   }
 
@@ -216,8 +245,11 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
     // WhatsApp allows one link button, and none beside reply buttons. Then the link stays in the text.
     const link = !options.length && !form && !update && cards.map((card) => cardLink(card, words)).find(Boolean);
 
-    const facts = cards.map((card) => toWhatsApp(cardText(card, answer, {words, button: link?.url})));
-    const parts = [lead, ...weave(toWhatsApp(answer), facts)];
+    const texts = cards.map((card) => cardText(card, answer, {words, button: link?.url}));
+    // Facts a card lists in full are not told twice
+    const told = texts.join('\n').length > 120 ? untold(answer, JSON.stringify(cards)) : answer;
+    const spoken = speak(told, {buttons: Boolean(options.length), title: lead ? '' : titleFor(chat.asked, chat.source), latin: !/[\u0900-\u0dff]/.test(answer)});
+    const parts = [lead, ...weave(toWhatsApp(spoken), texts.map(toWhatsApp))];
     const live = cards.find((card) => card.type === 'counsellor_connect');
     if (live) {
       parts.push(words.connecting);
@@ -244,7 +276,7 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
     const text = parts.filter(Boolean).join('\n\n');
     if (!text && !options.length) return say(chat, words.unavailable);
     const preview = cards.some((card) => card.type === 'video_recommendations');
-    return [...pictures, ...compose(text, options, words, chat.state, {preview, link})];
+    return [...pictures, ...reply(chat, text, options, {preview, link})];
   }
 
   // "Continue my fee estimate" is the website's own way back into its form
@@ -265,7 +297,7 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
     const words = wording(chat);
     chat.state.offer = offer;
     delete chat.state.awaiting;
-    const finish = (extra, options) => compose([...parts, ...extra].filter(Boolean).join('\n\n'), options, words, chat.state);
+    const finish = (extra, options) => reply(chat, parts.filter(Boolean).join('\n\n'), options, {keep: extra.join('\n\n')});
     const dismiss = {label: words.dismiss, id: `d|${offer.id}`};
     if (offer.needs.includes('name') && !offer.name) {
       chat.state.awaiting = 'name';
@@ -322,6 +354,7 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
         const menu = chat.state.menus?.[first];
         return menu ? openMenu(menu, words, chat.state) : ask(chat, {message: second || title, source: 'typed'});
       }
+      case 'v': return nextPage(chat, first) || ask(chat, {message: second ? `Tell me more about ${second}` : title, source: 'typed'});
       case 'h': return ask(chat, first
         ? {message: `My home state: ${second}`, source: 'button', extra: {home_state: {choice: 'select', state_code: first}}}
         : {message: words.later, source: 'button', extra: {home_state: {choice: 'later'}}});
@@ -352,6 +385,7 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
   async function answer(chat, input) {
     const words = wording(chat);
     if (input.unsupported) return say(chat, words[input.unsupported]);
+    if (input.tap?.startsWith('v|')) return tap(chat, input.tap, input.title); // reading on answers no question
     const {step, confirming, nameAsked} = chat.state;
     for (const question of ['confirming', 'nameAsked']) delete chat.state[question];
     if (input.tap) return tap(chat, input.tap, input.title);
@@ -368,6 +402,8 @@ export function createConversation({config, store, buddy, whatsapp, wait = (ms) 
       if (chat.first) return welcome(chat, text);
       if (chat.away) return welcomeBack(chat, text);
     }
+    const more = !step && !confirming && WANTS_MORE.test(text) && nextPage(chat);
+    if (more) return more;
     const told = aboutDetails(chat, text);
     if (told) return told;
     const name = (step === 'name' || OWN_NAME.test(text)) && nameFrom(text);

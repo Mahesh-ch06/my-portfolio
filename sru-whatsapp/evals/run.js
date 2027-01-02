@@ -5,6 +5,7 @@
 // Use a copy of SRU Buddy. Against the live one this would create hundreds of students and pay for every model answer,
 // so another address is refused without --live.
 import {createHmac, randomBytes} from 'node:crypto';
+import {linesOf, MOST_LINES} from '../lib/brief.js';
 import {readConfig} from '../lib/config.js';
 import {sessionId} from '../lib/store.js';
 import {createHandlers} from '../lib/webhook.js';
@@ -36,6 +37,7 @@ function faults(message) {
     return found;
   }
   must(text.trim() && text.length <= (message.interactive ? 1024 : 4096), `text of ${text.length}`);
+  must(linesOf(text) <= MOST_LINES, `${linesOf(text)} lines`);
   must(!/\*\*|^#{1,6} |\]\(|\|\s*-{3}|<\/?[a-z]+>/m.test(text), 'web formatting');
   must(!/\bundefined\b|\bnull\b|\bNaN\b|\[object|\{\w+\}/.test(text), 'a hole in the text');
   must(!FORBIDDEN.test(text), 'internal wording');
@@ -59,11 +61,12 @@ function faults(message) {
 }
 
 /** Why a reply does not pass one check, or nothing. */
-function miss(check, replies) {
-  const texts = replies.map(textOf).join('\n');
+function miss(check, replies, pages = []) {
+  const texts = [...replies, ...pages].map(textOf).join('\n');
   const options = replies.flatMap(optionsOf);
   const shows = (title) => options.some((one) => one.title.startsWith(title) || one.description?.startsWith(title));
   if (check instanceof RegExp) return check.test(texts) ? null : `expected ${check}`;
+  if (check.first) return check.first.test(replies.map(textOf).join('\n')) ? null : `expected at once ${check.first}`;
   if (check.no) return check.no.test(texts) ? `did not expect ${check.no}` : null;
   if (check.options) return check.options.every(shows) && (check.options.length || !options.length) ? null : `options ${JSON.stringify(options.map((one) => one.title))}`;
   if ('count' in check) return replies.filter((one) => one.type !== 'image').length === check.count ? null : `${replies.length} replies`;
@@ -150,6 +153,7 @@ async function play(scenario, index) {
   }
 
   const problems = [];
+  const lines = [];
   const talk = [];
   let standIn = 0;
   let introductions = 0;
@@ -176,19 +180,32 @@ async function play(scenario, index) {
     await settle();
 
     const replies = sent.slice(before);
+    // What waits behind "More details" belongs to the answer too. Looking at it asks SRU Buddy nothing.
+    const pages = [];
+    for (let next = replies.at(-1), turn = 0; !broken && !jobs && next && turn < 8; turn += 1) {
+      const more = optionsOf(next).find((one) => one.id.startsWith('v|'));
+      if (!more) break;
+      const from = sent.length;
+      await deliver({id: `wamid.${RUN}.${index}.${count}.page${turn}`, type: 'interactive', interactive: {type: 'button_reply', button_reply: more}}, {from: next.to});
+      await settle();
+      const page = sent.splice(from);
+      pages.push(...page);
+      next = page.at(-1);
+    }
+    lines.push(...replies.filter((one) => one.type !== 'image').map((one) => linesOf(textOf(one))));
     const label = typeof input === 'string' ? input.slice(0, 60) : JSON.stringify(input).slice(0, 60);
     talk.push(`    > ${label}`, ...replies.map((one) => `    < ${textOf(one).replace(/\n+/g, ' / ') || one.image.link} ${optionsOf(one).map((option) => `[${option.title}]`).join('')}`));
     standIn += replies.filter((one) => STAND_IN.test(textOf(one))).length;
-    for (const reply of replies) {
+    for (const reply of [...replies, ...pages]) {
       problems.push(...faults(reply).map((what) => `${label}: ${what}`));
       if (!people.includes(reply.to)) problems.push(`${label}: sent to someone else`);
       if (reply.to === people[0] && /SRU Buddy from SR University/.test(textOf(reply))) introductions += 1;
     }
     if (!order && !replies.length && !checks.some((check) => 'count' in check)) problems.push(`${label}: no reply`);
-    problems.push(...checks.map((check) => miss(check, replies)).filter(Boolean).map((what) => `${label}: ${what}`));
+    problems.push(...checks.map((check) => miss(check, replies, pages)).filter(Boolean).map((what) => `${label}: ${what}`));
   }
   if (introductions > 1) problems.push(`introduced itself ${introductions} times`);
-  return {scenario, problems, talk, standIn, messages: sent.length};
+  return {scenario, problems, talk, standIn, lines, messages: sent.length};
 }
 
 const chosen = scenarios.map((scenario, index) => [scenario, index]).filter(([{group, name}]) => `${group}: ${name}`.toLowerCase().includes(words));
@@ -217,4 +234,6 @@ for (const [group, [passed, total]] of groups) console.log(`${String(passed).pad
 const failed = all.filter((one) => one.problems.length).length;
 const sum = (key) => all.reduce((total, one) => total + one[key], 0);
 console.log(`\n${all.length - failed} of ${all.length} scenarios passed in ${Math.round((Date.now() - started) / 1000)} s. ${sum('messages')} replies, ${sum('standIn')} of them from a stand-in for the model.`);
+const sizes = all.flatMap((one) => one.lines || []).sort((a, b) => a - b);
+console.log(`Length on a phone: half of the replies take ${sizes[Math.floor(sizes.length / 2)]} lines or fewer, the longest ${sizes.at(-1)}.`);
 process.exit(failed ? 1 : 0);
