@@ -99,7 +99,7 @@ export function createOutbox({db, meta, config, canSend, prefs, log}) {
           FROM messages WHERE direction = 'out' AND (wamid = $1 OR ref = $2) ORDER BY wamid = $1 DESC NULLS LAST LIMIT 1)
         UPDATE messages m SET status = found.state, wamid = coalesce(wamid, $1), sent_at = coalesce(sent_at, $4)
           ${stamp && stamp !== 'sent_at' ? `, ${stamp} = coalesce(${stamp}, $4)` : ''},
-          category = coalesce($5, category), billable = coalesce($6, billable), cost = coalesce($7, cost),
+          category = coalesce($5, category), billable = coalesce($6, billable), cost = CASE WHEN found.state = 'failed' THEN 0 ELSE coalesce($7, cost) END, -- Meta charges for what it delivers
           error_code = CASE WHEN found.state <> 'failed' THEN NULL ELSE coalesce(error_code, $8) END,
           error = CASE WHEN found.state <> 'failed' THEN NULL ELSE coalesce(error, $9) END
         FROM found WHERE m.id = found.id RETURNING m.id, contact_id, campaign_id, status, error_code`,
@@ -149,7 +149,7 @@ export const valuesOf = (contact, prefs) => ({
   course_short: shortCourse(contact.programme),
   application_id: contact.application_id,
   admission_year: contact.academic_year || prefs.admissionYear,
-  scholarship_amount: contact.scholarship?.percent ? `${contact.scholarship.percent}% of tuition` : null,
+  scholarship_amount: contact.scholarship?.percent ? `${contact.scholarship.percent}%` : null,
   semester_fee: contact.scholarship?.sem1,
   application_link: prefs.applyLink,
   payment_link: prefs.paymentLink || null,

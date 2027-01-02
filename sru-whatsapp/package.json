@@ -12,7 +12,7 @@
     "check": "node scripts/check-whatsapp.js",
     "setup": "node scripts/setup-whatsapp.js",
     "scenarios": "node evals/run.js",
-    "start": "node server.js"
+    "start": "node service/server.js"
   },
   "dependencies": {
     "@hono/node-server": "2.2.0",

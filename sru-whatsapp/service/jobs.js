@@ -123,6 +123,13 @@ export function createJobs(db, {log = () => {}, worker = randomUUID(), now = Dat
       };
     },
 
+    /** Jobs that were given up go back into the queue, once the reason for it is gone. */
+    async retry() {
+      const count = await db.count(`UPDATE jobs SET status = 'queued', attempts = 0, run_at = now(), error = NULL WHERE status = 'failed'`);
+      wake();
+      return {count};
+    },
+
     health: () => db.one(`SELECT count(*) FILTER (WHERE status = 'queued') AS queued, count(*) FILTER (WHERE status = 'running') AS running,
       count(*) FILTER (WHERE status = 'failed') AS failed,
       count(*) FILTER (WHERE status = 'queued' AND lane = 0 AND run_at <= now()) AS students_waiting,

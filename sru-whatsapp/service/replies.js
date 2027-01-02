@@ -6,7 +6,9 @@ const DELIVERIES = 8; // tries to send it, about five minutes
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** Answers students: the conversation engine with the database as its memory and the outbox as its voice. */
-export function createReplies({db, config, memory, buddy, meta, outbox, jobs, log}) {
+export function createReplies({db, config: fixed, prefs, memory, buddy, meta, outbox, jobs, log}) {
+  let asking = true; // whether students are asked if they want updates. Staff can switch it off in the CRM.
+  const config = Object.create(fixed, {askConsent: {get: () => asking}});
   const voice = {
     typing: (wamid) => meta.typing(wamid).then((sent) => { if (!sent.ok) log('typing_failed', {code: sent.code, reason: sent.reason}); }, () => {}),
 
@@ -32,6 +34,7 @@ export function createReplies({db, config, memory, buddy, meta, outbox, jobs, lo
   });
 
   async function reply(job, {attempts}) {
+    ({askConsent: asking} = await prefs.get());
     await converse(job, {delivery: attempts, last: attempts >= ANSWERS, lastSend: attempts >= DELIVERIES});
   }
   reply.most = DELIVERIES;

@@ -8,7 +8,7 @@ export const VARIABLES = {
   course_short: ['Programme, short', 'CSE'],
   application_id: ['Application number', 'SRU27-1042'],
   admission_year: ['Admission year', '2027'],
-  scholarship_amount: ['Scholarship', '30% of tuition'],
+  scholarship_amount: ['Scholarship', '30%'],
   semester_fee: ['Semester 1 fee', '₹1,41,500'],
   application_link: ['Application link', 'https://admission.sru.edu.in/'],
   payment_link: ['Payment link', 'https://admission.sru.edu.in/'],

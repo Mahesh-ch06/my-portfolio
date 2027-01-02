@@ -75,7 +75,7 @@ CREATE INDEX media_recent ON media (created_at DESC) WHERE deleted_at IS NULL;
 
 CREATE TABLE templates (
   id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  name        text NOT NULL CHECK (name ~ '^[a-z0-9_]{1,512}$'),
+  name        text NOT NULL CHECK (name ~ '^[a-z0-9_]+$' AND length(name) <= 512),
   language    text NOT NULL,
   category    text NOT NULL CHECK (category IN ('MARKETING', 'UTILITY', 'AUTHENTICATION')),
   purpose     text,

@@ -60,6 +60,8 @@ export function createInbound({db, config, canReceive, jobs, outbox, log}) {
       await t.q(`UPDATE contacts SET unread = unread + 1, last_message = $2, last_direction = 'in', last_message_at = now(), last_inbound_at = greatest(last_inbound_at, $3),
         archived_at = NULL, resolved_at = NULL WHERE id = $1`, [contact.id, wordsOf(message).slice(0, 300), at]);
       if (contact.fresh) await record(t, contact.id, 'first_message', {});
+      await t.q(`UPDATE automation_runs r SET status = 'stopped', reason = 'The student wrote again.', finished_at = now() FROM automations a
+        WHERE a.id = r.automation_id AND r.contact_id = $1 AND r.status = 'waiting' AND 'message' = ANY(a.stops)`, [contact.id]);
       // A tap or reply, or any message within three days of a campaign, counts as an answer to it
       const campaign = answers?.campaign_id ?? (await t.one(`SELECT campaign_id FROM campaign_recipients WHERE contact_id = $1 AND sent_at > now() - interval '3 days'
         AND replied_at IS NULL ORDER BY sent_at DESC LIMIT 1`, [contact.id]))?.campaign_id;

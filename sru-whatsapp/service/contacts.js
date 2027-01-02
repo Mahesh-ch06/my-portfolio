@@ -27,8 +27,9 @@ export const COLUMNS = {
 export function createContacts({db, crm, log}) {
   const one = async (id) => found(await db.one('SELECT c.* FROM contacts c WHERE c.id = $1', [id]), 'This contact');
 
-  async function addTag(t, ids, tag) {
-    await t.q('UPDATE contacts SET tags = array_append(tags, $2) WHERE id = ANY($1) AND NOT $2 = ANY(tags) AND cardinality(tags) < 50', [ids, tag]);
+  async function addTag(t, ids, tag, actor) {
+    await t.q(`WITH changed AS (UPDATE contacts SET tags = array_append(tags, $2) WHERE id = ANY($1) AND NOT $2 = ANY(tags) AND cardinality(tags) < 50 RETURNING id)
+      INSERT INTO events (contact_id, type, detail, actor) SELECT id, 'tagged', jsonb_build_object('tag', $2::text), $3 FROM changed`, [ids, tag, actor]);
   }
 
   const contacts = {
@@ -119,7 +120,10 @@ export function createContacts({db, crm, log}) {
           // The chat uses the corrected name and course from the next message on
           await t.q(`UPDATE contacts SET memory = memory - $2::text[] WHERE id = $1`, [id, ['name', 'programme', 'language'].filter((name) => name in plain)]);
         }
-        if (given.tags) await t.q('UPDATE contacts SET tags = $2 WHERE id = $1', [id, [...new Set(given.tags)]]);
+        if (given.tags) {
+          await t.q('UPDATE contacts SET tags = $2 WHERE id = $1', [id, [...new Set(given.tags)]]);
+          for (const tag of new Set(given.tags.filter((one) => !before.tags.includes(one)))) await record(t, id, 'tagged', {tag}, actor);
+        }
         if (given.application_status || given.application_id !== undefined) await setApplication(t, id, given.application_status || before.application_status, actor, given.application_id);
         if (given.consent) await setConsent(t, id, given.consent, given.consent_source || 'Changed by staff', actor);
         await rescore(t, id);
@@ -130,7 +134,7 @@ export function createContacts({db, crm, log}) {
     async bulk(body, actor) {
       const given = pick(body, {ids: is.list(is.whole({low: 1}), {most: 5000}), add_tag: TAG, remove_tag: TAG, archive: is.flag}, ['ids']);
       await db.tx(async (t) => {
-        if (given.add_tag) await addTag(t, given.ids, given.add_tag);
+        if (given.add_tag) await addTag(t, given.ids, given.add_tag, actor);
         if (given.remove_tag) await t.q('UPDATE contacts SET tags = array_remove(tags, $2) WHERE id = ANY($1)', [given.ids, given.remove_tag]);
         if (given.archive !== undefined) await t.q('UPDATE contacts SET archived_at = CASE WHEN $2 THEN now() END WHERE id = ANY($1)', [given.ids, given.archive]);
       });

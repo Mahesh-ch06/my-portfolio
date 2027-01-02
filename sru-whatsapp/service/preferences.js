@@ -13,6 +13,7 @@ const FIELDS = {
   dailyLimit: [250, number(1, 1_000_000)], // students a campaign may reach in 24 hours. 250 is Meta's first step.
   quietFrom: ['20:00', clock],
   quietTo: ['09:00', clock],
+  automationGap: [12, number(0, 720)], // hours between an automatic message and the last one from a campaign or another automation
   // Money, in rupees and without tax
   monthlyBudget: [0, number(0, 100_000_000)], // 0 means that no paid campaign can start
   campaignLimit: [0, number(0, 100_000_000)], // the most one campaign may cost; 0 means only the month's budget counts
