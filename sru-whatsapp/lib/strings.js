@@ -1,5 +1,6 @@
 // Words the bridge itself adds around SRU Buddy's answers. The Telugu, Hindi and Tamil lines are copied from SRU
-// Buddy's own reviewed translations. A line with no reviewed translation stays in English.
+// Buddy's own reviewed translations, except `welcome`, `intro`, `met` and the three starters with their `…Ask` messages,
+// which still need a native speaker's look. A line with no translation stays in English.
 const STRINGS = {
   "en-Latn": {
     "request": "Request a call",
@@ -25,7 +26,30 @@ const STRINGS = {
     "declined": "No call was requested.",
     "privacy": "Saving your number does not request a callback.",
     "connecting": "Your call request is saved too, so a counsellor will call you even if nobody is free right now.",
-    "intro": "👋 Hi{name}! I’m *SRU Buddy*, SR University’s AI assistant. Ask me anything in English, తెలుగు or हिंदी."
+    "welcome": "Hi! 👋 Welcome to SR University.\n\nI’m *SRU Buddy from SR University*, your AI-powered university guide. I can help you explore programmes, scholarships, placements and campus life.",
+    "intro": "👋 I’m *SRU Buddy from SR University*, your AI-powered university guide.",
+    "met": "Nice to meet you, {name}! How can I help you today?",
+    "programmes": "Explore programmes",
+    "programmesAsk": "Explore programs offered at SR University",
+    "fees": "Fees & scholarships",
+    "feesAsk": "Fees and scholarships",
+    "placements": "Placements",
+    "placementsAsk": "Tell me about placements at SRU",
+    "apply": "Apply online",
+    "planVisit": "Plan a visit",
+    "highlights": "Placement highlights",
+    "highest": "Highest recorded package",
+    "average": "Average engineering package",
+    "offers": "Job offers",
+    "recruiters": "Recruiters",
+    "internships": "Paid internships",
+    "topPackages": "Top packages",
+    "withInternships": "SRU’s reported highs include internships.",
+    "calling": "A counsellor will call you now on the number ending in {last4}.",
+    "callingNamed": "{counsellor}, a counsellor, will call you now on the number ending in {last4}.",
+    "allBusy": "Our counsellors are helping other students right now. Our admissions counsellor will call you back on the number ending in {last4}.",
+    "stopped": "Okay, I’ll stop here. I only write when you send a message, so you won’t hear from me unless you do.",
+    "slow": "That’s a lot of messages in one hour, so I need a short break. Please write again a little later."
   },
   "te-Telu": {
     "request": "కాల్ కోరండి",
@@ -42,7 +66,24 @@ const STRINGS = {
     "later": "తర్వాత చూడవచ్చు",
     "error": "ఏదో పొరపాటు జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి.",
     "declined": "కాల్ అభ్యర్థన పంపలేదు.",
-    "privacy": "నంబర్ సేవ్ చేసినంత మాత్రాన కాల్ అభ్యర్థన పంపబడదు."
+    "privacy": "నంబర్ సేవ్ చేసినంత మాత్రాన కాల్ అభ్యర్థన పంపబడదు.",
+    "welcome": "నమస్తే! 👋 SR University కి స్వాగతం.\n\nనేను *SRU Buddy from SR University*, మీ AI యూనివర్సిటీ గైడ్. కోర్సులు, స్కాలర్‌షిప్‌లు, ప్లేస్‌మెంట్లు, క్యాంపస్ జీవితం గురించి నన్ను అడగండి.",
+    "intro": "👋 నేను *SRU Buddy from SR University*, మీ AI యూనివర్సిటీ గైడ్.",
+    "met": "మిమ్మల్ని కలవడం సంతోషం, {name}! ఏమి తెలుసుకోవాలనుకుంటున్నారు?",
+    "programmes": "కోర్సులు",
+    "programmesAsk": "SR University లో ఏ కోర్సులు ఉన్నాయి?",
+    "fees": "ఫీజులు",
+    "feesAsk": "ఫీజులు, స్కాలర్‌షిప్‌ల గురించి చెప్పండి",
+    "placements": "ప్లేస్‌మెంట్లు",
+    "placementsAsk": "SRU ప్లేస్‌మెంట్ల గురించి చెప్పండి",
+    "highlights": "ప్లేస్‌మెంట్ వివరాలు",
+    "highest": "అత్యధిక ప్యాకేజీ",
+    "average": "ఇంజినీరింగ్ సగటు ప్యాకేజీ",
+    "offers": "మొత్తం ఉద్యోగ ఆఫర్లు",
+    "recruiters": "నియామక సంస్థలు",
+    "internships": "చెల్లింపు ఇంటర్న్‌షిప్‌లు",
+    "topPackages": "టాప్ ప్యాకేజీలు",
+    "withInternships": "SRU తెలిపిన అత్యధిక ప్యాకేజీల్లో ఇంటర్న్‌షిప్‌లు ఉన్నాయి."
   },
   "te-Latn": {
     "request": "Call korandi",
@@ -76,7 +117,24 @@ const STRINGS = {
     "later": "शायद बाद में",
     "error": "कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।",
     "declined": "कॉल का अनुरोध नहीं भेजा गया।",
-    "privacy": "नंबर सेव करने से कॉल का अनुरोध नहीं जाएगा।"
+    "privacy": "नंबर सेव करने से कॉल का अनुरोध नहीं जाएगा।",
+    "welcome": "नमस्ते! 👋 SR University में आपका स्वागत है।\n\nमैं *SRU Buddy from SR University* हूँ, आपका AI यूनिवर्सिटी गाइड। कोर्स, स्कॉलरशिप, प्लेसमेंट और कैंपस लाइफ़ के बारे में मुझसे पूछिए।",
+    "intro": "👋 मैं *SRU Buddy from SR University* हूँ, आपका AI यूनिवर्सिटी गाइड।",
+    "met": "आपसे मिलकर अच्छा लगा, {name}! आप क्या जानना चाहेंगे?",
+    "programmes": "कोर्स",
+    "programmesAsk": "SR University में कौन से कोर्स हैं?",
+    "fees": "फ़ीस और स्कॉलरशिप",
+    "feesAsk": "फ़ीस और स्कॉलरशिप के बारे में बताइए",
+    "placements": "प्लेसमेंट",
+    "placementsAsk": "SRU के प्लेसमेंट के बारे में बताइए",
+    "highlights": "प्लेसमेंट की झलक",
+    "highest": "सर्वाधिक पैकेज",
+    "average": "इंजीनियरिंग का औसत पैकेज",
+    "offers": "कुल नौकरी के ऑफ़र",
+    "recruiters": "भर्ती कंपनियाँ",
+    "internships": "सवेतन इंटर्नशिप",
+    "topPackages": "टॉप पैकेज",
+    "withInternships": "SRU के अनुसार इन पैकेजों में इंटर्नशिप शामिल है।"
   },
   "hi-Latn": {
     "dismiss": "Abhi nahi",

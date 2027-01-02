@@ -1,5 +1,6 @@
 export const GRAPH = 'https://graph.facebook.com/v27.0';
 const BUDDY = 'https://university-ai-luwe.onrender.com';
+const SITE = 'https://srubuddy.in';
 
 const digits = (value) => value.trim().replace(/^\+/, '').replace(/[ ()-]/g, '');
 
@@ -14,6 +15,7 @@ export function readConfig(env = process.env) {
     // Answering everyone is a deliberate switch. A missing or misspelt value keeps the bot to its testers.
     everyone: env.WHATSAPP_AUDIENCE?.trim().toLowerCase() === 'everyone',
     buddyUrl: (env.BUDDY_API_URL?.trim() || BUDDY).replace(/\/+$/, ''),
+    siteUrl: (env.BUDDY_SITE_URL?.trim() || SITE).replace(/\/+$/, ''), // where SRU Buddy's pictures are
   };
   const issues = [];
   if (!config.verifyToken) issues.push('WHATSAPP_VERIFY_TOKEN is missing');

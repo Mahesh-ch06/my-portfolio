@@ -12,6 +12,7 @@ export const memoryCache = (entries = new Map()) => ({
   entries,
   get: async (key) => entries.get(key) ?? null,
   set: async (key, value) => void entries.set(key, value),
+  delete: async (key) => void entries.delete(key),
 });
 
 const sse = (events) => new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''), {status: 200});
@@ -25,13 +26,17 @@ const KNOWN = {has_resumable_conversation: true};
 
 /**
  * The bot with stand-ins for WhatsApp, SRU Buddy and Vercel's cache. `buddy` answers each request in turn.
- * The student has chatted before, unless `recovery` is {}.
+ * The student has chatted before, unless `recovery` is {}. `saves` gives the name SRU Buddy keeps, or null to refuse it.
+ * With `queued`, messages wait in `jobs` until `run` hands one to the worker.
  */
-export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(), graph, recovery = KNOWN} = {}) {
+export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(), graph, recovery = KNOWN, saves = (name) => name,
+  calls = [], queued = false, enqueue, wait = async () => {}} = {}) {
   const asked = [];
   const sent = [];
   const other = [];
   const work = [];
+  const jobs = [];
+  const scripts = [];
   const fetch = async (url, options = {}) => {
     const body = options.body ? JSON.parse(options.body) : null;
     if (url.endsWith('/agent/stream')) {
@@ -39,6 +44,15 @@ export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(
       return buddy(body, asked.length);
     }
     if (url.endsWith('/recovery-context')) return Response.json(recovery);
+    if (url.endsWith('/agent/profile')) {
+      const name = saves(body.name);
+      return name ? Response.json({profile: {name}}) : new Response(null, {status: 422});
+    }
+    if (url.endsWith('/agent/language-preferences')) {
+      scripts.push(body.preferred_script);
+      return Response.json({status: 'ok'});
+    }
+    if (url.includes('/agent/connect/')) return Response.json(calls.shift() || {status: 'waiting'});
     if (url.startsWith('https://buddy.test')) {
       other.push({url, body});
       return new Response(null, {status: 204});
@@ -47,10 +61,16 @@ export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(
     return graph?.(body, sent.length) || Response.json({messages: [{id: 'out'}]});
   };
   const handlers = createHandlers({
-    ...readConfig({...ENV, ...env}), cache, fetch, wait: async () => {}, later: (promise) => work.push(promise),
+    ...readConfig({...ENV, ...env}), cache, fetch, wait, later: (promise) => work.push(promise),
+    enqueue: enqueue || (queued ? async (body) => void jobs.push(body) : undefined),
   });
 
   let count = 0;
+  const deliver = (value, signature) => {
+    const body = JSON.stringify({entry: [{changes: [{value: {metadata: {phone_number_id: ENV.WHATSAPP_PHONE_NUMBER_ID}, ...value}}]}]});
+    const signed = `sha256=${createHmac('sha256', ENV.WHATSAPP_APP_SECRET).update(body).digest('hex')}`;
+    return handlers.POST(new Request('https://bot.test/api/whatsapp', {method: 'POST', body, headers: {'x-hub-signature-256': signature ?? signed}}));
+  };
   const post = (message, {name = 'Mahesh', from = STUDENT, signature, phoneId = ENV.WHATSAPP_PHONE_NUMBER_ID} = {}) => {
     count += 1;
     const body = JSON.stringify({entry: [{changes: [{value: {
@@ -71,9 +91,10 @@ export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(
     return sent.slice(from);
   };
   const tap = (option, options) => say({type: 'interactive', interactive: {type: 'button_reply', button_reply: option}}, options);
-  return {handlers, asked, sent, other, cache, post, settle, say, tap};
+  const run = (job, delivery = 1) => handlers.work(job, delivery);
+  return {handlers, deliver, scripts, jobs, run, asked, sent, other, cache, post, settle, say, tap};
 }
 
 export const textOf = (message) => message.text?.body ?? message.interactive.body.text;
 export const optionsOf = (message) => message.interactive?.action.buttons?.map((one) => one.reply)
-  ?? message.interactive?.action.sections.flatMap((section) => section.rows) ?? [];
+  ?? message.interactive?.action.sections?.flatMap((section) => section.rows) ?? [];

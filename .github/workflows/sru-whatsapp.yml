@@ -1,0 +1,27 @@
+name: SRU Buddy on WhatsApp
+
+on:
+  push:
+    paths: ['sru-whatsapp/**', '.github/workflows/sru-whatsapp.yml']
+  pull_request:
+    paths: ['sru-whatsapp/**', '.github/workflows/sru-whatsapp.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sru-whatsapp
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: sru-whatsapp/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm audit --audit-level=moderate

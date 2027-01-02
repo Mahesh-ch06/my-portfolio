@@ -17,29 +17,56 @@ test('every message goes to SRU Buddy exactly as it was typed', async () => {
 
 const named = (answer, more) => done(answer, {profile: {name: 'Mahesh'}, ...more});
 
-test('it introduces itself once, to someone new', async () => {
-  const chat = bot({recovery: {}, buddy: () => done('Hello!\n\nWhat would you like to know?')});
-  const [first] = await chat.say('Hi', {name: '★'});
-  assert.match(textOf(first), /^👋 Hi! I’m \*SRU Buddy\*, SR University’s AI assistant\..*\n\nWhat would you like to know\?$/);
-  assert.equal(textOf((await chat.say('Hi', {name: '★'}))[0]), 'Hello!\n\nWhat would you like to know?');
+const GUIDE = /^👋 I’m \*SRU Buddy from SR University\*, your AI-powered university guide\.\n\n/;
+
+test('a first "hi" gets the welcome, the name and three places to start', async () => {
+  const chat = bot({recovery: {}});
+  const [welcome] = await chat.say('Hi');
+  assert.match(textOf(welcome), /^Hi! 👋 Welcome to SR University\.\n\nI’m \*SRU Buddy from SR University\*.*\n\nHow can I address you\?$/s);
+  assert.deepEqual(optionsOf(welcome).map((one) => one.title), ['Mahesh']);
+  const [met] = await chat.tap(optionsOf(welcome)[0]);
+  assert.equal(textOf(met), 'Nice to meet you, Mahesh! How can I help you today?');
+  assert.deepEqual(optionsOf(met).map((one) => one.title), ['Explore programmes', 'Fees & scholarships', 'Placements']);
+  assert.equal(chat.asked.length, 0); // none of this uses up SRU Buddy's model
+  await chat.tap(optionsOf(met)[2]);
+  assert.deepEqual([chat.asked[0].message, chat.asked[0].source], ['Tell me about placements at SRU', 'typed']);
+  assert.equal(textOf((await chat.say('Hi'))[0]), 'Fine.');
+});
+
+test('the welcome takes a typed name, and never stands in the way of a question', async () => {
+  const typed = bot({recovery: {}});
+  await typed.say('hello', {name: '★'});
+  assert.match(textOf((await typed.say('my name is Ravi', {name: '★'}))[0]), /^Nice to meet you, Ravi!/);
+  for (const question of ['CSE fee entha?', 'placements', 'I want to know about hostel']) {
+    const chat = bot({recovery: {}});
+    await chat.say('Hi');
+    assert.equal(textOf((await chat.say(question))[0]), 'Fine.');
+    assert.deepEqual(chat.asked.map((one) => one.message), [question]);
+  }
+  const refused = bot({recovery: {}, saves: () => null}); // SRU Buddy says it isn't a name
+  await refused.say('Hi');
+  await refused.say('Something');
+  assert.deepEqual(refused.asked.map((one) => one.message), ['Something']);
+});
+
+test('the welcome speaks the language it was greeted in', async () => {
+  for (const [hello, welcome, first] of [['నమస్తే', /స్వాగతం/, 'కోర్సులు'], ['नमस्ते', /स्वागत/, 'कोर्स']]) {
+    const chat = bot({recovery: {}});
+    const [message] = await chat.say(hello);
+    assert.match(textOf(message), welcome);
+    assert.equal(optionsOf((await chat.tap(optionsOf(message)[0]))[0])[0].title, first);
+  }
+});
+
+test('a first question is answered at once, with one line of introduction', async () => {
+  const chat = bot({recovery: {}, buddy: () => done('Hello!\n\nThe fee is here.')});
+  const [first] = await chat.say('CSE fee');
+  assert.match(textOf(first), GUIDE);
+  assert.equal(textOf(first).replace(GUIDE, ''), 'The fee is here.');
+  assert.equal(textOf((await chat.say('and ECE?'))[0]), 'Hello!\n\nThe fee is here.');
   const known = bot({recovery: {has_resumable_conversation: true, conversation_id: 'old', last_active_at: '2020-01-01T00:00:00Z'}});
   assert.equal(textOf((await known.say('Hi'))[0]), 'Fine.');
   assert.equal(known.asked[0].conversation_id, null);
-});
-
-test('someone new is known by their WhatsApp name from the start', async () => {
-  const chat = bot({recovery: {}, buddy: (body) => named(body.message === 'Cse' ? 'About CSE.' : 'Nice to meet you, Mahesh.')});
-  const messages = await chat.say('Cse');
-  assert.equal(messages.length, 1);
-  assert.match(textOf(messages[0]), /^👋 Hi Mahesh! I’m \*SRU Buddy\*.*\n\nAbout CSE\.$/);
-  await chat.say('hostel');
-  assert.deepEqual(chat.asked.map((one) => one.message), ['My name is Mahesh', 'Cse', 'hostel']);
-  assert.equal(new Set(chat.asked.map((one) => one.turn_key)).size, 3);
-  for (const text of ['My name is Asha', 'call me Asha', 'నా పేరు ఆశ']) {
-    const other = bot({recovery: {}});
-    await other.say(text);
-    assert.deepEqual(other.asked.map((one) => one.message), [text]);
-  }
 });
 
 test('a chat goes on after the bridge loses its memory', async () => {
@@ -72,7 +99,9 @@ test('the name is given for the student, and the number with one tap', async () 
   assert.deepEqual(optionsOf(phone).map((one) => one.title), ['Use 98765 43210']);
   assert.match(textOf(phone), /Saving your number does not request a callback/);
   await chat.tap(optionsOf(phone)[0]);
-  assert.deepEqual(chat.asked.map((one) => one.message), ['CSE fee', 'My name is Mahesh', '9876543210']);
+  assert.deepEqual(chat.asked.map((one) => [one.message, one.contact_action]), [
+    ['CSE fee', undefined], ['Name saved', 'name_saved'], ['9876543210', undefined],
+  ]);
 });
 
 test('"ok" under the number button gives the number, and only there', async () => {
@@ -87,12 +116,12 @@ test('"ok" under the number button gives the number, and only there', async () =
   assert.equal(other.asked.at(-1).message, 'ok but why?');
 });
 
-test('a name SRU Buddy does not accept is asked for, once per tap', async () => {
-  const chat = bot({buddy: () => done('What should I call you?', {cards: [contact(['name'])]})});
+test('a name SRU Buddy does not accept is asked for', async () => {
+  const chat = bot({saves: () => null, buddy: () => done('What should I call you?', {cards: [contact(['name'])]})});
   const [message] = await chat.say('fee');
   assert.deepEqual(optionsOf(message).map((one) => one.title), ['Mahesh']);
   await chat.say('fee');
-  assert.deepEqual(chat.asked.map((one) => one.message), ['fee', 'My name is Mahesh', 'fee']);
+  assert.deepEqual(chat.asked.map((one) => one.message), ['fee', 'fee']);
 });
 
 test('a name made of symbols and a foreign number are not offered', async () => {
@@ -104,18 +133,15 @@ test('a name made of symbols and a foreign number are not offered', async () => 
 });
 
 test('a question put aside for the name is answered', async () => {
-  const held = (_, turn) => [
-    done('I’ll answer that in a moment.', {cards: [contact(['name'], {held: true, prompt: 'What should I call you?'})]}),
-    named('Nice to meet you, Mahesh. What else would you like to know?'),
-    named('The library is open till 8 PM.'),
-  ][turn - 1] || named('Fine.');
-  const chat = bot({buddy: held});
-  assert.equal(textOf((await chat.say('library timings'))[0]), 'Nice to meet you, Mahesh.\n\nThe library is open till 8 PM.');
-  assert.deepEqual(chat.asked.map((one) => one.message), ['library timings', 'My name is Mahesh', 'library timings']);
-  await chat.say('thanks');
-  assert.equal(chat.asked.length, 4);
+  const aside = () => done('I’ll answer that in a moment.', {cards: [contact(['name'], {held: true, prompt: 'What should I call you?'})]});
+  const chat = bot({buddy: (_, turn) => (turn === 1 ? aside() : named('The library is open till 8 PM.'))});
+  assert.equal(textOf((await chat.say('library timings'))[0]), 'The library is open till 8 PM.');
+  assert.deepEqual(chat.asked.map((one) => one.message), ['library timings', 'library timings']);
+  assert.equal(new Set(chat.asked.map((one) => one.turn_key)).size, 2);
 
-  const typed = bot({buddy: held}); // no usable WhatsApp name, so the student is asked
+  const typed = bot({buddy: (_, turn) => [ // no usable WhatsApp name, so the student is asked
+    aside(), named('Nice to meet you, Mahesh. What else would you like to know?'), named('The library is open till 8 PM.'),
+  ][turn - 1]});
   assert.match(textOf((await typed.say('library timings', {name: '★'}))[0]), /in a moment\.\n\nWhat should I call you\?$/);
   assert.equal(textOf((await typed.say('Mahesh', {name: '★'}))[0]), 'Nice to meet you, Mahesh.\n\nThe library is open till 8 PM.');
   assert.deepEqual(typed.asked.map((one) => one.message), ['library timings', 'Mahesh', 'library timings']);
@@ -164,8 +190,9 @@ test('the home state is sent as a choice', async () => {
 
 test('messages sent in a burst are answered one by one, in order', async () => {
   let open = 0;
+  let most = 0;
   const chat = bot({buddy: async (body) => {
-    assert.equal(open++, 0);
+    most = Math.max(most, open += 1);
     await new Promise((resolve) => setTimeout(resolve, 5));
     open -= 1;
     return done(`About ${body.message}`, {profile: {name: 'M'}});
@@ -173,6 +200,7 @@ test('messages sent in a burst are answered one by one, in order', async () => {
   await Promise.all(['one', 'two', 'three'].map((text) => chat.post({type: 'text', text: {body: text}})));
   await chat.settle();
   assert.deepEqual(chat.sent.map((message) => textOf(message).match(/About \w+/)[0]), ['About one', 'About two', 'About three']);
+  assert.equal(most, 1);
   assert.deepEqual(chat.asked.map((one) => one.conversation_id), [null, 'conv-1', 'conv-1']);
 });
 
@@ -205,9 +233,9 @@ test('the log says so when WhatsApp refuses a reply', async (context) => {
   const lines = [];
   context.mock.method(console, 'info', (line) => lines.push(line));
   await bot({graph: () => Response.json({error: {code: 131005}}, {status: 403})}).say('hi');
-  assert.ok(lines.some((line) => line.includes('send_failed status=403 code=131005')));
-  assert.ok(lines.some((line) => line.includes('not_answered kind=text messages=0/1')));
-  assert.ok(!lines.some((line) => line.includes('] answered')));
+  assert.ok(lines.some((line) => /send_failed ref=\w+ status=403 code=131005/.test(line)));
+  assert.ok(lines.some((line) => /not_submitted ref=\w+ messages=0\/1/.test(line)));
+  assert.ok(!lines.some((line) => line.includes('] submitted')));
 });
 
 test('voice notes and photos get a clear reply, reactions get none', async () => {
@@ -229,4 +257,98 @@ test('nothing readable about the student is kept or logged', async (context) => 
   const kept = JSON.stringify([...cache.entries]) + lines.join();
   for (const private_ of [STUDENT, '9876543210', 'Mahesh', 'secret', 'conv-1', 'access-token']) assert.ok(!kept.includes(private_), private_);
   assert.ok(lines.some((line) => line.includes('card_not_shown type=brand_new')));
+});
+
+test('placements show the website\'s figures and poster, above the next question', async () => {
+  const card = {
+    type: 'campus_guide', topic: 'placements', poster: {image_url: '/placements.png'},
+    highlights: {highest: '₹51 LPA', average: '₹8–10 LPA', offers: '1,300+', recruiters: '150+', years: [{year: '2024', company: 'Microsoft', package: '₹51 LPA'}]},
+    groups: [{label: 'Top Packages', items: ['Microsoft', 'Amazon']}],
+  };
+  const chat = bot({buddy: () => done('SRU has 150+ recruiters.\n\nShall I show the training?', {cards: [card], suggestions: ['Training']})});
+  const [poster, answer] = await chat.say('placements');
+  assert.equal(poster.image.link, 'https://srubuddy.in/placements.png');
+  assert.equal(textOf(answer), 'SRU has 150+ recruiters.\n\n*Placement highlights*\n• Highest recorded package: *₹51 LPA* (Microsoft, 2024)\n'
+    + '• Average engineering package: *₹8–10 LPA*\n• Job offers: *1,300+*\n\n*Top packages:* Microsoft, Amazon\n\nShall I show the training?');
+  assert.equal((await chat.say('placements')).length, 1); // the same poster is not sent twice
+  const more = bot({buddy: () => done('They recruit here.\n\nWhich branch? I can show it.', {cards: [card]})});
+  assert.match(textOf((await more.say('placements'))[1]), /They recruit here\.\n\n\*Placement highlights\*[^]*\n\nWhich branch\? I can show it\.$/);
+});
+
+test('a page opens from a link button, or from the text when there are other buttons', async () => {
+  const visit = {type: 'campus_visit_contact', phone: '833 100 4040', visit_page: 'https://sru.edu.in/visit-us'};
+  const [button] = await bot({buddy: () => done('Come and see us.', {cards: [visit]})}).say('visit');
+  assert.deepEqual(button.interactive.action, {name: 'cta_url', parameters: {display_text: 'Plan a visit', url: 'https://sru.edu.in/visit-us'}});
+  assert.equal(textOf(button), 'Come and see us.\n\nCampus visits: 833 100 4040');
+  const [both] = await bot({buddy: () => done('Come and see us.', {cards: [visit], suggestions: ['Transport']})}).say('visit');
+  assert.match(textOf(both), /https:\/\/sru\.edu\.in\/visit-us$/);
+  const unsafe = {...visit, visit_page: 'javascript:alert(1)'};
+  assert.equal((await bot({buddy: () => done('Hi.', {cards: [unsafe]})}).say('visit'))[0].type, 'text');
+});
+
+test('the student hears whether a counsellor took the call', async () => {
+  const live = {type: 'counsellor_connect', data: {request_id: 'ab12', status: 'waiting', wait_seconds: 30, phone_last4: '3210'}};
+  const say = async (...calls) => textOf((await bot({calls, buddy: () => done('Connecting you…', {cards: [live]})}).say('talk to a counsellor')).at(-1));
+  assert.equal(await say({status: 'waiting'}, {status: 'accepted', counsellor: 'Anita', phone_last4: '3210'}), 'Anita, a counsellor, will call you now on the number ending in 3210.');
+  assert.match(await say({status: 'busy', phone_last4: '3210'}), /call you back on the number ending in 3210/);
+  assert.match(await say(), /^Connecting you…/); // no news is not invented
+});
+
+test('"stop" ends the chat without asking SRU Buddy, and "bus stop" does not', async () => {
+  const chat = bot();
+  assert.match(textOf((await chat.say('STOP'))[0]), /I only write when you send a message/);
+  await chat.say('where is the bus stop');
+  assert.equal(chat.asked.length, 1);
+});
+
+test('one student cannot use up the limit for everyone', async () => {
+  const chat = bot();
+  for (let count = 0; count < 60; count += 1) await chat.say('again');
+  assert.match(textOf((await chat.say('again'))[0]), /short break/);
+  assert.equal((await chat.say('again')).length, 0);
+  assert.equal(chat.asked.length, 60);
+});
+
+test('two students never share anything', async () => {
+  const cache = memoryCache();
+  const chat = bot({cache, env: {WHATSAPP_AUDIENCE: 'everyone'}, buddy: (body) => done(`For ${body.session_id}`, {conversation_id: body.session_id})});
+  const people = ['919876543210', '919876543211'];
+  await Promise.all(people.flatMap((from) => ['one', 'two'].map((text) => chat.post({type: 'text', text: {body: text}}, {from}))));
+  await chat.settle();
+  for (const from of people) {
+    const session = new Set(chat.sent.filter((one) => one.to === from).map((one) => textOf(one).match(/wa_\S+/)[0]));
+    assert.equal(session.size, 1);
+  }
+  assert.equal(new Set(chat.asked.map((one) => one.session_id)).size, 2);
+  assert.equal(chat.asked.filter((one) => one.conversation_id && one.conversation_id !== 'conv-1' && one.conversation_id !== one.session_id).length, 0);
+});
+
+test('SRU Buddy is told when the student changes to another script, and only then', async () => {
+  const chat = bot();
+  const typed = ['What is the CSE fee?', 'CSE ఫీజు ఎంత?', 'హాస్టల్', 'CSE', 'CSE fee entha andi?', 'कैंपस कहाँ है?'];
+  for (const text of typed) await chat.say(text);
+  assert.deepEqual(chat.scripts, ['Telu', 'Latn', 'Deva']);
+  assert.deepEqual(chat.asked.map((one) => one.message), typed);
+});
+
+test('a call is asked for by a typed "yes" to the details shown, and not by "ok"', async () => {
+  const chat = bot({buddy: (body) => done(body.counsellor_update ? 'Requested.' : 'Tap **Confirm request**.', {cards: body.counsellor_update ? [] : [offer()]})});
+  assert.match(textOf((await chat.say('refund policy'))[0]), /Tap \*Request a call\*/);
+  await chat.say('ok');
+  assert.ok(!chat.asked.at(-1).counsellor_update);
+  await chat.say('Yes please');
+  assert.equal(chat.asked.at(-1).counsellor_update.consent, true);
+  await chat.say('yes'); // nothing is on screen to agree to
+  assert.ok(!chat.asked.at(-1).counsellor_update);
+  await chat.say('not now');
+  assert.equal(chat.other.at(-1).offer_id ?? chat.other.at(-1).body?.offer_id, 'offer1');
+});
+
+test('a topic typed under "what should I call you?" is not taken for a name', async () => {
+  const saved = [];
+  const chat = bot({saves: (name) => saved.push(name) && name, buddy: () => done('The library.', {cards: [], name_invitation: contact(['name'])})});
+  await chat.say('library');
+  await chat.say('events');
+  assert.deepEqual(saved, ['Mahesh']);
+  assert.deepEqual(chat.asked.map((one) => one.message), ['library', 'Name saved', 'events']);
 });

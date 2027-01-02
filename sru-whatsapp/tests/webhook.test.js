@@ -45,3 +45,31 @@ test('missing settings are named, and the bot stays closed', async () => {
   const handlers = createHandlers({config, issues, cache: memoryCache(), later: () => {}});
   assert.equal((await handlers.POST(new Request('https://bot.test', {method: 'POST', body: '{}'}))).status, 503);
 });
+
+test('each message can be followed from arrival to delivery', async (context) => {
+  const lines = [];
+  context.mock.method(console, 'info', (line) => lines.push(line));
+  const chat = bot();
+  const [reply] = await chat.say(text);
+  const ref = reply.biz_opaque_callback_data;
+  for (const status of ['sent', 'delivered', 'read']) await chat.deliver({statuses: [{id: 'out', status, biz_opaque_callback_data: ref}]});
+  await chat.deliver({statuses: [{id: 'out', status: 'failed', biz_opaque_callback_data: ref, errors: [{code: 131026}]}]});
+  const steps = lines.filter((line) => line.includes(`ref=${ref}`)).map((line) => line.split(' ')[1]);
+  assert.deepEqual(steps, ['received', 'reply_ready', 'submitted', 'sent', 'delivered', 'read', 'not_delivered']);
+  assert.ok(lines.at(-1).includes('code=131026'));
+  await chat.deliver({statuses: [{id: 'out', status: 'read', biz_opaque_callback_data: 'x y\nfake line'}]});
+  assert.equal(lines.at(-1), '[whatsapp] read ref=unknown');
+});
+
+test('damaged, oversized, late and foreign messages do nothing', async () => {
+  const chat = bot();
+  assert.equal((await chat.deliver({messages: []}, 'sha256=00')).status, 403);
+  for (const messages of [[null], [{}], [{from: 'x', id: '1'}], [{from: '919876543210'}], [{from: '919876543210', id: 'a', type: 'text'}], [{from: '919876543210', id: 'b', type: 'interactive'}]]) {
+    assert.equal((await chat.deliver({messages})).status, 200);
+  }
+  await chat.deliver({messages: [{from: '919876543210', id: 'old', timestamp: String(Date.now() / 1000 - 86_400), ...text}]});
+  await chat.settle();
+  assert.equal(chat.sent.length, 0);
+  const huge = new Request('https://bot.test', {method: 'POST', body: 'x'.repeat(300_000)});
+  assert.equal((await chat.handlers.POST(huge)).status, 413);
+});

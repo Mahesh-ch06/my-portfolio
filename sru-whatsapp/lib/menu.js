@@ -55,11 +55,11 @@ function remember(state, label, options) {
   return `m|${key}|${label}`.slice(0, ID);
 }
 
-/** Text with its options, as the messages to send: buttons for a few short options, otherwise a list. */
-export function compose(text, options, words, state, {preview = false} = {}) {
+/** Text with its options, as the messages to send: buttons for a few short options, a list, or one link button. */
+export function compose(text, options, words, state, {preview = false, link = null} = {}) {
   const usable = (options || []).filter((option) => option.label && (option.options?.length || (option.id && option.id.length <= ID)));
   const plainText = (body) => ({type: 'text', text: {body, preview_url: preview}});
-  if (!usable.length) return split(text).map(plainText);
+  if (!usable.length && !link) return split(text).map(plainText);
 
   // Options hang on the last message, whose text has a lower limit than an ordinary one.
   let body = text || words.pick;
@@ -70,6 +70,13 @@ export function compose(text, options, words, state, {preview = false} = {}) {
     const fits = end > 0 && last.length <= BODY;
     before.push(...split(fits ? body.slice(0, end) : body).map(plainText));
     body = fits ? last : words.pick;
+  }
+
+  if (!usable.length) {
+    const button = {name: 'cta_url', parameters: {display_text: shorten(link.label, BUTTON), url: link.url}};
+    return [...before, {
+      type: 'interactive', interactive: {type: 'cta_url', body: {text: body}, action: button}, plain: `${body}\n\n${link.label}: ${link.url}`,
+    }];
   }
 
   const titles = usable.map((option) => brief(option.label, BUTTON));

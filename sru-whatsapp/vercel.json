@@ -1,11 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "node scripts/check-whatsapp.js",
+  "buildCommand": "npm test && npm run check && npm run setup",
   "outputDirectory": "public",
   "regions": ["bom1"],
   "functions": {
-    "api/whatsapp.js": { "maxDuration": 300 }
+    "api/whatsapp.js": { "maxDuration": 300 },
+    "api/answer.js": {
+      "maxDuration": 300,
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "whatsapp-messages", "retryAfterSeconds": 10 }]
+    }
   },
   "headers": [
     {

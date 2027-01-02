@@ -71,6 +71,48 @@ export function createBuddy(config, {fetch = globalThis.fetch, wait = (ms) => ne
       }
     },
 
+    /** Saves the student's name, as the website's form does. Gives it back as saved, or null when it isn't a name. */
+    async saveName(session, name) {
+      try {
+        const response = await fetch(`${config.buddyUrl}/api/v1/agent/profile`, {
+          method: 'PUT',
+          headers: {'content-type': 'application/json'},
+          body: JSON.stringify({session_id: session, name}),
+          signal: AbortSignal.timeout(ATTEMPT_MS),
+        });
+        return response.ok ? (await response.json()).profile?.name || null : null;
+      } catch {
+        return null;
+      }
+    },
+
+    /** Asks SRU Buddy to answer Indian languages in this script. It would use English letters otherwise. */
+    async writeIn(session, script) {
+      try {
+        const response = await fetch(`${config.buddyUrl}/api/v1/agent/language-preferences`, {
+          method: 'PUT',
+          headers: {'content-type': 'application/json'},
+          body: JSON.stringify({session_id: session, preferred_script: script}),
+          signal: AbortSignal.timeout(20_000),
+        });
+        return response.ok;
+      } catch {
+        return false;
+      }
+    },
+
+    /** How a request to talk to a counsellor is going: waiting, accepted or busy. */
+    async call(session, request) {
+      try {
+        const response = await fetch(`${config.buddyUrl}/api/v1/agent/connect/${encodeURIComponent(request)}`, {
+          headers: {'x-session-id': session}, signal: AbortSignal.timeout(20_000),
+        });
+        return response.ok ? await response.json() : null;
+      } catch {
+        return null;
+      }
+    },
+
     async decline({session, conversation, offer}) {
       try {
         const response = await fetch(`${config.buddyUrl}/api/v1/agent/callback-offer/decline`, {

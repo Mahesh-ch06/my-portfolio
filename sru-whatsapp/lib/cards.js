@@ -51,6 +51,22 @@ const TEXT = {
     return `**Most offers by company** (as reported by SRU)\n${top.map((one) => `- ${one.company}: ${Number(one.offers).toLocaleString('en-IN')}`).join('\n')}`;
   },
 
+  /** The figures on the website's placement card. Hostel cards only repeat what the answer describes. */
+  campus_guide: ({highlights: found, groups}, answer, {words}) => {
+    if (!found) return '';
+    const best = list(found.years).find((one) => one.package === found.highest);
+    const figures = [
+      [words.highest, found.highest, best && ` (${best.company}, ${best.year})`], [words.average, found.average],
+      [words.offers, found.offers], [words.recruiters, found.recruiters], [words.internships, found.internships],
+    ].filter(([, value]) => value && !answer.includes(value)).map(([label, value, more]) => `- ${label}: **${value}**${more || ''}`);
+    const names = list(list(groups)[0]?.items).slice(0, 5);
+    return [
+      figures.length && `**${words.highlights}**\n${figures.join('\n')}`,
+      names.length && names.some((name) => !answer.includes(name)) && `**${words.topPackages}:** ${names.join(', ')}`,
+      figures.length && found.includes_internships && `*${words.withInternships}*`,
+    ].filter(Boolean).join('\n\n');
+  },
+
   video_recommendations: ({videos}, answer) => list(videos).filter((one) => one.url && !answer.includes(one.url)).slice(0, 2)
     .map((one) => `▶️ ${one.title}\n${one.url}`).join('\n\n'),
 
@@ -68,17 +84,17 @@ const TEXT = {
   find_faculty: ({data = {}}, answer) => list(data.faculty).filter((one) => !answer.includes(one.name)).slice(0, 6)
     .map((one) => `**${one.name}**\n${[one.position || one.designation, one.profile_url].filter(Boolean).join('\n')}`).join('\n\n'),
 
-  get_contact_and_apply_links: ({data = {}}, answer) => [
-    data.apply_online && !answer.includes(data.apply_online) && `Apply: ${data.apply_online}`,
+  get_contact_and_apply_links: ({data = {}}, answer, {button}) => [
+    data.apply_online && data.apply_online !== button && !answer.includes(data.apply_online) && `Apply: ${data.apply_online}`,
     data.phone && !answer.includes(data.phone) && `Admissions: ${data.phone}`,
   ].filter(Boolean).join('\n'),
 
   home_state_form: ({description}, answer) => (answer.includes(description) ? '' : description),
   home_away_card: ({message}) => message,
 
-  campus_visit_contact: ({phone, visit_page: page, address}, answer) => [
+  campus_visit_contact: ({phone, visit_page: page, address}, answer, {button}) => [
     phone && !answer.includes(phone) && `Campus visits: ${phone}`,
-    page && !answer.includes(page) && page,
+    page && page !== button && !answer.includes(page) && page,
     address && !answer.includes(address) && address,
   ].filter(Boolean).join('\n'),
 };
@@ -125,11 +141,29 @@ const OPTIONS = {
 // The answer already says what these show, or they only decorate it.
 const COVERED = new Set([
   'fee_tuition', 'fee_structure_detailed', 'concession_fee', 'counsellor_marks_input', 'contact_details_form',
-  'counsellor_update', 'counsellor_connect', 'hostel_facilities', 'campus_tour', 'campus_guide', 'campus_links',
+  'counsellor_update', 'counsellor_connect', 'hostel_facilities', 'campus_tour', 'campus_links',
   'agent_plan', 'programs_offered', 'application_ad', 'welcome_actions', 'profile',
 ]);
 
 /** A card type this file doesn't know yet, worth a line in the log. */
 export const isUnknown = (card) => !TEXT[card.type] && !OPTIONS[card.type] && !COVERED.has(card.type);
-export const cardText = (card, answer) => TEXT[card.type]?.(card, answer) || '';
+export const cardText = (card, answer, context = {}) => TEXT[card.type]?.(card, answer, context) || '';
 export const cardOptions = (card, words) => OPTIONS[card.type]?.(card, words) || [];
+
+const secure = (url) => (/^https:\/\/\S+$/i.test(url) && url.length <= 2000 ? url : null);
+const LINKS = {
+  get_contact_and_apply_links: ({data = {}}, words) => ({label: words.apply, url: data.apply_online}),
+  campus_visit_contact: ({visit_page: url}, words) => ({label: words.planVisit, url}),
+};
+
+/** The page a card's main button opens, for WhatsApp's own link button. */
+export function cardLink(card, words) {
+  const link = LINKS[card.type]?.(card, words);
+  return link && secure(link.url) ? link : null;
+}
+
+/** The poster on a card. WhatsApp shows only JPEG and PNG pictures. */
+export function cardPicture(card, site) {
+  const path = String(card.poster?.image_url || '');
+  return /\.(?:png|jpe?g)$/i.test(path) ? secure(path.startsWith('/') ? site + path : path) : null;
+}

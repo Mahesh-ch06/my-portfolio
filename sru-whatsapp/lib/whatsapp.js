@@ -11,7 +11,7 @@ export function createWhatsApp(config, {fetch = globalThis.fetch, wait = (ms) =>
     const result = await response.json().catch(() => null);
     // Graph's own text can repeat a phone number, so only the numeric code is ever kept.
     const code = Number.isInteger(result?.error?.code) ? result.error.code : 'unknown';
-    return {ok: response.ok, status: response.status, code};
+    return {ok: response.ok, status: response.status, code, busy: response.status === 429 || response.status >= 500};
   }
 
   return {
@@ -23,25 +23,28 @@ export function createWhatsApp(config, {fetch = globalThis.fetch, wait = (ms) =>
       } catch { /* only a courtesy */ }
     },
 
-    /** Sends one message. A menu WhatsApp refuses is sent again as plain text, so the answer is never lost. */
-    async send(to, message) {
+    /**
+     * Sends one message: 'sent', 'refused', or 'busy' when Meta could not take it just now. A menu WhatsApp refuses is
+     * sent again as plain text, so the answer is never lost. Meta gives `ref` back with each delivery report.
+     */
+    async send(to, message, ref) {
       const {plain, ...body} = message;
-      const envelope = {recipient_type: 'individual', to};
+      const envelope = {recipient_type: 'individual', to, ...(ref && {biz_opaque_callback_data: ref})};
       try {
         let sent = await post({...envelope, ...body});
-        if (!sent.ok && (sent.status === 429 || sent.status >= 500)) {
+        if (sent.busy) {
           await wait(1500);
           sent = await post({...envelope, ...body});
         }
-        if (!sent.ok && plain) {
-          log('menu_refused', {code: sent.code});
+        if (!sent.ok && !sent.busy && plain) {
+          log('menu_refused', {ref, code: sent.code});
           sent = await post({...envelope, type: 'text', text: {body: plain, preview_url: false}});
         }
-        if (!sent.ok) log('send_failed', {status: sent.status, code: sent.code});
-        return sent.ok;
+        if (!sent.ok) log('send_failed', {ref, status: sent.status, code: sent.code});
+        return sent.ok ? 'sent' : sent.busy ? 'busy' : 'refused';
       } catch (error) {
-        log('send_failed', {reason: error.name}); // it may have arrived, so it isn't repeated
-        return false;
+        log('send_failed', {ref, reason: error.name}); // it may have arrived, so it isn't repeated
+        return 'refused';
       }
     },
   };

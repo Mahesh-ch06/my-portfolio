@@ -8,10 +8,16 @@
     "node": "24.x"
   },
   "scripts": {
-    "test": "node --test tests/*.test.js",
-    "check": "node scripts/check-whatsapp.js"
+    "test": "node --test --test-timeout=30000 tests/*.test.js",
+    "check": "node scripts/check-whatsapp.js",
+    "setup": "node scripts/setup-whatsapp.js",
+    "scenarios": "node evals/run.js"
   },
   "dependencies": {
-    "@vercel/functions": "4.0.10"
+    "@vercel/functions": "4.0.10",
+    "@vercel/queue": "0.12.1"
+  },
+  "overrides": {
+    "minimatch": "^11.0.33"
   }
 }

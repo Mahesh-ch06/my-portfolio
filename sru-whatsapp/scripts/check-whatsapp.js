@@ -1,5 +1,6 @@
 // Runs before each deployment. It messages nobody. A production deployment stops here when the bot could not answer.
-import {GRAPH, readConfig} from '../lib/config.js';
+import {readConfig} from '../lib/config.js';
+import {createGraph} from '../lib/graph.js';
 
 const production = process.env.VERCEL_ENV === 'production';
 const {config, issues} = readConfig();
@@ -14,10 +15,7 @@ if (!production && !config.token) {
 }
 
 if (!issues.length) {
-  const graph = (path, body) => get(`${GRAPH}/${path}`, {
-    headers: {authorization: `Bearer ${config.token}`, ...(body && {'content-type': 'application/json'})},
-    ...(body && {method: 'POST', body: JSON.stringify(body)}),
-  });
+  const graph = createGraph(config);
   try {
     const sender = await graph(`${config.phoneId}?fields=display_phone_number`);
     if (!sender.ok && sender.status < 500) {
@@ -62,6 +60,26 @@ if (!issues.length) {
         console.warn(`Warning: the access token's permissions could not be read (code ${Number(token.body?.error?.code) || 'unknown'}).`);
       }
       if (expires > 0) console.warn(`Warning: this is a temporary access token. It expires in ${Math.round((expires * 1000 - Date.now()) / 3_600_000)} hour(s).`);
+
+      // Meta delivers messages only when this app is subscribed to the account, and the webhook to "messages".
+      const app = String(token.body?.data?.app_id || '');
+      if (/^\d+$/.test(app)) {
+        const [subscribed, hooks] = await Promise.all([
+          account ? graph(`${account}/subscribed_apps`) : {},
+          graph(`${app}/subscriptions`, null, `${app}|${config.secret}`),
+        ]);
+        const apps = subscribed.body?.data;
+        if (!Array.isArray(apps)) console.warn(`Warning: the account's subscribed apps could not be read (code ${subscribed.code}).`);
+        else if (apps.some((one) => String(one.whatsapp_business_api_data?.id) === app)) console.log('The app is subscribed to the WhatsApp account.');
+        else console.warn('Warning: the app is not subscribed to the WhatsApp account, so messages may not arrive.');
+        const hook = (Array.isArray(hooks.body?.data) ? hooks.body.data : []).find((one) => one.object === 'whatsapp_business_account');
+        if (hooks.ok && hook?.active && hook.fields?.some((field) => (field.name || field) === 'messages')) {
+          const url = URL.canParse(hook.callback_url) ? new URL(hook.callback_url) : null;
+          console.log(`Webhook: active for messages at ${url ? url.host + url.pathname : 'an unknown address'}.`);
+        } else {
+          console.warn(`Warning: ${hooks.ok ? 'the webhook is not active for messages' : `the webhook could not be read (code ${hooks.code})`}.`);
+        }
+      }
 
       if (!entities) console.warn(`Warning: WhatsApp's sending status could not be read (code ${Number(health.body?.error?.code) || 'unknown'}).`);
       for (const entity of entities || []) {
