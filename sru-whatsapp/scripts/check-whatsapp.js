@@ -1,4 +1,4 @@
-// Runs before each deployment. It only reads. A production deployment stops here when the bot could not answer.
+// Runs before each deployment. It messages nobody. A production deployment stops here when the bot could not answer.
 import {GRAPH, readConfig} from '../lib/config.js';
 
 const production = process.env.VERCEL_ENV === 'production';
@@ -14,7 +14,10 @@ if (!production && !config.token) {
 }
 
 if (!issues.length) {
-  const graph = (path) => get(`${GRAPH}/${path}`, {headers: {authorization: `Bearer ${config.token}`}});
+  const graph = (path, body) => get(`${GRAPH}/${path}`, {
+    headers: {authorization: `Bearer ${config.token}`, ...(body && {'content-type': 'application/json'})},
+    ...(body && {method: 'POST', body: JSON.stringify(body)}),
+  });
   try {
     const sender = await graph(`${config.phoneId}?fields=display_phone_number`);
     if (!sender.ok && sender.status < 500) {
@@ -24,10 +27,34 @@ if (!issues.length) {
     }
     if (sender.ok) {
       // A token can read the number and still not be allowed to send from it.
-      const [token, health] = await Promise.all([
-        graph(`debug_token?input_token=${encodeURIComponent(config.token)}`), graph(`${config.phoneId}?fields=health_status`),
+      const [token, health, number, sending] = await Promise.all([
+        graph(`debug_token?input_token=${encodeURIComponent(config.token)}`),
+        graph(`${config.phoneId}?fields=health_status`),
+        graph(`${config.phoneId}?fields=account_mode,status`),
+        // "Seen" for a message that doesn't exist. WhatsApp checks the right to send before it looks for the message.
+        graph(`${config.phoneId}/messages`, {messaging_product: 'whatsapp', status: 'read', message_id: 'wamid.deploy-check'}),
       ]);
-      const {scopes, expires_at: expires} = token.body?.data || {};
+      const word = (value) => /^[A-Z_]{1,40}$/.test(value) ? value : 'unknown';
+      console.log(`Number: ${number.body?.account_mode === 'SANDBOX' ? 'Meta test number' : word(number.body?.account_mode)}, ${word(number.body?.status)}.`);
+      const refusal = Number(sending.body?.error?.code) || 0;
+      if ([3, 10, 190, 200, 131005].includes(refusal)) {
+        // Only a warning: this is usually put right in Meta, and then the deployed bot answers without a new deployment.
+        console.warn(`Warning: Meta does not let this access token send from this number (code ${refusal}), so replies will not arrive.`);
+      } else if (sending.status >= 500) {
+        console.warn(`Warning: Meta could not say whether this access token may send (answer ${sending.status}).`);
+      } else {
+        console.log(`Meta lets this access token send from this number (answer ${sending.status}, code ${refusal}).`);
+      }
+
+      const entities = health.body?.health_status?.entities;
+      const {scopes, expires_at: expires, granular_scopes: granted} = token.body?.data || {};
+      // A token can hold the permission for other WhatsApp accounts only. No list means all of them.
+      const account = String((entities || []).find((entity) => entity.entity_type === 'WABA')?.id || '');
+      const accounts = (Array.isArray(granted) ? granted : []).find((grant) => grant.scope === 'whatsapp_business_messaging')?.target_ids;
+      if (account && accounts?.length) {
+        const listed = accounts.map(String).includes(account);
+        (listed ? console.log : console.warn)(`${listed ? '' : 'Warning: '}The token may send for ${accounts.length} WhatsApp account(s), ${listed ? 'including' : 'but not'} the one this number belongs to.`);
+      }
       if (Array.isArray(scopes)) {
         console.log(`Access token permissions: ${scopes.filter((scope) => /^[a-z_]+$/.test(scope)).join(', ') || 'none'}.`);
         if (!scopes.includes('whatsapp_business_messaging')) issues.push('The access token may not send messages: it lacks whatsapp_business_messaging');
@@ -36,7 +63,6 @@ if (!issues.length) {
       }
       if (expires > 0) console.warn(`Warning: this is a temporary access token. It expires in ${Math.round((expires * 1000 - Date.now()) / 3_600_000)} hour(s).`);
 
-      const entities = health.body?.health_status?.entities;
       if (!entities) console.warn(`Warning: WhatsApp's sending status could not be read (code ${Number(health.body?.error?.code) || 'unknown'}).`);
       for (const entity of entities || []) {
         const reasons = (entity.errors || []).map((error) => `${Number(error.error_code) || 'unknown'} ${error.error_description || ''}`);
