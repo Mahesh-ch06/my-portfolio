@@ -35,8 +35,16 @@ npm test
 npx vercel --prod
 ```
 
-Deploy from this folder. The build first checks the settings and the access token, and stops when the bot could not
-answer.
+Deploy from this folder, or from the whole repository with the Vercel project's Root Directory set to `sru-whatsapp`.
+The build first checks the settings and the access token, and stops when the bot could not answer. Its log also says
+whether Meta lets the token send, and when a temporary token expires (`send_failed status=401 code=190` in the runtime
+log means it has). After changing the token, redeploy.
+
+## The student's name and number
+
+Someone new is introduced to SRU Buddy with their WhatsApp profile name, so the chat never stops to ask for it. They
+can correct it by typing "call me Ravi". Their number is only passed on when they tap the button that shows it, or
+answer that button with "ok", and for a call only after they confirm the details.
 
 ## Moving to the university's number
 

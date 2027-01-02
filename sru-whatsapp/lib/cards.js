@@ -54,6 +54,17 @@ const TEXT = {
   video_recommendations: ({videos}, answer) => list(videos).filter((one) => one.url && !answer.includes(one.url)).slice(0, 2)
     .map((one) => `▶️ ${one.title}\n${one.url}`).join('\n\n'),
 
+  curriculum: ({title, structure}) => [title && `**${title}**`, ...list(structure).map((one) => [
+    `**${[String(one.category).replace(/\s*\([^()]*\)$/, ''), one.credits].filter(Boolean).join(' · ')}**`,
+    list(one.courses).join(', '),
+  ].join('\n'))].filter(Boolean).join('\n\n'),
+
+  event_highlights: ({items}, answer) => list(items).filter((one) => one.title && !answer.includes(one.title)).slice(0, 5)
+    .map((one) => [`**${one.title}**${one.when ? ` · ${one.when}` : ''}`, one.summary, one.video_url && `▶️ ${one.video_url}`]
+      .filter(Boolean).join('\n')).join('\n\n'),
+
+  fee_plan: ({data = {}}) => data.share_text,
+
   find_faculty: ({data = {}}, answer) => list(data.faculty).filter((one) => !answer.includes(one.name)).slice(0, 6)
     .map((one) => `**${one.name}**\n${[one.position || one.designation, one.profile_url].filter(Boolean).join('\n')}`).join('\n\n'),
 

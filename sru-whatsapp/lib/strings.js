@@ -25,7 +25,7 @@ const STRINGS = {
     "declined": "No call was requested.",
     "privacy": "Saving your number does not request a callback.",
     "connecting": "Your call request is saved too, so a counsellor will call you even if nobody is free right now.",
-    "intro": "👋 Hi! I’m *SRU Buddy*, SR University’s AI assistant. Ask me anything in English, తెలుగు or हिंदी."
+    "intro": "👋 Hi{name}! I’m *SRU Buddy*, SR University’s AI assistant. Ask me anything in English, తెలుగు or हिंदी."
   },
   "te-Telu": {
     "request": "కాల్ కోరండి",

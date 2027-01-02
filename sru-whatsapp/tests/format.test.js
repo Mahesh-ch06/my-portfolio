@@ -86,6 +86,23 @@ test('fee cards show the semester split SRU Buddy calculated', () => {
   assert.match(cardText(card, ''), /First-year total: ₹2,63,000/);
 });
 
+test('syllabus, event and fee chart cards become text', () => {
+  const show = (card, answer = '') => toWhatsApp(cardText(card, answer));
+  assert.equal(show({type: 'curriculum', title: 'B.Tech CSE', structure: [
+    {category: 'Program Core (PC)', credits: '52 Credits', courses: ['Algorithms', 'Networks']}, {category: 'Projects', courses: ['Capstone']},
+  ]}), '*B.Tech CSE*\n\n*Program Core · 52 Credits*\nAlgorithms, Networks\n\n*Projects*\nCapstone');
+  const events = {type: 'event_highlights', items: [
+    {title: 'Sparkrill', when: 'March', summary: 'Cultural fest', video_url: 'https://youtu.be/1'}, {title: 'Lumina'},
+  ]};
+  assert.equal(show(events), '*Sparkrill* · March\nCultural fest\n▶️ https://youtu.be/1\n\n*Lumina*');
+  assert.equal(show(events, 'Lumina is the hostel night.').includes('Lumina'), false);
+  assert.equal(show({type: 'fee_plan', data: {share_text: 'Fee chart\n- Tuition: ₹1'}}), 'Fee chart\n• Tuition: ₹1');
+  for (const type of ['curriculum', 'event_highlights', 'fee_plan']) {
+    assert.equal(isUnknown({type}), false);
+    assert.equal(show({type}), '');
+  }
+});
+
 test('links already in the answer are not repeated', () => {
   const card = {type: 'get_contact_and_apply_links', data: {apply_online: 'https://admission.sru.edu.in/', phone: '833 100 3030'}};
   assert.equal(cardText(card, 'Apply at https://admission.sru.edu.in/ or call 833 100 3030.'), '');

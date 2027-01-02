@@ -13,6 +13,9 @@ function indianMobile(text) {
   const digits = String(text || '').replace(/[\s()+-]/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
   return /^[6-9]\d{9}$/.test(digits) ? digits : null;
 }
+// "Ok" or "yes please" under the button that offers the student's own WhatsApp number
+const AGREES = /^(?:(?:ok(?:ay)?|k|yes|yeah|yep|ya|sure|fine|please|pls|go ahead|use (?:it|this|that)|(?:use |my |this |same )+number|same|avunu|sare|haa?n?|ji|theek hai|అవును|సరే|हाँ|हां|जी|ठीक है|ஆம்|சரி|👍)[\s,.!🙏🏻-🏿]*)+$/iu;
+const NAMES_SELF = /\bmy name\b|\bcall me [a-z]+$|\bnaa? peru\b|\bmera naam\b|నా పేరు|मेरा नाम|என் பெயர்/i;
 const spaced = (phone) => `${phone.slice(0, 5)} ${phone.slice(5)}`;
 
 /** A WhatsApp profile name that can be offered as the student's name. Nicknames made of symbols can't. */
@@ -43,7 +46,8 @@ export function read(message) {
 /**
  * One chat turn. SRU Buddy decides every answer. This only carries the message over, shows the answer the WhatsApp
  * way, and does the three things its website does in the browser: it asks a held question again once the name is
- * given, sends the home state as a choice, and collects consent for a call.
+ * given, sends the home state as a choice, and collects consent for a call. WhatsApp shares the student's name, so
+ * SRU Buddy is told it and never has to stop the chat to ask.
  */
 export function createConversation({config, store, buddy, whatsapp}) {
   const queues = new Map();
@@ -60,13 +64,28 @@ export function createConversation({config, store, buddy, whatsapp}) {
   const wording = (chat) => strings(chat.state.language);
   const say = (chat, text) => compose(text, [], wording(chat), chat.state);
 
+  /** "call me Ravi" corrects it at any time. A name SRU Buddy doesn't accept is asked for as usual. */
+  function introduce(chat) {
+    chat.state.introduced = true;
+    return turn(chat, {message: `My name is ${chat.name}`, source: 'typed', part: 'name'});
+  }
+
   async function ask(chat, request) {
-    const held = chat.state.held;
+    if (chat.first && chat.name && !NAMES_SELF.test(request.message)) {
+      chat.greet = (await introduce(chat)).done?.profile?.name;
+    }
     let result = await turn(chat, request);
-    const form = contactForm(result.done);
+    let form = contactForm(result.done);
+    let held = chat.state.held;
+    const hold = () => { held = chat.state.held = {message: request.message, source: request.source, extra: request.extra}; };
+    if (form && form !== result.done.name_invitation && form.missing?.[0] === 'name' && chat.name && !chat.state.introduced) {
+      if (form.held) hold();
+      result = await introduce(chat);
+      form = contactForm(result.done);
+    }
     let lead = '';
     if (form?.held) {
-      chat.state.held = {message: request.message, source: request.source, extra: request.extra};
+      hold();
     } else if (result.done && !form) {
       delete chat.state.held;
       if (held && result.done.profile?.name) {
@@ -91,7 +110,7 @@ export function createConversation({config, store, buddy, whatsapp}) {
     for (const card of cards.filter(isUnknown)) log('card_not_shown', {type: String(card.type).replace(/\W/g, '').slice(0, 40)});
     let answer = done.answer || '';
     if (chat.first) {
-      lead = words.intro;
+      lead = fill(words.intro, {name: chat.greet ? ` ${chat.greet}` : ''});
       answer = answer.replace(/^(?:hello|hi|hey)\b[^\n.?]{0,20}!?\s*(?:\n|$)/i, '');
     }
     const parts = [lead, toWhatsApp(answer), ...cards.map((card) => toWhatsApp(cardText(card, answer)))];
@@ -113,6 +132,7 @@ export function createConversation({config, store, buddy, whatsapp}) {
       if (missing === 'phone' && phone) {
         parts.push(words.privacy);
         options.unshift({label: fill(words.useNumber, {number: spaced(phone)}), id: `y|${phone}`});
+        chat.state.numberOffered = true;
       }
     }
     const text = parts.filter(Boolean).join('\n\n');
@@ -218,6 +238,9 @@ export function createConversation({config, store, buddy, whatsapp}) {
 
   async function answer(chat, input) {
     if (input.unsupported) return say(chat, wording(chat)[input.unsupported]);
+    const {numberOffered} = chat.state;
+    delete chat.state.numberOffered;
+    if (numberOffered && AGREES.test(input.text)) return ask(chat, {message: indianMobile(chat.waId), source: 'typed'});
     if (input.tap) return tap(chat, input.tap, input.title);
     return callDetail(chat, input.text) || ask(chat, {message: input.text.slice(0, MAX_MESSAGE), source: 'typed'});
   }

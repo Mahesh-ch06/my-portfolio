@@ -21,8 +21,13 @@ export const done = (answer, more = {}) => sse([
 ]);
 export const failed = (detail) => sse([{type: 'start', conversation_id: 'conv-1'}, {type: 'error', detail}]);
 
-/** The bot with stand-ins for WhatsApp, SRU Buddy and Vercel's cache. `buddy` answers each request in turn. */
-export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(), graph, recovery = {}} = {}) {
+const KNOWN = {has_resumable_conversation: true};
+
+/**
+ * The bot with stand-ins for WhatsApp, SRU Buddy and Vercel's cache. `buddy` answers each request in turn.
+ * The student has chatted before, unless `recovery` is {}.
+ */
+export function bot({env = {}, buddy = () => done('Fine.'), cache = memoryCache(), graph, recovery = KNOWN} = {}) {
   const asked = [];
   const sent = [];
   const other = [];
