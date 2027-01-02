@@ -86,7 +86,7 @@ SRU Buddy's website, chat, voice assistant and CRM don't depend on this service.
 
 PostgreSQL 16, schema `whatsapp`. `service/migrations/*.sql` run at the start, in order, each once and in a transaction, with a lock so that two servers don't run them together. Which ones have run is in `whatsapp.migrations`. A change to the tables is a new file with the next number; a file that has run is never edited.
 
-Paid databases on Render are backed up daily. Before a larger change, take one by hand: Render → sru-whatsapp-db → Recovery.
+A paid database on Render can be taken back to an earlier moment: Render → sru-whatsapp-db → Recovery. How many days back depends on the plan, and the page shows it. Before a larger change, make an export there too. The free database has no recovery.
 
 Messages are deleted after the number of days in Settings (two years at the start), and the audit log after three years.
 
