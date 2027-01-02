@@ -239,8 +239,11 @@ export function createConversation({config, store, buddy, whatsapp}) {
       const replies = await answer(chat, input);
       await store.save(waId, chat.state);
       clearInterval(typing);
-      for (const reply of replies) await whatsapp.send(waId, reply);
-      log('answered', {kind: input.tap ? 'tap' : input.unsupported || 'text', messages: replies.length, ms: Date.now() - started});
+      let sent = 0;
+      for (const reply of replies) if (await whatsapp.send(waId, reply)) sent += 1;
+      log(sent === replies.length ? 'answered' : 'not_answered', {
+        kind: input.tap ? 'tap' : input.unsupported || 'text', messages: `${sent}/${replies.length}`, ms: Date.now() - started,
+      });
     } catch (error) {
       log('turn_failed', {reason: error.name});
       await whatsapp.send(waId, {type: 'text', text: {body: strings().error}});

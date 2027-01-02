@@ -53,5 +53,5 @@ Changing the app secret or the number starts every student on a fresh SRU Buddy 
 
 ## Log lines
 
-`answered`, `buddy_failed`, `send_failed`, `not_delivered`, `not_a_tester` and `card_not_shown` (SRU Buddy sent a kind
+`answered`, `not_answered`, `buddy_failed`, `send_failed`, `not_delivered`, `not_a_tester` and `card_not_shown` (SRU Buddy sent a kind
 of card that `lib/cards.js` doesn't know yet). Messages, names and numbers are never logged.

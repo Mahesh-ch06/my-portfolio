@@ -160,6 +160,15 @@ test('a menu WhatsApp refuses is sent as text', async () => {
   assert.match(textOf((await chat.say('hi')).at(-1)), /Next\?\n\n• Placements\n• Hostel$/);
 });
 
+test('the log says so when WhatsApp refuses a reply', async (context) => {
+  const lines = [];
+  context.mock.method(console, 'info', (line) => lines.push(line));
+  await bot({graph: () => Response.json({error: {code: 131005}}, {status: 403})}).say('hi');
+  assert.ok(lines.some((line) => line.includes('send_failed status=403 code=131005')));
+  assert.ok(lines.some((line) => line.includes('not_answered kind=text messages=0/1')));
+  assert.ok(!lines.some((line) => line.includes('] answered')));
+});
+
 test('voice notes and photos get a clear reply, reactions get none', async () => {
   const chat = bot();
   assert.match(textOf((await chat.say({type: 'audio', audio: {id: '1'}}))[0]), /voice notes/);
