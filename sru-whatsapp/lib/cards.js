@@ -21,9 +21,10 @@ const TEXT = {
       && `Estimated first-year total if your concession is approved: **${data.payable_after_approval}**`,
   ].filter(Boolean).join('\n\n'),
 
-  fee_breakdown: ({title, items, scholarship_note: note}) => [
+  fee_breakdown: ({title, items, semesters: split, first_year_total: total, scholarship_note: note}) => [
     `**${title}**`,
-    list(items).map((item) => `- ${item.category}: **${item.amount}**${item.frequency ? ` ${item.frequency.toLowerCase()}` : ''}`).join('\n'),
+    ...(list(split).length ? [semesters(split), total && `**First-year total: ${total}**`] : []),
+    !list(split).length && list(items).map((item) => `- ${item.category}: **${item.amount}**${item.frequency ? ` ${item.frequency.toLowerCase()}` : ''}`).join('\n'),
     note,
   ].filter(Boolean).join('\n\n'),
 
@@ -52,10 +53,12 @@ const TEXT = {
   },
 
   /** The figures on the website's placement card. Hostel cards only repeat what the answer describes. */
-  campus_guide: ({highlights: found, groups}, answer, {words}) => {
-    if (!found) return '';
+  campus_guide: ({topic, highlights: found = {}, groups}, answer, {words}) => {
+    if (topic !== 'placements') return '';
     const best = list(found.years).find((one) => one.package === found.highest);
+    const years = found.highest ? [] : list(found.years).map((one) => [one.year, one.package, one.company && ` (${one.company})`]);
     const figures = [
+      ...years,
       [words.highest, found.highest, best && ` (${best.company}, ${best.year})`], [words.average, found.average],
       [words.offers, found.offers], [words.recruiters, found.recruiters], [words.internships, found.internships],
     ].filter(([, value]) => value && !answer.includes(value)).map(([label, value, more]) => `- ${label}: **${value}**${more || ''}`);

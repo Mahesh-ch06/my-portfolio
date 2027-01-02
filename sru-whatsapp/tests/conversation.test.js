@@ -275,6 +275,24 @@ test('placements show the website\'s figures and poster, above the next question
   assert.match(textOf((await more.say('placements'))[1]), /They recruit here\.\n\n\*Placement highlights\*[^]*\n\nWhich branch\? I can show it\.$/);
 });
 
+test('figures that SRU Buddy only draws as a card are written out', async () => {
+  const say = async (answer, card) => textOf((await bot({buddy: () => done(answer, {cards: [card]})}).say('question')).at(-1));
+  const years = [{year: '2026', company: 'ServiceNow', package: '₹49.30 LPA'}, {year: '2025', company: 'Amazon', package: '₹46.38 LPA'}];
+  assert.equal(await say('It changed each year.\n\nCompare it?', {type: 'campus_guide', topic: 'placements', highlights: {years}, groups: []}),
+    'It changed each year.\n\n*Placement highlights*\n• 2026: *₹49.30 LPA* (ServiceNow)\n• 2025: *₹46.38 LPA* (Amazon)\n\nCompare it?');
+  const groups = [{label: 'Top Packages', items: ['Microsoft', 'Amazon']}];
+  assert.equal(await say('Many companies recruit here.', {type: 'campus_guide', topic: 'placements', groups}),
+    'Many companies recruit here.\n\n*Top packages:* Microsoft, Amazon');
+  assert.equal(await say('Rooms have Wi-Fi.', {type: 'campus_guide', topic: 'hostel', groups}), 'Rooms have Wi-Fi.');
+  const fee = {
+    type: 'fee_breakdown', title: 'CSE, Year 1', first_year_total: '₹3,65,000', scholarship_note: 'Standard fee.',
+    semesters: [{semester: 1, total: '₹1,92,500', items: [{item: 'Tuition', amount: '₹1,70,000'}]}],
+    items: [{category: 'Semester 1: Tuition', amount: '₹1,70,000', frequency: 'Semester 1'}],
+  };
+  assert.equal(await say('Here it is.', fee),
+    'Here it is.\n\n*CSE, Year 1*\n\n*Semester 1 · ₹1,92,500*\n• Tuition: ₹1,70,000\n\n*First-year total: ₹3,65,000*\n\nStandard fee.');
+});
+
 test('a page opens from a link button, or from the text when there are other buttons', async () => {
   const visit = {type: 'campus_visit_contact', phone: '833 100 4040', visit_page: 'https://sru.edu.in/visit-us'};
   const [button] = await bot({buddy: () => done('Come and see us.', {cards: [visit]})}).say('visit');

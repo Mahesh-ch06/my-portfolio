@@ -133,6 +133,8 @@ group('Placements', {student: 'known'}, [
   ['and then "and ECE?"', ['placements'], ['What about CSE?', CSE], ['and ECE?', ECE, {no: /46\.38/}]],
   ['a correction to another branch', ['ECE placements', ECE], ['sorry, I meant mechanical', /Mechanical placements[^]*₹6 LPA/, {no: /14\.5/}]],
   ['the branch is remembered', ['I am interested in CSE', /B\.Tech CSE/], ['placements', CSE]],
+  ['the highest package of each year, with its figures', ['highest package by year', /2026: \*₹49\.30 LPA\* \(ServiceNow\)[^]*2025: \*₹46\.38 LPA\* \(Amazon\)[^]*2024: \*₹51 LPA\* \(Microsoft\)/]],
+  ['recruiters without a branch', ['top recruiters', /Microsoft, Amazon, ServiceNow, Salesforce, PayPal/]],
   ['recruiters of the branch in hand', ['CSE placements', CSE], ['who are the recruiters', /60\+ recruiters[^]*Infosys/]],
   ['MBA, and not engineering', ['MBA', /MBA/], ['placements', /MBA placements[^]*₹14 LPA/, {no: /46\.38/}]],
   ['mechanical', ['mechanical placements', /₹6 LPA[^]*₹4 LPA/]],
